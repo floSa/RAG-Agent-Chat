@@ -97,6 +97,19 @@ class Dialecte(NamedTuple):
         """
         return f"{self.hote}/v1/models"
 
+    @property
+    def headers(self) -> dict[str, str]:
+        """L'en-tête d'authentification qu'exige le serveur, vide s'il n'en exige pas.
+
+        `vllm-central` n'exigeait aucune clé ; LLM-Service (LiteLLM), lui, refuse
+        tout — y compris `/v1/models` — avec HTTP 401 sans elle. Lu directement
+        sur `settings` plutôt que mémorisé dans ce tuple : comme le reste de ce
+        module, rien n'est figé entre deux appels, et `Dialecte._fields` ne porte
+        donc pas de troisième champ (`test_le_dialecte_ne_porte_plus_le_nom_d_un_
+        moteur` le garde à deux).
+        """
+        return {"Authorization": f"Bearer {settings.llm_api_key}"} if settings.llm_api_key else {}
+
     def charge(
         self,
         messages: list[dict[str, Any]],

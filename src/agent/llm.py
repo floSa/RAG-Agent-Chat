@@ -816,7 +816,9 @@ async def rewrite_question(question: str, chat_history: list[Message] | None) ->
     )
 
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(60.0), headers=dialecte.headers
+        ) as client:
             resp = await client.post(dialecte.url_chat, json=payload)
             resp.raise_for_status()
             rewritten = _contenu_message(resp.json())
@@ -972,7 +974,9 @@ async def translate_question(question: str) -> str | None:
     )
 
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(60.0), headers=dialecte.headers
+        ) as client:
             resp = await client.post(dialecte.url_chat, json=payload)
             resp.raise_for_status()
             traduction = _contenu_message(resp.json())
@@ -1064,7 +1068,7 @@ async def generate_stream(
     # un client PAR THREAD, et cette ligne est l'endroit où l'écrire.
     lecteur = LecteurDeFlux()
     async with (
-        httpx.AsyncClient(timeout=timeout) as client,
+        httpx.AsyncClient(timeout=timeout, headers=dialecte.headers) as client,
         client.stream("POST", dialecte.url_chat, json=payload) as resp,
     ):
         resp.raise_for_status()

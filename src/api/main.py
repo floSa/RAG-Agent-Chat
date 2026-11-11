@@ -1010,7 +1010,7 @@ async def _sonder_moteur_llm() -> MoteurLlmHealth | None:
     version: str | None = None
     servi: str | None = None
     fenetre: int | None = None
-    async with httpx.AsyncClient(timeout=_MOTEUR_TIMEOUT_S) as client:
+    async with httpx.AsyncClient(timeout=_MOTEUR_TIMEOUT_S, headers=dialecte.headers) as client:
         charge = await _lire_json(client, f"{hote}/version")
         if charge is not None and isinstance(charge.get("version"), str):
             serveur, version = "vllm", charge["version"]
@@ -1131,8 +1131,9 @@ async def _sonder_moteur() -> bool:
     lecteur (`git grep`, 18 septembre 2026). La rupture est écrite dans
     `documentation/moteur_llm.md`, avec la migration du `.env`.
     """
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        resp = await client.get(dialecte_courant().url_sonde)
+    dialecte = dialecte_courant()
+    async with httpx.AsyncClient(timeout=5.0, headers=dialecte.headers) as client:
+        resp = await client.get(dialecte.url_sonde)
         return resp.status_code == 200
 
 

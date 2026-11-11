@@ -34,7 +34,14 @@ class Settings(BaseSettings):
     # d'y fouiller.
     restrict_media_to_graph: bool = Field(default=True, alias="RESTRICT_MEDIA_TO_GRAPH")
 
-    # LE MOTEUR LLM. IL N'Y EN A QU'UN, ET C'EST vLLM.
+    # LE MOTEUR LLM. IL N'Y EN A QU'UN, ET C'EST LLM-Service (LiteLLM, réseau
+    # `llm-net`), branché sur son modèle fixe `chat` depuis le lot de
+    # branchement sur LLM central. Le dépôt parlait auparavant à `vllm-central`
+    # directement ; le reste de ce bloc de commentaires garde cette histoire
+    # (noms, mesures datées) parce qu'elle reste vraie pour l'ancien moteur et
+    # que la réécrire effacerait des mesures réelles. Ce qui change ICI : les
+    # défauts ci-dessous, et le fait que ce service EXIGE une clé (`LLM_API_KEY`,
+    # `Authorization: Bearer`) — `vllm-central` n'en demandait aucune.
     #
     # CE BLOC PORTAIT UN INTERRUPTEUR, ET IL N'EN PORTE PLUS (lot 28).
     # `LLM_ENGINE` choisissait entre deux dialectes — chemin, forme de la
@@ -67,12 +74,22 @@ class Settings(BaseSettings):
     # « la migration du `.env` », et c'est le seul site qui la porte.
     #
     # Ces défauts ne sont PAS ceux du poste : ce sont des noms de service
-    # compose. Le port 8000 est celui que vLLM écoute DANS son conteneur ; la
-    # correspondance vers l'hôte appartient au compose.
-    llm_host: str = Field(default="http://vllm-central:8000", alias="LLM_HOST")
-    llm_model: str = Field(
-        default="google/gemma-4-E4B-it-qat-w4a16-ct", alias="LLM_MODEL"
-    )
+    # compose. `llm-central` est l'alias du conteneur LiteLLM de LLM-Service sur
+    # `llm-net`, port 8080 ; la correspondance vers l'hôte, hors conteneur,
+    # appartient au compose de LLM-Service (127.0.0.1:8080).
+    llm_host: str = Field(default="http://llm-central:8080", alias="LLM_HOST")
+    # `chat` est le nom FIXE que LLM-Service sert pour la génération de réponse
+    # (Qwen3.5 à cette date) ; les autres noms fixes (`embed`, `rerank`,
+    # `transcribe`) ne concernent pas ce dépôt. Ce n'est plus un nom de poids
+    # HuggingFace : LLM-Service peut faire pointer `chat` vers un autre modèle
+    # sans que ce dépôt n'ait à changer.
+    llm_model: str = Field(default="chat", alias="LLM_MODEL")
+    # Clé exigée par LLM-Service (LiteLLM), en-tête `Authorization: Bearer`.
+    # `vllm-central` n'en demandait aucune ; sans elle ici, chaque requête — y
+    # compris la sonde de `/health` — reçoit HTTP 401. Vide par défaut comme les
+    # autres secrets de ce fichier (`s3_access_key` et consorts) : la valeur
+    # vraie vit dans le `.env` non versionné, jamais ici ni dans un commit.
+    llm_api_key: str = Field(default="", alias="LLM_API_KEY")
     llm_temperature: float = Field(default=0.1, alias="LLM_TEMPERATURE")
     llm_max_tokens: int = Field(default=4096, alias="LLM_MAX_TOKENS")
     # Le budget de prompt que le CLIENT s'autorise, et il n'est plus envoyé au
