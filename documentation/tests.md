@@ -10,7 +10,7 @@ Les trois niveaux de test du dépôt, ce que chaque fichier garde, et ce que rie
 
 La porte qualité est `make lint && make test`, dans l'environnement décrit au §2.2 du [journal](pilotage_du_chantier.md) ; la marche à suivre est dans le [README](../README.md#porte-qualité).
 
-## Unitaire — 1316 tests, aucune dépendance
+## Unitaire — 1319 tests, aucune dépendance
 
 Tout est simulé : ni ChromaDB, ni NebulaGraph, ni serveur d'inférence. C'est ce qui tourne en intégration continue.
 
@@ -20,8 +20,8 @@ Le compte se remesure ainsi, la somme par fichier devant égaler le total que `p
 pytest tests/unit/ --collect-only -q | awk -F': ' '/^tests\/unit\/.*: [0-9]+$/ {s+=$2} END {print s}'
 ```
 
-> `mesuré` le 27 septembre 2026 à 05:34 UTC par LOT-43 : **1316** tests sur **64** fichiers, et les deux comptes de la recette concordent.
-> *(LOT-42 relevait **1304** sur **63** fichiers le 25 septembre à 12:54 UTC ; les **12** de plus sont **5** dans le fichier neuf `test_zero_trace_du_nom_retire.py`, 4 dans `test_schemas.py`, 3 dans `test_contrat_champs_externes.py`, 1 dans `test_bascule_du_nom_de_champ_media.py`, et 1 de moins dans `test_media_url_et_object_key.py`. Détail : §4.83 du registre.)*
+> `mesuré` le 11 novembre 2026 à 22:41 UTC par BRANCHEMENT-LLM-CENTRAL : **1319** tests sur **64** fichiers, et les deux comptes de la recette concordent.
+> *(LOT-43 relevait **1316** sur **64** fichiers le 27 septembre à 05:34 UTC ; les **3** de plus sont dans `test_dialecte_llm.py` : l'en-tête `Authorization` qu'exige LLM-Service, absent de `vllm-central`. Détail : commit de code du branchement sur LLM central.)*
 
 Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé **520** tests sur **36** fichiers, le 4 septembre 2026, quand le dépôt en portait 539 sur 37 (§4.13 du registre). Il est donc gardé : `tests/unit/test_coherence_depot.py` confronte le titre de cette section, la note ci-dessus et sa parenthèse à ce que `pytest` collecte, et exige que la note soit la seule phrase de sa forme qui porte `mesuré`. Ajouter un test, c'est mettre à jour les trois, avec le relevé précédent comme antécédent. La chaîne des relevés antérieurs est au [journal](pilotage_du_chantier.md), une ligne par lot. Recollecté pour cette page le 27 septembre 2026 à 06:36 UTC : même total, même nombre de fichiers.
 

@@ -52,7 +52,7 @@ flowchart LR
     end
 
     subgraph LLMS["llm-service : externe, équipe voisine"]
-        VL["vllm-central<br/>vLLM"]
+        VL["llm-central<br/>LiteLLM, modèle fixe « chat »"]
     end
 
     API -->|"recherche dense, texte intégral,<br/>source de l'index BM25"| CH
@@ -70,9 +70,9 @@ Vérifié contre `src/agent/graph.py` (nœuds et arêtes), `src/agent/retriever.
 ```mermaid
 flowchart TD
     Q["Question et historique"] --> RW{"Historique présent<br/>et QUERY_REWRITE ?"}
-    RW -->|oui| REW["Réécriture en question autonome<br/>vllm-central"]
+    RW -->|oui| REW["Réécriture en question autonome<br/>LLM-Service (chat)"]
     RW -->|non| TR
-    REW --> TR["Traduction français ↔ anglais<br/>CROSS_LINGUAL_SEARCH, vllm-central"]
+    REW --> TR["Traduction français ↔ anglais<br/>CROSS_LINGUAL_SEARCH, LLM-Service (chat)"]
 
     subgraph RET["retrieve : jusqu'à quatre classements"]
         D1["Dense ChromaDB, question<br/>FETCH_K = 50"]
@@ -90,7 +90,7 @@ flowchart TD
     SEL -->|"non, boucle agentique"| AUTO2["AUTO_SELECT_TOP_K nouvelles sources,<br/>ajoutées aux précédentes"]
     HUM & AUTO & AUTO2 --> RC["Reconstruction par NebulaGraph<br/>fil des titres jusqu'au Document,<br/>6 éléments avant et après l'ancre,<br/>3 éléments des sections voisines,<br/>légendes, texte intégral relu dans ChromaDB"]
     RC --> FIT["Budget de la fenêtre<br/>historique par tours, puis sources<br/>par pertinence décroissante"]
-    FIT --> GEN["Génération en flux, vllm-central<br/>outil search_vectors déclaré"]
+    FIT --> GEN["Génération en flux, LLM-Service (chat)<br/>outil search_vectors déclaré"]
     GEN --> PP["Post-traitement<br/>citations [src:ID], images [img:ID]<br/>restreintes à ce qui a été soumis"]
     PP --> LOOP{"Appel d'outil et moins de<br/>MAX_SEARCH_ITERATIONS = 3 recherches ?"}
     LOOP -->|"oui : la sous-question, sans traduction"| RET
@@ -133,6 +133,8 @@ flowchart TB
 ```
 
 Les deux réseaux externes doivent exister avant `agent-api` : `rag_network` est créé par le pipeline, `llm-net` par `llm-service`. Les volumes `rag_hf_cache` et `rag_agent_state` survivent à la recréation des conteneurs.
+
+Ce schéma et les deux tables « Configuration matérielle » qui suivent sont un relevé HISTORIQUE, daté du 27 septembre 2026, antérieur au branchement sur LLM-Service : le conteneur `vllm-central` qu'ils nomment a depuis été remplacé par `llm-central` (LiteLLM, modèle fixe `chat`). Ils ne sont pas réécrits, pour ne pas faire dire à une mesure datée ce qu'elle n'a pas mesuré ; voir [moteur_llm.md](documentation/moteur_llm.md) pour la configuration actuelle.
 
 ## Configuration matérielle
 
@@ -220,7 +222,7 @@ Ce que l'application fait bien et moins bien en usage, repris de [etat_du_projet
 
 ## Lancer
 
-Deux piles doivent tourner avant celle-ci : `rag-ingestion-pipeline` (réseau `rag_network`, stores, au moins un document ingéré) et `llm-service` (`vllm-central` sur `llm-net`). Le service tourne ici ; les commandes de cette section ne sont pas nécessaires pour le vérifier.
+Deux piles doivent tourner avant celle-ci : `rag-ingestion-pipeline` (réseau `rag_network`, stores, au moins un document ingéré) et `llm-service` (`llm-central` sur `llm-net`). Le service tourne ici ; les commandes de cette section ne sont pas nécessaires pour le vérifier.
 
 ```bash
 cp .env.example .env
