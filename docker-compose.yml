@@ -1,8 +1,8 @@
-# Les LLM sont servis par le projet `llm-service` (conteneur `vllm-central`,
-# réseau `llm-net`), jamais par une instance embarquée ici. Un serveur
-# d'inférence local vivait dans ce fichier : `docker compose up -d` le recréait
-# et retéléchargeait plusieurs Go de modèle en doublon de celui que le service
-# central sert déjà.
+# Les LLM sont servis par le projet `llm-service` (conteneur `llm-central`,
+# réseau `llm-net`, API OpenAI derrière LiteLLM — modèle fixe `chat`), jamais
+# par une instance embarquée ici. Un serveur d'inférence local vivait dans ce
+# fichier : `docker compose up -d` le recréait et retéléchargeait plusieurs Go
+# de modèle en doublon de celui que le service central sert déjà.
 #
 # Prérequis : `make up` dans llm-service, et la stack rag-ingestion-pipeline
 # démarrée (elle crée le réseau `rag_network` et héberge les stores).
