@@ -37,7 +37,7 @@ Deux compilations du même graphe, `agent_graph` (interruption avant `await_sour
 Protocole du flux interactif :
 
 1. `POST /chat/start` : `ainvoke` s'arrête avant `await_source_selection` et rend `thread_id` et les sources groupées par document.
-2. `POST /chat/resume` : `aupdate_state(config, {selected_element_ids})`, puis reprise au point d'interruption, en SSE. Chaque nouvelle génération de la boucle agentique commence par un événement `reset`.
+2. `POST /chat/resume` : `aupdate_state` pose la sélection et efface ce qu'une génération précédente a laissé, puis le graphe reprend juste après le choix des sources, en SSE. La même session peut être reprise plusieurs fois avec des sources différentes, sans refaire la recherche. Chaque nouvelle génération de la boucle agentique commence par un événement `reset`.
 
 ## La mémoire de conversation
 
@@ -49,7 +49,7 @@ sequenceDiagram
     participant F as Frontend Streamlit
     participant A as API
     participant G as Graphe LangGraph
-    participant V as vllm-central
+    participant V as LLM-Service
     U->>F: question de suivi
     F->>A: POST /chat/start {question, chat_history (6 derniers messages)}
     A->>G: ainvoke
@@ -135,7 +135,7 @@ class AgentState(TypedDict):
 
 1. **Réécriture** de la question de suivi, dans sa langue d'origine.
 2. **Recherche hybride et translingue** : jusqu'à quatre classements (dense et BM25, pour la question et sa traduction), `FETCH_K` candidats chacun, fondus par RRF pondéré (`RRF_K`, `TRANSLATION_WEIGHT`).
-3. **Reranking** par `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingue. Le score montré à l'utilisateur est la sigmoïde du logit. Aucun seuil de pertinence : une question hors corpus reçoit `RERANK_TOP_K` sources comme les autres.
+3. **Reranking** par `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingue. Il lit chaque passage précédé du chemin de ses titres (`section_path`). Le score montré à l'utilisateur est la sigmoïde du logit. Aucun seuil de pertinence : une question hors corpus reçoit `RERANK_TOP_K` sources comme les autres.
 4. **Sélection** : l'utilisateur coche, parmi des sources groupées par document ; sans lui, les `AUTO_SELECT_TOP_K` premières.
 5. **Reconstruction** : fil des titres jusqu'au `Document`, fenêtre de `CONTEXT_WINDOW_BEFORE` + `CONTEXT_WINDOW_AFTER` + 1 éléments autour de l'ancre, découpée par position ([stores.md](stores.md#les-trois-réserves-de-lecture-de-sequence)), `ADJACENT_SECTION_ELEMENTS` éléments des sections voisines, légendes des illustrations, texte intégral relu dans l'index.
 6. **Génération citée** : chaque élément du prompt porte son marqueur `[src:ELEMENT_ID]`, et le modèle ne peut citer que de vrais identifiants.
@@ -158,6 +158,8 @@ Versionnés dans `prompts/`, montés en lecture seule dans le conteneur (`PROMPT
 
 `search_vectors(query)` est déclaré comme outil natif (`NATIVE_TOOL_CALLING=true`) : le modèle répond par un `tool_calls` structuré, capté dans le flux et jamais montré à l'utilisateur. Si le modèle en demande plusieurs, seul le premier est servi. La sous-question repart dans `retrieve`, sans traduction ni réécriture, et le rerank passe directement à la reconstruction ; les nouvelles sources s'ajoutent aux précédentes. La boucle s'arrête sans appel d'outil, ou à `MAX_SEARCH_ITERATIONS` (3).
 
+Cette boucle dépend du modèle. `mesuré` le 24 décembre 2026 avec Qwen3.5-4B, sur sept questions auxquelles les sources données ne suffisaient pas : l'outil n'est appelé que pour une seule, et la réponse n'en est pas meilleure. Le modèle préfère dire ce qui manque.
+
 Le repli pour un modèle qui écrit l'appel dans sa prose a un seul site, `lire_et_retirer` de `src/agent/repli_outil.py`, qui rend d'un même passage la sous-question et le texte nettoyé. Formes reconnues, mesurées le 15 septembre 2026 sur ce que les modèles écrivent réellement :
 
 | Forme |
@@ -179,11 +181,11 @@ Défauts lus dans `src/agent/settings.py`, qui fait foi ; `.env.example` porte l
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `LLM_HOST` | `http://vllm-central:8000` | Serveur d'inférence |
-| `LLM_MODEL` | `google/gemma-4-E4B-it-qat-w4a16-ct` | Modèle de génération |
+| `LLM_HOST` | `http://llm-central:8080` | Serveur d'inférence |
+| `LLM_MODEL` | `chat` | Modèle de génération |
 | `LLM_TEMPERATURE` | `0.1` | Température |
 | `LLM_MAX_TOKENS` | `4096` | Plafond de génération |
-| `LLM_NUM_CTX` | `8192` | Budget de prompt du client |
+| `LLM_NUM_CTX` | `14336` | Budget de prompt du client |
 | `LLM_THINKING` | `false` | Raisonnement, désactivé par requête |
 | `HISTORY_WINDOW_SHARE` | `0.25` | Part de la fenêtre laissée à l'historique |
 | `TRUNCATION_FLOOR_SHARE` | `1/3` | Part minimale d'une source tronquée |

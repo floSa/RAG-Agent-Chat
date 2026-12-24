@@ -31,11 +31,13 @@ def _init_session() -> None:
         "thread_id": None,
         "groups": [],               # SourceGroup[]
         "selected_ids": set(),      # element_ids cochés
-        "answer": "",
+        "answer": None,             # None = pas encore demandée, "" = réponse vide
         "citations": [],
         "images": [],
         "chat_history": [],
         "search_count": 0,
+        "truncated": False,
+        "dropped_contexts": 0,
         # Une seule appréciation par réponse : les boutons disparaissent après.
         "feedback_sent": False,
     }
@@ -56,10 +58,33 @@ def _api_post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
     return payload_recu
 
 
+class GenerationInterrompueError(Exception):
+    """L'API a dit pourquoi elle n'a pas pu répondre."""
+
+
+def _message_erreur(exc: Exception) -> str:
+    """Le motif donné par l'API quand il y en a un, sinon l'erreur technique."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        try:
+            detail = exc.response.json()["detail"]
+        except (ValueError, KeyError, TypeError):
+            return str(exc)
+        return f"{detail} (code {exc.response.status_code})"
+    return str(exc)
+
+
+def _retour_a_la_selection() -> None:
+    st.session_state.phase = "select"
+
+
 def _stream_post(path: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
     """POST en SSE : yield chaque événement `data: {...}` décodé."""
-    timeout = httpx.Timeout(10.0, read=None)  # la génération peut être longue
+    # La génération peut être longue, mais l'API envoie un signal toutes les 15 s :
+    # deux minutes de silence veulent dire qu'elle ne répond plus.
+    timeout = httpx.Timeout(10.0, read=120.0)
     with httpx.stream("POST", f"{API_URL}{path}", json=payload, timeout=timeout) as resp:
+        if resp.is_error:
+            resp.read()  # le motif est dans le corps, pas encore lu en flux
         resp.raise_for_status()
         for line in resp.iter_lines():
             if line.startswith("data:"):
@@ -83,7 +108,7 @@ def _envoyer_appreciation(rating: str, commentaire: str) -> None:
         )
         st.session_state.feedback_sent = True
     except httpx.HTTPError as exc:
-        st.warning(f"Retour non enregistré : {exc}")
+        st.warning(f"Retour non enregistré : {_message_erreur(exc)}")
 
 
 def _clear_selection_state() -> None:
@@ -159,6 +184,31 @@ def numeroter_citations(reponse: str, citations: list[dict[str, Any]]) -> str:
     return re.sub(r"\[\s*src:[^\]]*\]", remplacer, reponse, flags=re.I)
 
 
+# Les formules par lesquelles le modèle dit qu'il ne sait pas (`prompts/system.txt`).
+# Même liste que `REFUS` dans `scripts/evaluate.py`.
+REFUS = ("je n'ai pas trouvé", "i could not find", "i did not find", "aucune information")
+
+
+def avis_sur_la_reponse(
+    reponse: str, citations: list[dict[str, Any]], *, coupee: bool, ecartees: int
+) -> list[str]:
+    """Ce qui fragilise la réponse, en clair. Vide quand il n'y a rien à dire."""
+    if not reponse:
+        return ["Le modèle a rendu une réponse vide. Reformulez la question."]
+    avis = []
+    if coupee:
+        avis.append("Réponse coupée avant sa fin : il en manque une partie.")
+    if ecartees:
+        avis.append(
+            f"{ecartees} source(s) choisie(s) n'ont pas été lues, faute de place. "
+            "Décochez les moins utiles pour garder les autres."
+        )
+    refus = any(formule in reponse.lower().replace("’", "'") for formule in REFUS)
+    if not citations and not refus:
+        avis.append("Cette réponse ne cite aucune source : à vérifier avant de s'en servir.")
+    return avis
+
+
 def _toggle_doc(element_ids: list[str], doc_key: str) -> None:
     """Callback 'Tout sélectionner' : (dé)coche tous les chunks du document."""
     checked = st.session_state[doc_key]
@@ -221,7 +271,7 @@ if st.session_state.phase == "search":
                 st.session_state.phase = "select"
                 st.rerun()
             except httpx.HTTPError as exc:
-                st.error(f"Erreur API : {exc}")
+                st.error(f"Erreur API : {_message_erreur(exc)}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -331,7 +381,7 @@ elif st.session_state.phase == "answer":
 
     answer_placeholder = st.empty()
 
-    if not st.session_state.answer:
+    if st.session_state.answer is None:
         try:
             answer_placeholder.markdown("⏳ _Reconstruction du contexte…_")
             acc = ""
@@ -351,30 +401,45 @@ elif st.session_state.phase == "answer":
                 elif "token" in event:
                     acc += event["token"]
                     answer_placeholder.markdown(acc + " ▌")
+                elif "error" in event:
+                    raise GenerationInterrompueError(event["error"])
                 elif event.get("done"):
                     st.session_state.answer = event.get("answer", acc)
                     st.session_state.citations = event.get("citations", [])
                     st.session_state.images = event.get("images", [])
                     st.session_state.search_count = event.get("search_count", 1)
+                    st.session_state.truncated = event.get("truncated", False)
+                    st.session_state.dropped_contexts = event.get("dropped_contexts", 0)
+
+            if st.session_state.answer is None:
+                raise GenerationInterrompueError("La réponse s'est interrompue avant la fin.")
 
             # Ajouter à l'historique
-            st.session_state.chat_history.append(
-                {"role": "user", "content": st.session_state.question}
-            )
-            st.session_state.chat_history.append(
-                {"role": "assistant", "content": st.session_state.answer}
-            )
+            if st.session_state.answer:
+                st.session_state.chat_history.append(
+                    {"role": "user", "content": st.session_state.question}
+                )
+                st.session_state.chat_history.append(
+                    {"role": "assistant", "content": st.session_state.answer}
+                )
 
-        except httpx.HTTPError as exc:
-            st.error(f"Erreur lors de la génération : {exc}")
-            if st.button("← Retour à la sélection"):
-                st.session_state.phase = "select"
-                st.rerun()
+        except (httpx.HTTPError, GenerationInterrompueError) as exc:
+            answer_placeholder.empty()
+            st.error(f"Erreur lors de la génération : {_message_erreur(exc)}")
+            # `on_click` et non un test du bouton : le clic rejoue la page, qui
+            # relancerait la génération avant d'arriver jusqu'ici.
+            st.button("← Retour à la sélection", on_click=_retour_a_la_selection)
             st.stop()
 
-    answer_placeholder.markdown(
-        numeroter_citations(st.session_state.answer, st.session_state.citations)
-    )
+    answer: str = st.session_state.answer
+    answer_placeholder.markdown(numeroter_citations(answer, st.session_state.citations))
+    for avis in avis_sur_la_reponse(
+        answer,
+        st.session_state.citations,
+        coupee=st.session_state.truncated,
+        ecartees=st.session_state.dropped_contexts,
+    ):
+        st.warning(avis)
 
     # ── Images ────────────────────────────────────────────────────────────────
     if st.session_state.images:
@@ -449,7 +514,7 @@ elif st.session_state.phase == "answer":
         if st.button("Nouvelle question", use_container_width=True):
             # Réinitialiser pour une nouvelle question
             st.session_state.phase = "search"
-            st.session_state.answer = ""
+            st.session_state.answer = None
             st.session_state.citations = []
             st.session_state.images = []
             st.session_state.groups = []
@@ -460,7 +525,11 @@ elif st.session_state.phase == "answer":
             st.rerun()
     with col2:
         if st.button("← Modifier les sources", use_container_width=True):
+            # La réponse va être refaite : l'échange qu'elle remplace quitte
+            # l'historique, sinon la question y figurerait deux fois.
+            if st.session_state.answer:
+                del st.session_state.chat_history[-2:]
             st.session_state.phase = "select"
-            st.session_state.answer = ""
+            st.session_state.answer = None
             st.session_state.feedback_sent = False
             st.rerun()

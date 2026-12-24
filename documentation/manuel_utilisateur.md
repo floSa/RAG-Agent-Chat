@@ -215,6 +215,10 @@ Ouvrir le livre à la page indiquée pour vérifier une affirmation.
 Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#stratégie-rag),
 points 6 et 7.
 
+Un avis jaune s'affiche sous la réponse dans quatre cas : la réponse est vide,
+elle a été coupée avant sa fin, des sources choisies n'ont pas été lues faute de
+place, ou elle ne cite aucune source.
+
 ### Étape 6 — Donner son avis
 
 ![Le commentaire saisi, et les boutons Utile et Inutile](manuel/07-retour-utile.png)
@@ -433,4 +437,4 @@ du comportement n'a pas été instruite ici.
 - **Changer de sujet : effacer l'historique.** Sinon, la question suivante est
   réécrite à la lumière de l'échange précédent.
 - **« Modifier les sources »** revient à l'écran de sélection sans refaire la
-  recherche.
+  recherche. La nouvelle réponse remplace la précédente dans l'historique.

@@ -544,6 +544,7 @@ def test_controle_positif_le_service_sain_reste_ok(monkeypatch: pytest.MonkeyPat
     assert corps["services"] == {
         "chromadb": True,
         "nebulagraph": True,
+        "stockage_objet": True,
         "index_lexical": True,
         "llm": True,
     }, f"une sonde voisine n'est pas verte, la scène ne mesure pas ce qu'on croit : {corps}"

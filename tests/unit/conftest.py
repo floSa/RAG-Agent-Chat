@@ -58,6 +58,12 @@ def _aucune_vraie_connexion_chromadb(monkeypatch) -> None:
     monkeypatch.setattr(chromadb, "HttpClient", _interdit)
 
 
+@pytest.fixture(autouse=True)
+def _aucune_vraie_connexion_s3(monkeypatch) -> None:
+    """La sonde S3 de `/health` répond présente, sans réseau."""
+    monkeypatch.setattr("src.agent.stockage_objet.ping", lambda: True)
+
+
 # ─── LE DRAPEAU « EN VOL », ET LE FIL QU'UN TEST LAISSE DERRIÈRE LUI ──────────
 #
 # CE QUE CETTE BARRIÈRE REMPLACE, et c'est `mesuré` : le 23 septembre 2026 la CI

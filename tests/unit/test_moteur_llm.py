@@ -723,7 +723,15 @@ class TestLaSondeDeLAgentReleveLeServeurEtNeDevineRien:
         défaut. Cette requête part avec le moteur qu'elle interrogeait, et ce qui
         tient la même exigence est désormais la scène voisine : un serveur qui ne
         répond PAS à cette route laisse le relevé muet.
+
+        LE MODÈLE DEMANDÉ EST POSÉ ICI, ET CE N'EST PLUS LE DÉFAUT DU CODE
+        depuis le branchement sur LLM-Service (`LLM_MODEL=chat`) : cette scène
+        mesure la reconnaissance d'un catalogue vLLM réel, pas le réglage
+        servi aujourd'hui.
         """
+        from src.api import main
+
+        monkeypatch.setattr(main.settings, "llm_model", _ID_VLLM_REEL)
         releve, client = _sonder(
             monkeypatch,
             {
@@ -836,6 +844,12 @@ class TestCeQueLaSondeNeReleveraJamaisCoteVllm:
     }
 
     def _releve(self, monkeypatch: pytest.MonkeyPatch) -> Any:
+        # Le modèle demandé est posé ici : `_CATALOGUE_REEL` sert l'id d'un vLLM
+        # réel, et ce n'est plus le défaut du code depuis le branchement sur
+        # LLM-Service (`LLM_MODEL=chat`).
+        from src.api import main
+
+        monkeypatch.setattr(main.settings, "llm_model", "google/gemma-4-E4B-it-qat-w4a16-ct")
         releve, _ = _sonder(
             monkeypatch,
             {
@@ -1603,9 +1617,15 @@ class TestLaMemorisationDuReleve:
         Il n'a **pas** été désactivé et son assertion n'a **pas** été relâchée :
         un test qui rougit parce qu'il décrivait le défaut est un test à
         requalifier.
+
+        LE MODÈLE DEMANDÉ EST POSÉ ICI, ET CE N'EST PLUS LE DÉFAUT DU CODE
+        depuis le branchement sur LLM-Service (`LLM_MODEL=chat`) : `_ROUTES_
+        SERVANTES` sert l'id d'un vLLM réel, qu'il faut demander explicitement
+        pour obtenir le relevé COMPLET que ce test mesure.
         """
         from src.api import main
 
+        monkeypatch.setattr(main.settings, "llm_model", _ID_VLLM_REEL)
         releve, client = _sonder(
             monkeypatch,
             {
@@ -1721,6 +1741,7 @@ class TestLaMemorisationDuReleve:
         """
         from src.api import main
 
+        monkeypatch.setattr(main.settings, "llm_model", _ID_VLLM_REEL)
         releve, client = _sonder(
             monkeypatch,
             {
@@ -1774,7 +1795,16 @@ class TestLeRegimeDeReSondageEstSIGNALE:
     def test_un_releve_non_memorise_est_annonce_dans_le_journal(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """La configuration la PLUS PROBABLE : le serveur répond, le tag n'y est pas."""
+        """La configuration la PLUS PROBABLE : le serveur répond, le tag n'y est pas.
+
+        LE MODÈLE DEMANDÉ EST POSÉ ICI, ET CE N'EST PLUS LE DÉFAUT DU CODE
+        depuis le branchement sur LLM-Service (`LLM_MODEL=chat`) : la scène
+        mesure que le message nomme CE QUI est demandé, quel que soit le réglage
+        réel du dépôt.
+        """
+        from src.api import main
+
+        monkeypatch.setattr(main.settings, "llm_model", "gemma-4-E4B")
         messages = self._journal(
             monkeypatch,
             {
@@ -1799,6 +1829,9 @@ class TestLeRegimeDeReSondageEstSIGNALE:
         noierait le seul cas qu'il existe pour montrer — et ce lot en a déjà
         rencontré la forme : un garde qui parle toujours ne distingue plus rien.
         """
+        from src.api import main
+
+        monkeypatch.setattr(main.settings, "llm_model", _ID_VLLM_REEL)
         messages = self._journal(
             monkeypatch,
             {

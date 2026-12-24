@@ -27,7 +27,7 @@ Le relevé coûte au plus deux requêtes, toutes en lecture, et aucune générat
 
 ## 3. Ce que le serveur rend
 
-`mesuré` le 27 septembre 2026 à 06:19 UTC, `curl -s http://localhost:8011/health` :
+`mesuré` le 27 septembre 2026 à 06:19 UTC, `curl -s http://localhost:8011/health`, sur `vllm-central`, le serveur d'avant LLM-Service :
 
 ```json
 {"serveur": "vllm", "endpoint": "http://vllm-central:8000", "version": "0.28.0",
@@ -39,7 +39,7 @@ Le relevé coûte au plus deux requêtes, toutes en lecture, et aucune générat
  "releve_le": "2026-09-27T05:54:09+00:00"}
 ```
 
-`fenetre_servie` (la fenêtre du serveur) et `options.num_ctx` (le budget que l'agent s'autorise) sont deux grandeurs distinctes ; le défaut du code pour la seconde est 8192 ([llm.md](llm.md)).
+`fenetre_servie` (la fenêtre du serveur) et `options.num_ctx` (le budget que l'agent s'autorise) sont deux grandeurs distinctes ; le défaut du code pour la seconde est 14336 ([llm.md](llm.md)).
 
 Le catalogue `/v1/models` porte aussi `created`, `owned_by`, `root`, `parent` et un bloc `permission`. `created` et `permission[].id` sont régénérés à chaque requête (`mesuré` le 15 septembre 2026, deux lectures à 14 s d'écart) : ils ne sont pas relevés, et un test l'interdit, sinon deux relevés du même moteur différeraient.
 
@@ -115,11 +115,12 @@ VLLM_HOST
 VLLM_MODEL
 ```
 
-Ajouter deux clés, avec les valeurs de ce poste (celles que `VLLM_HOST` et `VLLM_MODEL` y portaient) :
+Ajouter trois clés, celles de LLM-Service (marche complète dans `.env.example`) :
 
 ```
-LLM_HOST=http://vllm-central:8000
-LLM_MODEL=google/gemma-4-E4B-it-qat-w4a16-ct
+LLM_HOST=http://llm-central:8080
+LLM_MODEL=chat
+LLM_API_KEY=<clé propre à l'application>
 ```
 
 `Settings` est configuré en `extra="ignore"` : des clés anciennes laissées en place sont ignorées sans un mot, et des clés neuves absentes retombent sur les défauts du code. Vérifier après déploiement l'hôte réellement joint dans `GET /health`, champ `moteur_llm.endpoint`.

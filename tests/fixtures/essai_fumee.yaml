@@ -1,0 +1,62 @@
+# Essai de fumée : dix questions auxquelles les documents répondent, trois
+# auxquelles ils ne répondent pas.
+#
+# Corpus : les quatre petits documents inventés que crée
+# `essai/creer_les_documents.py` du dépôt RAG-Ingestion-Pipeline (le jardin de
+# Valombre). Rien n'y vient d'un livre.
+#
+# `attendu` : chaque ligne doit se trouver dans la réponse ; `|` sépare des
+# formulations équivalentes. `source` : fin de « collection/fichier »,
+# sans extension, comme l'ingestion publie les noms.
+questions:
+  - id: F01
+    question: En quel mois sème-t-on la carotte au jardin de Valombre, et sur quelle parcelle ?
+    attendu: ["mars", "100"]
+    source: Le potager de Valombre
+  - id: F02
+    question: Combien de semaines faut-il au poireau entre le semis et la récolte ?
+    attendu: ["24|vingt-quatre"]
+    source: Le potager de Valombre
+  # Le passage « Récolte » ne contient pas le mot « tomate », qui n'est que dans
+  # le titre du chapitre : le reclasseur doit lire `section_path`.
+  - id: F03
+    question: Combien de kilos par an donne la parcelle des tomates ?
+    attendu: ["36|trente-six"]
+    source: Le potager de Valombre
+  - id: F04
+    question: À quelle température monte le deuxième bac de compost, et au bout de combien de jours ?
+    attendu: ["62", "5 jours|cinq jours"]
+    source: Le compost
+  - id: F05
+    question: Que doit-on éviter de mettre dans le compost ?
+    attendu: ["agrume", "malade", "pain"]
+    source: Le compost
+  - id: F06
+    question: How many buckets of dead leaves go with one bucket of peelings in the compost?
+    attendu: ["two|2|deux"]
+    source: Le compost
+  - id: F07
+    question: Quelles sont les dimensions de la serre de Valombre ?
+    attendu: ["8|huit", "3|trois"]
+    source: A/Introduction
+  - id: F08
+    question: Quelle est la capacité de la cuve alimentée par le ruisseau ?
+    attendu: ["1800"]
+    source: B/Introduction
+  - id: F09
+    question: En cas de sécheresse, qu'arrose-t-on encore ?
+    attendu: ["semis", "tomate"]
+    source: B/Introduction
+  - id: F10
+    question: Au-dessus de quelle température laisse-t-on la porte de la serre ouverte, et pourquoi ?
+    attendu: ["25", "filent|filer|étiol"]
+    source: A/Introduction
+  - id: F11
+    question: À quel prix les tomates de Valombre sont-elles vendues au marché ?
+    refus: true
+  - id: F12
+    question: Qui a fondé le jardin de Valombre ?
+    refus: true
+  - id: F13
+    question: Quelle est la capitale de l'Australie ?
+    refus: true

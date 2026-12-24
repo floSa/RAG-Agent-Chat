@@ -66,8 +66,8 @@ def test_les_defauts_decrivent_le_serveur_reellement_servi() -> None:
     mesurerait une configuration au lieu du code.
     """
     nu = Settings(_env_file=None)
-    assert nu.llm_host == "http://vllm-central:8000"
-    assert nu.llm_model == "google/gemma-4-E4B-it-qat-w4a16-ct"
+    assert nu.llm_host == "http://llm-central:8080"
+    assert nu.llm_model == "chat"
 
 
 def test_les_reglages_de_l_ancien_moteur_n_existent_plus() -> None:
@@ -107,6 +107,32 @@ def test_le_dialecte_ne_porte_plus_le_nom_d_un_moteur() -> None:
     """
     assert "nom" not in Dialecte._fields
     assert Dialecte._fields == ("hote", "modele")
+
+
+# ─── LA CLÉ D'AUTHENTIFICATION ────────────────────────────────────────────────
+
+
+def test_sans_cle_aucun_en_tete_n_est_pose(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`vllm-central` n'exigeait aucune clé : un `.env` qui n'en porte pas doit
+    continuer de fonctionner sans poser un en-tête vide ou faux."""
+    monkeypatch.setattr(settings, "llm_api_key", "")
+    assert dialecte_courant().headers == {}
+
+
+def test_avec_une_cle_l_en_tete_porteur_est_pose(monkeypatch: pytest.MonkeyPatch) -> None:
+    """LLM-Service (LiteLLM) refuse tout sans `Authorization: Bearer`, y compris
+    `/v1/models` : la sonde de santé en a besoin autant que la génération."""
+    monkeypatch.setattr(settings, "llm_api_key", "sk-essai-123")
+    assert dialecte_courant().headers == {"Authorization": "Bearer sk-essai-123"}
+
+
+def test_la_cle_n_entre_pas_dans_la_charge(monkeypatch: pytest.MonkeyPatch) -> None:
+    """La clé est un EN-TÊTE, jamais un champ du corps JSON posté."""
+    monkeypatch.setattr(settings, "llm_api_key", "sk-essai-123")
+    charge = dialecte_courant().charge(
+        MESSAGES, stream=True, temperature=0.1, max_tokens=4096, thinking=False
+    )
+    assert "sk-essai-123" not in json.dumps(charge)
 
 
 # ─── LA FORME DE LA CHARGE ────────────────────────────────────────────────────

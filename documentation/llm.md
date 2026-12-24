@@ -4,14 +4,16 @@ Comment l'agent parle au serveur d'inférence, comment il remplit la fenêtre de
 
 ## Le serveur
 
-L'agent n'embarque aucun serveur d'inférence. Il parle au conteneur `vllm-central` du projet [`llm-service`](https://github.com/floSa/llm-service), sur le réseau Docker `llm-net`, en dialecte OpenAI (`POST /v1/chat/completions`). Ce serveur appartient à une équipe voisine et sert aussi d'autres projets : l'agent ne fait qu'y lire et y générer.
+L'agent n'embarque aucun serveur d'inférence. Il parle à LLM-Service (projet `Projet-IA/LLM-Service`, conteneur `llm-central`), sur le réseau Docker `llm-net`, en dialecte OpenAI (`POST /v1/chat/completions`) et avec une clé propre à l'application (`LLM_API_KEY`). Ce serveur sert aussi d'autres projets : l'agent ne fait qu'y lire et y générer.
 
-Ce qui est servi, `mesuré` le 27 septembre 2026 à 06:19 UTC par `curl -s http://localhost:8011/health` (bloc `moteur_llm`) : serveur `vllm` version `0.28.0`, modèle `google/gemma-4-E4B-it-qat-w4a16-ct` demandé et servi, fenêtre servie `32768`. Le relevé du moteur, ses champs et sa signature dans les campagnes sont décrits dans [moteur_llm.md](moteur_llm.md).
+LLM-Service accepte 16 384 jetons par requête, prompt et réponse confondus (`LLAMA_CTX_PER_REQUEST`, lu le 24 décembre 2026).
+
+Avant lui, le serveur était `vllm-central`. Les mesures datées de cette page qui le nomment viennent de cette époque. Son dernier relevé, `mesuré` le 27 septembre 2026 à 06:19 UTC par `curl -s http://localhost:8011/health` (bloc `moteur_llm`) : serveur `vllm` version `0.28.0`, modèle `google/gemma-4-E4B-it-qat-w4a16-ct` demandé et servi, fenêtre servie `32768`. Le relevé du moteur, ses champs et sa signature dans les campagnes sont décrits dans [moteur_llm.md](moteur_llm.md).
 
 Démarrer le serveur, puis vérifier le modèle servi :
 
 ```bash
-cd ~/mes_projets/llm-service && make up
+cd ~/mes_projets/Projet-IA/LLM-Service/service && docker compose up -d
 ```
 ```bash
 make models
@@ -21,18 +23,19 @@ make models
 
 | Variable | Défaut du code | Rôle |
 |---|---|---|
-| `LLM_HOST` | `http://vllm-central:8000` | Adresse du serveur |
-| `LLM_MODEL` | `google/gemma-4-E4B-it-qat-w4a16-ct` | Modèle de génération |
-| `LLM_NUM_CTX` | `8192` | Budget de prompt que le client s'autorise |
+| `LLM_HOST` | `http://llm-central:8080` | Adresse du serveur, sans `/v1` |
+| `LLM_MODEL` | `chat` | Modèle de génération |
+| `LLM_API_KEY` | vide | Clé de l'application, exigée par LLM-Service |
+| `LLM_NUM_CTX` | `14336` | Budget de prompt que le client s'autorise |
 | `LLM_MAX_TOKENS` | `4096` | Plafond de génération |
 | `LLM_TEMPERATURE` | `0.1` | Température |
 | `LLM_THINKING` | `false` | Raisonnement du modèle, passé par requête dans `chat_template_kwargs` |
 | `HISTORY_WINDOW_SHARE` | `0.25` | Part de la fenêtre de prompt laissée à l'historique |
 | `TRUNCATION_FLOOR_SHARE` | `1/3` | Part minimale d'une source tronquée |
 
-`LLM_NUM_CTX` n'est pas envoyé au serveur : le dialecte OpenAI n'a pas de champ de fenêtre, et celle de `vllm-central` est fixée à son lancement (`--max-model-len 32768`). Il borne ce que le client envoie. `/health` publie en regard la fenêtre servie (`moteur_llm.fenetre_servie`) et la valeur en vigueur (`moteur_llm.options.num_ctx`).
+`LLM_NUM_CTX` n'est pas envoyé au serveur : le dialecte OpenAI n'a pas de champ de fenêtre, et celle du serveur est fixée à son lancement. Il borne ce que le client envoie. `/health` publie en regard la fenêtre servie (`moteur_llm.fenetre_servie`) et la valeur en vigueur (`moteur_llm.options.num_ctx`).
 
-Le défaut du dépôt reste `8192`. Sur ce poste, le `.env` le porte à `32768` depuis le 22 septembre 2026 : `/health` publie `options.num_ctx` à `32768` (`mesuré` le 27 septembre 2026 à 06:19 UTC). Élargir la fenêtre n'a pas été mesuré comme un gain, et le plus gros prompt mesuré au §4.66 du [registre](axes_amelioration.md) vaut 4849 jetons, soit 15 % de la fenêtre servie. Historique de ce changement : §4.63 et §4.64 du registre.
+Le défaut du dépôt est `14336` : la fenêtre de LLM-Service moins 2 048 jetons de marge, parce que l'agent estime les jetons sans les compter. Un `.env` écrit pour `vllm-central` peut encore porter `32768` : LLM-Service refuserait alors les prompts longs en HTTP 400. Élargir la fenêtre n'a pas été mesuré comme un gain, et le plus gros prompt mesuré au §4.66 du [registre](axes_amelioration.md) vaut 4849 jetons, soit 15 % de la fenêtre servie alors. Historique de ce changement : §4.63 et §4.64 du registre.
 
 Deux avertissements, mesurés le 16 septembre 2026 :
 
@@ -59,19 +62,19 @@ coût d'une source = len(markdown) + son encadrement, mesuré dans le gabarit
 
 Chaque terme est la longueur d'une chaîne réellement construite, pas une provision. L'encadrement d'une source n'est facturé qu'au moment où elle est retenue.
 
-Valeurs mesurées à l'exécution, à `8192 / 4096` :
+Valeurs mesurées à l'exécution, à `14336 / 4096` :
 
 | Terme | Caractères |
 |---|---|
-| Fenêtre utile | 14 336 |
+| Fenêtre utile | 35 840 |
 | Prompt système (`prompts/system.txt`) | 935 |
 | Gabarit rendu sans sources | 472 |
 | Déclaration de l'outil `search_vectors` (si `NATIVE_TOOL_CALLING`) | 417 |
 | Encadrement d'une source, sans fil des titres | 34 |
 | Encadrement d'une source, fil des titres à 2 niveaux | 134 |
 | Encadrement d'une source, fil des titres à 5 niveaux | 275 |
-| Budget de sources, premier tour | 12 444 |
-| Budget de sources, trois tours de 600 caractères par message (dont un tour écarté) | 9 908 |
+| Budget de sources, premier tour | 33 948 |
+| Budget de sources, trois tours de 600 caractères par message (aucun tour écarté) | 30 144 |
 
 L'encadrement est mesuré source par source, par décomposition (`rendu([source]) − rendu([]) − len(markdown)`). La déclaration de l'outil est comptée : le serveur la rend dans le prompt par le gabarit de chat.
 
@@ -101,7 +104,7 @@ Ce qui reste un forfait, liste complète :
 
 Au-delà de sa fenêtre, le serveur refuse la requête entière : HTTP 400, « maximum context length is 32768 tokens » (`mesuré` le 18 septembre 2026 à 12:35 UTC). Le budget existe pour ne jamais l'atteindre.
 
-Bornes d'entrée correspondantes, dans `src/api/schemas.py` : `MAX_MESSAGE_CHARS` (14 336), `MAX_HISTORY_MESSAGES` (6, soumis au modèle), `MAX_HISTORY_PAYLOAD` (50, acceptés par requête).
+Bornes d'entrée correspondantes, dans `src/api/schemas.py` : `MAX_MESSAGE_CHARS` (14 336, au-delà le message est raccourci), `MAX_HISTORY_MESSAGES` (6, soumis au modèle), `MAX_HISTORY_PAYLOAD` (50, acceptés par requête).
 
 ### Remesurer la marge de fenêtre
 
@@ -259,6 +262,7 @@ Après tout changement, relancer `make eval` : le budget de sources en dérive, 
 | Symptôme | Cause probable |
 |---|---|
 | `/health` rend `services.llm: false` | `llm-service` n'est pas démarré, ou le réseau `llm-net` n'existe pas |
-| `network llm-net not found` au démarrage | Lancer `make up` dans `llm-service` d'abord |
+| `network llm-net not found` au démarrage | Démarrer LLM-Service d'abord |
+| HTTP 401 du serveur | `LLM_API_KEY` absente ou refusée |
 | HTTP 400 « maximum context length » | `LLM_NUM_CTX` dépasse la fenêtre servie, publiée sous `moteur_llm.fenetre_servie` |
 | Réponse de 17 à 30 s | Ordre de grandeur normal d'une réponse réelle ; la génération porte l'essentiel du temps ([README](../README.md#retours-de-fonctionnement)) |

@@ -74,7 +74,7 @@ def test_top_k_explicite_est_respecte() -> None:
 
 # ─── Bornes de l'historique de conversation ───────────────────────────────────
 
-def test_message_trop_long_rejete() -> None:
+def test_message_trop_long_raccourci() -> None:
     """« question » était plafonnée à 2000 caractères, l'historique ne l'était pas.
 
     C'était le vecteur par lequel un prompt dépassait num_ctx — et une
@@ -83,8 +83,8 @@ def test_message_trop_long_rejete() -> None:
     """
     from src.api.schemas import MAX_MESSAGE_CHARS, Message
 
-    with pytest.raises(ValidationError):
-        Message(role="user", content="x" * (MAX_MESSAGE_CHARS + 1))
+    trop_long = Message(role="user", content="x" * (MAX_MESSAGE_CHARS + 1))
+    assert len(trop_long.content) == MAX_MESSAGE_CHARS
 
 
 def test_message_a_la_borne_accepte() -> None:

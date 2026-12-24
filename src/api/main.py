@@ -20,11 +20,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from langchain_core.runnables import RunnableConfig
 from sse_starlette.sse import EventSourceResponse
+from starlette.types import Receive, Scope, Send
 
-from src.agent import sessions
+from src.agent import sessions, stockage_objet
 from src.agent.chronometrie import decomposer
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.graph import (
+    SourcesIllisiblesError,
     answer_graph,
     build_checkpointer,
     close_checkpointers,
@@ -34,7 +36,7 @@ from src.agent.graph import (
 )
 from src.agent.graph_context import ping as nebula_ping
 from src.agent.graph_context import reconstruct_section
-from src.agent.llm import PromptFit, generate_stream
+from src.agent.llm import PromptFit, PromptMeasure, generate_stream
 from src.agent.retriever import (
     EmbeddingModelMismatchError,
     etat_du_peripherique,
@@ -365,6 +367,45 @@ def require_api_key(x_api_key: str = Header(default="")) -> None:
         raise HTTPException(status_code=401, detail="Clé d'API absente ou invalide.")
 
 # ─── Refus de servir sur un index qu'un autre modèle a produit ───────────────
+
+def _vient_du_modele(exc: httpx.HTTPError) -> bool:
+    """Le client ChromaDB passe aussi par httpx : seule l'adresse les distingue."""
+    try:
+        return str(exc.request.url) == dialecte_courant().url_chat
+    except RuntimeError:  # erreur levée sans requête attachée
+        return False
+
+
+def _message_de_panne(exc: Exception) -> str:
+    """Ce qu'on dit à l'utilisateur. Le détail technique reste au journal."""
+    if isinstance(exc, SourcesIllisiblesError | EmbeddingModelMismatchError):
+        return str(exc)
+    if isinstance(exc, ConnectionError) or (
+        isinstance(exc, httpx.HTTPError) and not _vient_du_modele(exc)
+    ):
+        return "Un service dont l'API dépend ne répond pas. Consultez /health."
+    if isinstance(exc, httpx.TimeoutException):
+        return "Le modèle de langage met trop de temps à répondre. Réessayez dans un instant."
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"Le modèle de langage a refusé la demande (code {exc.response.status_code})."
+    if isinstance(exc, httpx.HTTPError):
+        return "Le modèle de langage est injoignable. Réessayez dans un instant."
+    return "La génération a échoué. Le journal de l'API donne la cause."
+
+
+@app.exception_handler(ConnectionError)
+@app.exception_handler(httpx.HTTPError)
+async def _service_indisponible(_request: Request, exc: Exception) -> JSONResponse:
+    """503 : un service dont l'API dépend ne répond pas, le code est intact."""
+    logger.error("Appel à un service en échec : %r", exc)
+    return JSONResponse(status_code=503, content={"detail": _message_de_panne(exc)})
+
+
+@app.exception_handler(SourcesIllisiblesError)
+async def _sources_illisibles(_request: Request, exc: SourcesIllisiblesError) -> JSONResponse:
+    """503 : une panne de lecture n'est pas une absence de réponse dans les documents."""
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
 
 @app.exception_handler(EmbeddingModelMismatchError)
 async def _refus_modele_embedding(
@@ -1010,7 +1051,7 @@ async def _sonder_moteur_llm() -> MoteurLlmHealth | None:
     version: str | None = None
     servi: str | None = None
     fenetre: int | None = None
-    async with httpx.AsyncClient(timeout=_MOTEUR_TIMEOUT_S) as client:
+    async with httpx.AsyncClient(timeout=_MOTEUR_TIMEOUT_S, headers=dialecte.headers) as client:
         charge = await _lire_json(client, f"{hote}/version")
         if charge is not None and isinstance(charge.get("version"), str):
             serveur, version = "vllm", charge["version"]
@@ -1131,8 +1172,9 @@ async def _sonder_moteur() -> bool:
     lecteur (`git grep`, 18 septembre 2026). La rupture est écrite dans
     `documentation/moteur_llm.md`, avec la migration du `.env`.
     """
-    async with httpx.AsyncClient(timeout=5.0) as client:
-        resp = await client.get(dialecte_courant().url_sonde)
+    dialecte = dialecte_courant()
+    async with httpx.AsyncClient(timeout=5.0, headers=dialecte.headers) as client:
+        resp = await client.get(dialecte.url_sonde)
         return resp.status_code == 200
 
 
@@ -1177,9 +1219,9 @@ def _relever[T](nom: str, tache: asyncio.Task[T], *, si_levee: T | None) -> T | 
 
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
-    """Vérifie réellement les trois dépendances (Chroma, Nebula, moteur LLM).
+    """Vérifie réellement les dépendances (Chroma, Nebula, stockage objet, moteur LLM).
 
-    Les quatre sondes partent EN PARALLÈLE sous un plafond global : en séquence,
+    Les sondes partent EN PARALLÈLE sous un plafond global : en séquence,
     elles dépassaient le délai du healthcheck et empêchaient le frontend de
     démarrer (voir `_PLAFOND_SONDES_S`).
 
@@ -1201,6 +1243,8 @@ async def health() -> HealthResponse:
     sondes: dict[str, Callable[[], bool]] = {
         "chromadb": chroma_ping,
         "nebulagraph": nebula_ping,
+        # Sans lui, les réponses perdent leurs images sans autre signe.
+        "stockage_objet": stockage_objet.ping,
         # Faux couvre DEUX cas, et c'est voulu : l'index pas encore construit
         # (la première requête paiera sa construction, la recherche est dense
         # seule d'ici là) et l'index construit sur un corpus qui n'existe plus.
@@ -1550,14 +1594,22 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
             # les citations se résolvaient sur les CANDIDATES, y compris celles
             # que la fenêtre avait écartées.
             budget: list[PromptFit] = []
-            async for token in generate_stream(
-                req.question,
-                contexts,
-                req.chat_history[-MAX_HISTORY_MESSAGES:],
-                on_fit=budget.append,
-            ):
-                morceaux.append(token)
-                yield {"data": json.dumps({"token": token})}
+            mesures: list[PromptMeasure] = []
+            try:
+                async for token in generate_stream(
+                    req.question,
+                    contexts,
+                    req.chat_history[-MAX_HISTORY_MESSAGES:],
+                    on_fit=budget.append,
+                    on_measure=mesures.append,
+                ):
+                    morceaux.append(token)
+                    yield {"data": json.dumps({"token": token})}
+            except Exception as exc:
+                # Même raison qu'à /chat/resume : le code 200 est déjà parti.
+                logger.exception("Flux /chat/simple interrompu.")
+                yield {"data": json.dumps({"error": _message_de_panne(exc)})}
+                return
             reponse = "".join(morceaux)
             soumises = _sections_soumises(budget, contexts)
             citations, images = resolve_citations(reponse, soumises, [])
@@ -1571,6 +1623,8 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
                         "thread_id": thread_id,
                         "citations": [c.model_dump() for c in citations],
                         "images": [i.model_dump() for i in images],
+                        "truncated": _reponse_coupee(mesures[-1] if mesures else None),
+                        "dropped_contexts": budget[-1].dropped_contexts if budget else 0,
                     }
                 )
             }
@@ -1595,11 +1649,13 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
     # soumettait tout ce que le client envoyait, donc un autre prompt pour la
     # même conversation selon la route empruntée.
     budget: list[PromptFit] = []
+    mesures: list[PromptMeasure] = []
     response = await generate(
         req.question,
         contexts,
         req.chat_history[-MAX_HISTORY_MESSAGES:],
         on_fit=budget.append,
+        on_measure=mesures.append,
     )
     soumises = _sections_soumises(budget, contexts)
     citations, images = resolve_citations(response, soumises, [])
@@ -1612,8 +1668,14 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
         citations=citations,
         images=images,
         search_count=1,
+        truncated=_reponse_coupee(mesures[-1] if mesures else None),
+        dropped_contexts=budget[-1].dropped_contexts if budget else 0,
         thread_id=thread_id,
     )
+
+
+def _reponse_coupee(mesure: PromptMeasure | None) -> bool:
+    return mesure is not None and mesure.truncated
 
 
 def _mesure_generation(result: dict[str, Any]) -> GenerationMeasure:
@@ -1658,6 +1720,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
         "chat_history": req.chat_history[-MAX_HISTORY_MESSAGES:],
         "retrieved_chunks": [],
         "reranked_chunks": [],
+        "passages_trouves": [],
         "search_query": None,
         "search_translation": None,
         "selected_element_ids": [],
@@ -1689,7 +1752,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
     total_ms = int((time.monotonic() - debut) * 1000)
     timings = result.get("_metadata") or {}
     etapes = StageTimings(**decomposer(timings, total_ms))
-    ranked = result.get("reranked_chunks", [])
+    ranked = result.get("passages_trouves") or result.get("reranked_chunks", [])
 
     enriched = result.get("enriched_contexts", [])
     # Le chiffre que node_generate a réellement appliqué, remonté par l'état.
@@ -1777,6 +1840,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
         retrieval_ms=timings.get("retrieval_ms", 0) + timings.get("rerank_ms", 0),
         generation_ms=timings.get("generation_ms", 0),
         dropped_contexts=dropped,
+        truncated=_reponse_coupee(result.get("generation_measure")),
         timings=etapes,
         generation=_mesure_generation(result),
     )
@@ -1823,6 +1887,7 @@ async def chat_start(req: SearchRequest) -> dict[str, Any]:
         "search_translation": None,
         "retrieved_chunks": [],
         "reranked_chunks": [],
+        "passages_trouves": [],
         "selected_element_ids": [],
         # CE FLUX NE PROMET AUCUNE BORNE DE SOURCES, ET C'EST POURQUOI IL N'EN
         # PORTE PAS. Son nombre de contextes est la sélection que le client
@@ -1906,25 +1971,94 @@ async def _completer_capture(
     )
 
 
+def _etat_de_reprise(etat: dict[str, Any], selection: list[str]) -> dict[str, Any]:
+    """L'état remis au moment du choix des sources, avec la nouvelle sélection.
+
+    Tout ce qu'une génération précédente a laissé, aboutie ou non, est effacé ;
+    la conversation et les passages trouvés restent.
+    """
+    temps = etat.get("_metadata") or {}
+    return {
+        "selected_element_ids": selection,
+        "reranked_chunks": etat.get("passages_trouves") or etat.get("reranked_chunks") or [],
+        "enriched_contexts": [],
+        "submitted_contexts": [],
+        "generation_measure": None,
+        "response": "",
+        "citations": [],
+        "images": [],
+        "search_count": 1,
+        "needs_more_info": False,
+        "next_query": None,
+        "dropped_contexts": 0,
+        "_metadata": {
+            k: v for k, v in temps.items() if k not in ("reconstruction_ms", "generation_ms")
+        },
+    }
+
+
+# Les sessions dont une réponse est en cours. En mémoire du processus : l'API
+# tourne avec un seul worker (`Dockerfile.agent`).
+_reprises_en_cours: set[str] = set()
+
+
+class _FluxDeReprise(EventSourceResponse):
+    """Un flux qui libère sa session quand il se ferme, client parti compris."""
+
+    thread_id = ""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            _reprises_en_cours.discard(self.thread_id)
+
+
 @app.post("/chat/resume", response_model=None, dependencies=[Depends(require_api_key)])
 async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | ChatResponse:
+    """Reprend une session, une seule génération à la fois (409 sinon).
+
+    Un double clic lançait deux générations sur le même état.
+    """
+    if req.thread_id in _reprises_en_cours:
+        raise HTTPException(
+            status_code=409, detail="Une réponse est déjà en cours pour cette session."
+        )
+    _reprises_en_cours.add(req.thread_id)
+    reponse = None
+    try:
+        reponse = await _reprendre(req)
+    finally:
+        # Un flux n'est pas fini quand la route rend la main : il se libère seul.
+        if not isinstance(reponse, _FluxDeReprise):
+            _reprises_en_cours.discard(req.thread_id)
+    return reponse
+
+
+async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatResponse:
     """Reprend le flux LangGraph après sélection des sources par l'utilisateur.
 
-    Reconstruit le contexte, génère la réponse, post-traite les citations.
+    Reconstruit le contexte, génère la réponse, post-traite les citations. Une
+    session déjà terminée se reprend aussi, avec une autre sélection : la
+    recherche n'est pas refaite.
     """
     config: RunnableConfig = {"configurable": {"thread_id": req.thread_id}}
 
     snapshot = await interactive_graph().aget_state(config)
-    if not snapshot.values or not snapshot.next:
+    if not snapshot.values:
         raise HTTPException(
             status_code=404,
-            detail="Session introuvable ou déjà terminée. Relancez /chat/start.",
+            detail="Session introuvable ou expirée. Relancez /chat/start.",
         )
 
-    # Injecter la sélection dans l'état persisté, puis reprendre là où le
-    # graphe s'était interrompu (input None = resume, pas un nouveau run).
+    # Injecter la sélection dans l'état persisté, puis reprendre juste après le
+    # choix des sources (input None = resume, pas un nouveau run). `as_node` le
+    # dit explicitement : après une panne du LLM, la reprise repartait de la
+    # génération, donc avec les sources de la sélection précédente.
     await interactive_graph().aupdate_state(
-        config, {"selected_element_ids": req.selected_element_ids}
+        config,
+        _etat_de_reprise(snapshot.values, req.selected_element_ids),
+        as_node="await_source_selection",
     )
 
     # ─── La concordance, vérifiée AVANT d'ouvrir le flux ─────────────────────
@@ -2049,7 +2183,14 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
                     "réponse partielle n'a pas été enregistrée.",
                     exc,
                 )
-                raise
+                yield {"data": json.dumps({"error": _message_de_panne(exc)})}
+                return
+            except Exception as exc:
+                # Absorption large : le code 200 est déjà parti, l'événement est
+                # le seul moyen de dire au client que la réponse n'arrivera pas.
+                logger.exception("Flux /chat/resume interrompu.")
+                yield {"data": json.dumps({"error": _message_de_panne(exc)})}
+                return
             yield {
                 "data": json.dumps({
                     "done": True,
@@ -2057,6 +2198,8 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
                     "citations": [c.model_dump() for c in final_state.get("citations", [])],
                     "images": [i.model_dump() for i in final_state.get("images", [])],
                     "search_count": final_state.get("search_count", 1),
+                    "truncated": _reponse_coupee(final_state.get("generation_measure")),
+                    "dropped_contexts": final_state.get("dropped_contexts", 0),
                 })
             }
             # APRÈS le dernier événement : la réponse est servie, l'écriture ne
@@ -2064,7 +2207,9 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
             # chemin de diffusion, c'est la contrainte du lot.
             await _completer_capture(req.thread_id, final_state, req.selected_element_ids)
 
-        return EventSourceResponse(stream_generator())
+        flux = _FluxDeReprise(stream_generator())
+        flux.thread_id = req.thread_id
+        return flux
 
     result = await interactive_graph().ainvoke(None, config)
     await _completer_capture(req.thread_id, result, req.selected_element_ids)
@@ -2073,6 +2218,8 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
         citations=result.get("citations", []),
         images=result.get("images", []),
         search_count=result.get("search_count", 1),
+        truncated=_reponse_coupee(result.get("generation_measure")),
+        dropped_contexts=result.get("dropped_contexts", 0),
     )
 
 

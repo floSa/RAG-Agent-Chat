@@ -1,7 +1,7 @@
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 
 from src.agent.settings import settings
 
@@ -38,6 +38,10 @@ MAX_HISTORY_MESSAGES = 6
 MAX_HISTORY_PAYLOAD = 50
 
 
+def _raccourcir(contenu: Any) -> Any:
+    return contenu[:MAX_MESSAGE_CHARS] if isinstance(contenu, str) else contenu
+
+
 class Message(BaseModel):
     # Recopié tel quel dans le prompt par `_build_messages`. En `str` libre, un
     # client pouvait poster {"role": "system", ...} dans chat_history et glisser
@@ -49,7 +53,11 @@ class Message(BaseModel):
     # « question » était plafonnée, l'historique non : c'était le vecteur par
     # lequel un prompt dépassait num_ctx — et c'est la borne client qui coupe,
     # la fenêtre du serveur étant refusée au-delà, jamais tronquée.
-    content: str = Field(..., max_length=MAX_MESSAGE_CHARS)
+    # Au-delà, le message est raccourci et non refusé : en 422, une longue
+    # réponse bloquait toute la suite de la conversation.
+    content: Annotated[str, BeforeValidator(_raccourcir)] = Field(
+        ..., max_length=MAX_MESSAGE_CHARS
+    )
 
 
 # ─── Retrieval ────────────────────────────────────────────────────────────────
@@ -66,6 +74,8 @@ class ChunkResult(BaseModel):
     collection: str = ""              # ouvrage / dossier de premier niveau
     source_path: str = ""             # chemin relatif complet — identité réelle
     section_title: str = ""           # titre de la section porteuse
+    # Chapitre et sections jusqu'à elle, vide si le document n'a pas été réingéré.
+    section_path: str = ""
     # Langue du document (ISO 639-1), vide si indéterminée. Le corpus est mixte :
     # c'est ce qui permet d'annoncer la langue d'une source à l'utilisateur.
     language: str = ""
@@ -233,6 +243,10 @@ class ChatResponse(BaseModel):
     citations: list[Citation]
     images: list[ImageRef]
     search_count: int
+    # Réponse arrêtée avant sa fin (plafond de jetons ou connexion perdue).
+    truncated: bool = False
+    # Sources choisies mais écartées faute de place dans la fenêtre du modèle.
+    dropped_contexts: int = 0
     # Renseigné par /chat/simple, seule route qui crée un thread_id que
     # l'appelant ne connaît pas. Sans lui, une génération directe ne peut
     # jamais être notée par /feedback : l'interaction est enregistrée, et
@@ -428,6 +442,7 @@ class AnswerResponse(BaseModel):
     retrieval_ms: int
     generation_ms: int
     dropped_contexts: int = 0     # sources écartées faute de place dans la fenêtre
+    truncated: bool = False       # réponse arrêtée avant sa fin
     # Partition exacte du temps, résidu compris.
     timings: StageTimings = Field(default_factory=StageTimings)
     # Ce qu'a coûté la génération en tokens, décompte du serveur d'inférence.

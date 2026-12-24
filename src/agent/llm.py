@@ -612,6 +612,8 @@ class PromptMeasure(NamedTuple):
     # Faux = `prompt_eval_count` est inexploitable, cf.
     # `mesure_prompt_exploitable`.
     prompt_reliable: bool
+    # Réponse arrêtée avant sa fin : plafond de jetons, ou connexion perdue.
+    truncated: bool = False
 
 
 def mesure_prompt_exploitable(estimated_tokens: int, prompt_eval_count: int | None) -> bool:
@@ -816,7 +818,9 @@ async def rewrite_question(question: str, chat_history: list[Message] | None) ->
     )
 
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(60.0), headers=dialecte.headers
+        ) as client:
             resp = await client.post(dialecte.url_chat, json=payload)
             resp.raise_for_status()
             rewritten = _contenu_message(resp.json())
@@ -972,7 +976,9 @@ async def translate_question(question: str) -> str | None:
     )
 
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(60.0), headers=dialecte.headers
+        ) as client:
             resp = await client.post(dialecte.url_chat, json=payload)
             resp.raise_for_status()
             traduction = _contenu_message(resp.json())
@@ -994,6 +1000,11 @@ async def translate_question(question: str) -> str | None:
     return traduction
 
 
+# Silence maximal toléré entre deux morceaux de réponse, premier token compris :
+# il peut tarder (file d'attente, long prompt sur processeur), pas indéfiniment.
+LECTURE_MAX_S = 300.0
+
+
 async def generate_stream(
     question: str,
     contexts: list[SectionContext],
@@ -1001,6 +1012,7 @@ async def generate_stream(
     on_tool_call: Callable[[str], None] | None = None,
     on_fit: Callable[[PromptFit], None] | None = None,
     on_measure: Callable[[PromptMeasure], None] | None = None,
+    recherche_permise: bool = True,
 ) -> AsyncIterator[str]:
     """Génère la réponse en streaming, dans le dialecte que le réglage désigne.
 
@@ -1020,6 +1032,9 @@ async def generate_stream(
     même raison : `prompt_eval_count` ne sortait qu'en journal, donc personne ne
     l'a jamais observé, et `eval_count` n'était même pas lu — alors que c'est la
     seule grandeur qui puisse dire si `LLM_MAX_TOKENS` sert à quelque chose.
+
+    `recherche_permise=False` au dernier tour : l'outil n'est plus déclaré, donc
+    le modèle répond au lieu de demander une recherche qui n'aura pas lieu.
     """
     messages, fit = _build_messages(question, contexts, chat_history or [])
     if on_fit:
@@ -1051,10 +1066,10 @@ async def generate_stream(
         temperature=settings.llm_temperature,
         max_tokens=settings.llm_max_tokens,
         thinking=settings.llm_thinking,
-        outils=[SEARCH_TOOL] if settings.native_tool_calling else None,
+        outils=[SEARCH_TOOL] if settings.native_tool_calling and recherche_permise else None,
     )
 
-    timeout = httpx.Timeout(30.0, read=None)  # le premier token peut tarder (prefill CPU)
+    timeout = httpx.Timeout(30.0, read=LECTURE_MAX_S)
     # UN client par appel, construit ici et fermé par l'`async with`. Ce n'est
     # pas une commodité : un client httpx partagé entre plusieurs boucles
     # d'événements casse dès qu'on sert dans un pool de threads — ce que
@@ -1064,7 +1079,7 @@ async def generate_stream(
     # un client PAR THREAD, et cette ligne est l'endroit où l'écrire.
     lecteur = LecteurDeFlux()
     async with (
-        httpx.AsyncClient(timeout=timeout) as client,
+        httpx.AsyncClient(timeout=timeout, headers=dialecte.headers) as client,
         client.stream("POST", dialecte.url_chat, json=payload) as resp,
     ):
         resp.raise_for_status()
@@ -1110,6 +1125,11 @@ async def generate_stream(
     eval_count = lecteur.decomptes.eval_count
 
     log_prompt_measure(estimated_tokens, prompt_eval_count)
+    if lecteur.coupee:
+        logger.warning(
+            "Réponse coupée avant sa fin (raison donnée par le serveur : %s).",
+            lecteur.raison_de_fin or "aucune, connexion fermée",
+        )
     if on_measure:
         on_measure(
             PromptMeasure(
@@ -1118,6 +1138,7 @@ async def generate_stream(
                 eval_count=eval_count,
                 num_predict=settings.llm_max_tokens,
                 prompt_reliable=mesure_prompt_exploitable(estimated_tokens, prompt_eval_count),
+                truncated=lecteur.coupee,
             )
         )
 
@@ -1127,6 +1148,7 @@ async def generate(
     contexts: list[SectionContext],
     chat_history: list[Message] | None = None,
     on_fit: Callable[[PromptFit], None] | None = None,
+    on_measure: Callable[[PromptMeasure], None] | None = None,
 ) -> str:
     """Génère la réponse complète (non-streaming).
 
@@ -1136,6 +1158,8 @@ async def generate(
     budget lui-même est appliqué au même endroit qu'avant.
     """
     parts: list[str] = []
-    async for token in generate_stream(question, contexts, chat_history, on_fit=on_fit):
+    async for token in generate_stream(
+        question, contexts, chat_history, on_fit=on_fit, on_measure=on_measure
+    ):
         parts.append(token)
     return "".join(parts)

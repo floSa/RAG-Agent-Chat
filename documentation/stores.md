@@ -23,6 +23,7 @@ Les trois sont joints par le réseau Docker `rag_network`, créé par le pipelin
 | `filename` | Nom du chapitre, affiché dans la citation |
 | `collection` | Ouvrage, repli quand le graphe ne le donne pas |
 | `section_title` | Situe le passage dans l'écran de sélection, sans appel au graphe |
+| `section_path` | Chapitre et sections du passage, mis devant son texte pour le reclasser. Absent d'un document non réingéré : le texte seul est alors lu |
 | `language` | Langue du document, affichée et utilisée pour stratifier l'évaluation |
 | `page_no` | Situe le passage ; vaut 1 pour les formats non paginés |
 | `chunk_index`, `chunk_count` | Remettent dans l'ordre les fenêtres d'un élément long |
@@ -109,7 +110,7 @@ Le navigateur ne résout pas les adresses internes : l'API relaie chaque objet p
 ## Quand un store tombe
 
 - Les clients sont mémorisés. Chaque module sait oublier son cache et retenter une fois : un redémarrage de store coûte une requête, pas un redémarrage de l'agent.
-- `GET /health` sonde ChromaDB, NebulaGraph, le serveur LLM et l'index BM25 en parallèle, sous un plafond global de 3 s, pour tenir dans le délai de 5 s du healthcheck Docker (§1.27 du registre). Une sonde qui n'a pas répondu vaut `false` dans `services` et est nommée dans `services_unknown`.
+- `GET /health` sonde ChromaDB, NebulaGraph, le stockage objet (le bucket des images), le serveur LLM et l'index BM25 en parallèle, sous un plafond global de 3 s, pour tenir dans le délai de 5 s du healthcheck Docker (§1.27 du registre). Une sonde qui n'a pas répondu vaut `false` dans `services` et est nommée dans `services_unknown`.
 - L'état de l'index BM25 n'entre pas dans `status` : son absence dégrade la recherche sans l'empêcher.
 - Un compte de collection illisible n'est pas traité comme un index périmé : la panne de ChromaDB est déjà rapportée par `services.chromadb`.
 

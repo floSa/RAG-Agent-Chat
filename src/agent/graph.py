@@ -25,7 +25,7 @@ from src.agent.retriever import group_by_document, rerank, retrieve
 from src.agent.settings import settings
 from src.agent.state import AgentState
 from src.agent.stockage_objet import to_media_path
-from src.api.schemas import ChunkResult, Citation, ImageRef, SectionContext
+from src.api.schemas import ChunkResult, Citation, ImageRef, SectionContext, SectionElement
 
 logger = logging.getLogger(__name__)
 
@@ -136,8 +136,11 @@ def node_rerank(state: AgentState) -> dict[str, Any]:
     logger.info(
         "rerank: %d chunks sélectionnés en %d ms", len(ranked), chrono.etages["rerank_ms"]
     )
+    deja_trouves = state.get("passages_trouves") or []
+    connus = {c.element_id for c in deja_trouves}
     return {
         "reranked_chunks": ranked,
+        "passages_trouves": deja_trouves + [c for c in ranked if c.element_id not in connus],
         "_metadata": cumuler(state.get("_metadata"), chrono.etages),
     }
 
@@ -181,6 +184,32 @@ def _par_pertinence(element_ids: Sequence[str], ranking: Sequence[ChunkResult]) 
     """
     rang = {chunk.element_id: i for i, chunk in enumerate(ranking)}
     return sorted(element_ids, key=lambda eid: rang.get(eid, len(rang)))
+
+
+class SourcesIllisiblesError(RuntimeError):
+    """Des sources étaient demandées, aucune n'a pu être lue."""
+
+
+def _contexte_depuis_le_passage(passage: ChunkResult) -> SectionContext:
+    """Le passage trouvé par la recherche, quand le graphe ne rend pas sa section."""
+    return SectionContext(
+        element_id=passage.element_id,
+        section_id=passage.element_id,
+        breadcrumbs=[],
+        elements=[
+            SectionElement(
+                node_id=passage.element_id,
+                label=passage.label,
+                text=passage.document,
+                sequence=0,
+                page_no=passage.page_no,
+            )
+        ],
+        markdown=f"{passage.document} [src:{passage.element_id}]",
+        filename=passage.filename,
+        collection=passage.collection,
+        section_title=passage.section_title,
+    )
 
 
 def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
@@ -227,6 +256,8 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
         try:
             with chrono.mesurer("reconstruction_ms"):
                 ctx = reconstruct_section(eid)
+            if not ctx.markdown.strip():
+                raise ValueError("section vide : élément absent du graphe")
             if ctx.section_id not in seen_sections:
                 contexts.append(ctx)
                 seen_sections.add(ctx.section_id)
@@ -236,12 +267,33 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
             # le message doit le dire — la version précédente laissait croire à
             # un incident sans conséquence, alors que l'utilisateur reçoit une
             # réponse construite sur moins de sources qu'il n'en a coché.
+            #
+            # Le passage trouvé par la recherche est encore là : il sert de
+            # source, sans sa section autour. Seul un identifiant hors du
+            # classement est réellement perdu.
+            passage = next((c for c in ranking if c.element_id == eid), None)
+            if passage is not None and passage.document.strip():
+                logger.exception(
+                    "Reconstruction impossible pour %s : le passage trouvé est "
+                    "soumis seul, sans sa section.",
+                    eid,
+                )
+                if eid not in seen_sections:
+                    contexts.append(_contexte_depuis_le_passage(passage))
+                    seen_sections.add(eid)
+                continue
             logger.exception(
                 "Reconstruction impossible pour %s : cette source est écartée "
                 "de la réponse (%d retenue(s) jusqu'ici).",
                 eid,
                 len(contexts),
             )
+
+    if element_ids and not contexts:
+        raise SourcesIllisiblesError(
+            "Aucune source n'a pu être lue : le graphe documentaire ne répond pas. "
+            "Consultez /health."
+        )
 
     logger.info(
         "reconstruct_context: %d sections uniques en %d ms (itération=%s)",
@@ -286,6 +338,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
     # Décomptes réels du serveur d'inférence, pour la même raison qu'au-dessus :
     # tant qu'ils ne sortaient qu'en journal, personne ne les a jamais observés.
     mesures: list[PromptMeasure] = []
+    recherche_permise = state.get("search_count", 0) < settings.max_search_iterations
 
     with chrono.mesurer("generation_ms"):
         async for token in generate_stream(
@@ -295,6 +348,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
             on_tool_call=tool_queries.append,
             on_fit=budget.append,
             on_measure=mesures.append,
+            recherche_permise=recherche_permise,
         ):
             parts.append(token)
             if writer:
@@ -326,9 +380,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
         next_query = ecrit_dans_la_prose
         origine = "prose (repli)"
 
-    needs_more = bool(next_query) and (
-        state.get("search_count", 0) < settings.max_search_iterations
-    )
+    needs_more = bool(next_query) and recherche_permise
     if needs_more:
         logger.info("Recherche supplémentaire demandée [%s] : %r", origine, next_query)
     elif next_query:
@@ -573,7 +625,7 @@ def node_postprocess(state: AgentState) -> dict[str, Any]:
     citations, images = resolve_citations(
         state.get("response", ""),
         soumises,
-        state.get("reranked_chunks", []),
+        state.get("passages_trouves") or state.get("reranked_chunks", []),
     )
     logger.info("postprocess: %d citations, %d images", len(citations), len(images))
     return {"citations": citations, "images": images}

@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test audit up down logs image eval eval-controle verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
+.PHONY: install lint format typecheck test audit up down logs image eval eval-controle essai-fumee verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
 
 # UN SEUL GESTE arme ce que ce depot sait garder de son historique, et c'est
 # celui-ci. Il installe les outils de la porte qualite, puis arme les hooks git.
@@ -123,10 +123,10 @@ logs:
 # REQUÊTE. Cette recette invoquait le client en ligne de commande de l'ancien
 # moteur DANS son conteneur (`docker exec`) ; le serveur qui sert appartient à
 # l'équipe voisine et ce depot ne pose rien dedans. `/v1/models` liste ce qu'il
-# sert, en lecture, depuis l'hôte — c'est le port PUBLIÉ (8100), le 8000 étant
-# celui du réseau interne.
+# sert, en lecture, depuis l'hôte. LLM-Service exige une clé : elle est lue dans
+# `.env` et passe par l'entrée standard, pour ne pas paraître dans `ps`.
 models:
-	curl -s http://localhost:8100/v1/models
+	sed -n 's/^LLM_API_KEY=/Authorization: Bearer /p' .env | curl -s -H @- http://localhost:8080/v1/models
 
 health:
 	curl -s http://localhost:8011/health
@@ -177,6 +177,11 @@ eval-controle: verifier-les-ancrages
 		--out runs/$(shell date +%Y%m%d-%H%M)-controle.json \
 		--compare runs/2026-09-08-controle-30.json
 
+# Dix questions a reponse connue et trois sans reponse, sur les documents d'essai
+# de RAG-Ingestion-Pipeline. Compte les refus a tort. `URL=` vise un autre agent.
+essai-fumee:
+	uv run --no-sync python scripts/essai_fumee.py --url $(or $(URL),http://localhost:8011)
+
 # L'ANTECEDENT DE TOUTE CAMPAGNE. Sort en 1 au premier ancrage qui n'existe pas
 # dans les stores, en 2 si un store est injoignable — un jeu sain derriere un
 # store eteint ne doit pas passer pour un jeu perime.
@@ -196,7 +201,7 @@ eval-controle: verifier-les-ancrages
 # LLM_NUM_CTX est LU SUR LE CONTENEUR SERVI, pas ecrit ici : il decide du budget
 # de fenetre, donc du nombre de sections qui partent, et une valeur figee dans
 # cette recette periemerait au prochain reglage sans que rien ne le dise. Le
-# defaut du code vaut 8192 quand le conteneur en sert 32768.
+# defaut du code peut differer de la valeur du conteneur.
 #
 # TORCH_DEVICE est surchargeable et vaut `cpu` par defaut : le protocole du
 # §2.2 monte torch CPU, et le defaut du code (`cuda`) leve sur un tel arbre.
