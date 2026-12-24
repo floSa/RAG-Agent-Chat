@@ -22,7 +22,7 @@ from langchain_core.runnables import RunnableConfig
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import Receive, Scope, Send
 
-from src.agent import sessions
+from src.agent import sessions, stockage_objet
 from src.agent.chronometrie import decomposer
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.graph import (
@@ -1216,9 +1216,9 @@ def _relever[T](nom: str, tache: asyncio.Task[T], *, si_levee: T | None) -> T | 
 
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
-    """Vérifie réellement les trois dépendances (Chroma, Nebula, moteur LLM).
+    """Vérifie réellement les dépendances (Chroma, Nebula, stockage objet, moteur LLM).
 
-    Les quatre sondes partent EN PARALLÈLE sous un plafond global : en séquence,
+    Les sondes partent EN PARALLÈLE sous un plafond global : en séquence,
     elles dépassaient le délai du healthcheck et empêchaient le frontend de
     démarrer (voir `_PLAFOND_SONDES_S`).
 
@@ -1240,6 +1240,8 @@ async def health() -> HealthResponse:
     sondes: dict[str, Callable[[], bool]] = {
         "chromadb": chroma_ping,
         "nebulagraph": nebula_ping,
+        # Sans lui, les réponses perdent leurs images sans autre signe.
+        "stockage_objet": stockage_objet.ping,
         # Faux couvre DEUX cas, et c'est voulu : l'index pas encore construit
         # (la première requête paiera sa construction, la recherche est dense
         # seule d'ici là) et l'index construit sur un corpus qui n'existe plus.

@@ -515,6 +515,7 @@ def test_health_publie_ses_stores_vrais_quand_le_reservoir_des_recherches_est_pl
     assert corps["services"] == {
         "chromadb": True,
         "nebulagraph": True,
+        "stockage_objet": True,
         "index_lexical": True,
         "llm": True,
     }, (
@@ -559,6 +560,7 @@ def test_quatre_dependances_muettes_repondent_sous_le_delai_du_healthcheck(monke
     assert corps["services"] == {
         "chromadb": False,
         "nebulagraph": False,
+        "stockage_objet": True,
         "index_lexical": False,
         "llm": False,
     }
@@ -973,6 +975,7 @@ def test_les_quatre_sondes_tournent_bien_en_meme_temps(monkeypatch) -> None:
     assert corps["services"] == {
         "chromadb": True,
         "nebulagraph": True,
+        "stockage_objet": True,
         "index_lexical": True,
         "llm": True,
     }

@@ -14,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 
-from src.agent import graph, llm
+from src.agent import graph, llm, stockage_objet
 from src.agent.flux_llm import LecteurDeFlux
 from src.api import main
 from src.api.schemas import (
@@ -27,6 +27,7 @@ from src.api.schemas import (
 
 RACINE = Path(__file__).resolve().parents[2]
 dumps = json.dumps  # le paramètre `json` de httpx masque le module
+_vrai_ping_s3 = stockage_objet.ping  # `conftest.py` le remplace dans chaque test
 A, B, C = "a" * 10, "b" * 10, "c" * 10
 TEXTES = {A: "Le taux est de 15 %.", B: "Le taux était de 12 %.", C: "Le taux sera de 18 %."}
 FIN = "data: [DONE]"
@@ -405,3 +406,25 @@ def test_la_fenetre_par_defaut_laisse_une_marge_au_serveur() -> None:
     exemple = (RACINE / ".env.example").read_text(encoding="utf-8")
     assert defaut == 14_336
     assert f"\nLLM_NUM_CTX={defaut}\n" in exemple
+
+
+# ─── La santé dit aussi si les images sont lisibles ───────────────────────────
+
+
+class _FauxS3:
+    def __init__(self, bucket_present: bool | None) -> None:
+        self.bucket_present = bucket_present
+
+    def bucket_exists(self, _bucket: str) -> bool:
+        if self.bucket_present is None:
+            raise ConnectionError("stockage arrêté")
+        return self.bucket_present
+
+
+@pytest.mark.parametrize(("etat", "attendu"), [(True, True), (False, False), (None, False)])
+def test_health_sonde_le_stockage_objet(client, monkeypatch, etat, attendu) -> None:
+    monkeypatch.setattr(stockage_objet, "ping", _vrai_ping_s3)
+    monkeypatch.setattr(stockage_objet, "_get_client_s3", lambda: _FauxS3(etat))
+    corps = client.get("/health").json()
+    assert corps["services"]["stockage_objet"] is attendu
+    assert corps["status"] == "degraded"  # les autres stores sont absents ici

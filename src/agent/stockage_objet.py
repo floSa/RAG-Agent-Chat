@@ -30,6 +30,18 @@ def _get_client_s3() -> ClientS3:
     return client
 
 
+def ping() -> bool:
+    """Le bucket des images répond-il ? Sonde de `/health`."""
+    try:
+        return bool(_get_client_s3().bucket_exists(settings.s3_bucket))
+    except Exception:
+        # Absorption large : le client S3 lève des erreurs de transport et des
+        # erreurs d'API sans ancêtre commun, et une sonde ne doit pas lever.
+        logger.warning("Stockage objet injoignable.", exc_info=True)
+        reset_connection()
+        return False
+
+
 def object_name_from_url(media_url: str) -> str | None:
     """Extrait le chemin objet d'une URL interne du stockage objet.
 

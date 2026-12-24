@@ -109,7 +109,7 @@ Le navigateur ne résout pas les adresses internes : l'API relaie chaque objet p
 ## Quand un store tombe
 
 - Les clients sont mémorisés. Chaque module sait oublier son cache et retenter une fois : un redémarrage de store coûte une requête, pas un redémarrage de l'agent.
-- `GET /health` sonde ChromaDB, NebulaGraph, le serveur LLM et l'index BM25 en parallèle, sous un plafond global de 3 s, pour tenir dans le délai de 5 s du healthcheck Docker (§1.27 du registre). Une sonde qui n'a pas répondu vaut `false` dans `services` et est nommée dans `services_unknown`.
+- `GET /health` sonde ChromaDB, NebulaGraph, le stockage objet (le bucket des images), le serveur LLM et l'index BM25 en parallèle, sous un plafond global de 3 s, pour tenir dans le délai de 5 s du healthcheck Docker (§1.27 du registre). Une sonde qui n'a pas répondu vaut `false` dans `services` et est nommée dans `services_unknown`.
 - L'état de l'index BM25 n'entre pas dans `status` : son absence dégrade la recherche sans l'empêcher.
 - Un compte de collection illisible n'est pas traité comme un index périmé : la panne de ChromaDB est déjà rapportée par `services.chromadb`.
 
