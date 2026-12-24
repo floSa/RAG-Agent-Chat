@@ -157,7 +157,6 @@ def ingerer(recus: list[DocumentRecu]) -> dict[str, Any]:
         return {
             "documents": len(ranges),
             "chunks": len(passages),
-            "pages": None,
             "deja_ingere": True,
         }
 
