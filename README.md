@@ -353,6 +353,7 @@ Le compte est celui que [tests.md](documentation/tests.md) annonce, et une garde
 | [documentation/identite_du_code_servi.md](documentation/identite_du_code_servi.md) | Quel code tourne, déployer, revenir en arrière |
 | [documentation/gpu_cuda.md](documentation/gpu_cuda.md) | Le GPU de l'agent : conditions, coût, retour au processeur |
 | [documentation/rag_evaluation_strategy.md](documentation/rag_evaluation_strategy.md) | Jeux, métriques, comparaison de deux campagnes |
+| [documentation/evaluer_avec_rag_evaluation.md](documentation/evaluer_avec_rag_evaluation.md) | Évaluer l'agent avec RAG-Evaluation : endpoints, commandes, lecture du rapport, limites |
 | [documentation/tests.md](documentation/tests.md) | Les trois niveaux de test, fichier par fichier |
 | [documentation/capture_usage.md](documentation/capture_usage.md) | Ce que le service enregistre de son usage, et comment l'interroger |
 | [documentation/SECURITY.md](documentation/SECURITY.md) | Surface exposée, défenses, ce qui n'est pas protégé |

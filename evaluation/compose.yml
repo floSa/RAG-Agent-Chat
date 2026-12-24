@@ -1,0 +1,62 @@
+# L'espace d'évaluation : une seconde copie du pipeline d'ingestion, à part.
+# Se superpose au docker-compose.yml de RAG-Ingestion-Pipeline, dont il reprend
+# les images et les réglages. S'emploie par `evaluation/evaluation.sh`, jamais seul.
+#
+# Aucun conteneur, volume, réseau ni port commun avec la pile de l'utilisateur ;
+# rien de son `.env` ni de son dossier `Datas/` n'est monté.
+x-base: &base
+  container_name: !reset null
+  restart: "no"
+  mem_limit: 1g
+
+services:
+  chromadb:
+    <<: *base
+    ports: ["127.0.0.1:${PORT_CHROMA}:8000"]
+    volumes: !override [chroma:/data]
+  metad:
+    <<: *base
+    volumes: !override [nebula_meta:/data/meta]
+  storaged:
+    <<: *base
+    volumes: !override [nebula_storage:/data/storage]
+  graphd:
+    <<: *base
+    ports: ["127.0.0.1:${PORT_NEBULA}:9669"]
+  seaweedfs:
+    <<: *base
+    env_file: !reset null
+    volumes: !override [seaweed:/data]
+  docling-service:   # sa limite de mémoire est plus bas, sous `deploy`
+    container_name: !reset null
+    restart: "no"
+    image: ${PROJET}-docling:local
+    env_file: !reset null
+    ports: ["127.0.0.1:${PORT_INGESTION}:8000"]
+    volumes: !override
+      - ${INGESTION_DIR}/src:/app/src:ro
+      - ${DOCUMENTS}:/evaluation/documents:ro
+      - docling_models:/tmp/.cache
+    environment:
+      - HF_HUB_OFFLINE=1   # les modèles viennent d'une copie du volume habituel
+      - PYTHONDONTWRITEBYTECODE=1
+      - OMP_NUM_THREADS=4
+    deploy: !override
+      resources: {limits: {cpus: "4", memory: 3g}}
+
+  # Inutiles ici : la porte d'évaluation parle au service d'extraction elle-même.
+  nebula-studio: {profiles: [jamais]}
+  postgres-dagster: {profiles: [jamais], env_file: !reset null}
+  dagster-webserver: {profiles: [jamais], env_file: !reset null}
+  dagster-daemon: {profiles: [jamais], env_file: !reset null}
+
+volumes:
+  chroma: {name: "${PROJET}-chroma"}
+  nebula_meta: {name: "${PROJET}-nebula-meta"}
+  nebula_storage: {name: "${PROJET}-nebula-storage"}
+  seaweed: {name: "${PROJET}-seaweed"}
+  docling_models: {name: "${PROJET}-modeles"}
+
+networks:
+  rag_network:
+    name: ${PROJET}-net
