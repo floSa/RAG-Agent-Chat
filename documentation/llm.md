@@ -23,7 +23,7 @@ make models
 |---|---|---|
 | `LLM_HOST` | `http://vllm-central:8000` | Adresse du serveur |
 | `LLM_MODEL` | `google/gemma-4-E4B-it-qat-w4a16-ct` | Modèle de génération |
-| `LLM_NUM_CTX` | `8192` | Budget de prompt que le client s'autorise |
+| `LLM_NUM_CTX` | `14336` | Budget de prompt que le client s'autorise |
 | `LLM_MAX_TOKENS` | `4096` | Plafond de génération |
 | `LLM_TEMPERATURE` | `0.1` | Température |
 | `LLM_THINKING` | `false` | Raisonnement du modèle, passé par requête dans `chat_template_kwargs` |
@@ -59,19 +59,19 @@ coût d'une source = len(markdown) + son encadrement, mesuré dans le gabarit
 
 Chaque terme est la longueur d'une chaîne réellement construite, pas une provision. L'encadrement d'une source n'est facturé qu'au moment où elle est retenue.
 
-Valeurs mesurées à l'exécution, à `8192 / 4096` :
+Valeurs mesurées à l'exécution, à `14336 / 4096` :
 
 | Terme | Caractères |
 |---|---|
-| Fenêtre utile | 14 336 |
+| Fenêtre utile | 35 840 |
 | Prompt système (`prompts/system.txt`) | 935 |
 | Gabarit rendu sans sources | 472 |
 | Déclaration de l'outil `search_vectors` (si `NATIVE_TOOL_CALLING`) | 417 |
 | Encadrement d'une source, sans fil des titres | 34 |
 | Encadrement d'une source, fil des titres à 2 niveaux | 134 |
 | Encadrement d'une source, fil des titres à 5 niveaux | 275 |
-| Budget de sources, premier tour | 12 444 |
-| Budget de sources, trois tours de 600 caractères par message (dont un tour écarté) | 9 908 |
+| Budget de sources, premier tour | 33 948 |
+| Budget de sources, trois tours de 600 caractères par message (aucun tour écarté) | 30 144 |
 
 L'encadrement est mesuré source par source, par décomposition (`rendu([source]) − rendu([]) − len(markdown)`). La déclaration de l'outil est comptée : le serveur la rend dans le prompt par le gabarit de chat.
 

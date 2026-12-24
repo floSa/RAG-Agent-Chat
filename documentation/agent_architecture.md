@@ -183,7 +183,7 @@ Défauts lus dans `src/agent/settings.py`, qui fait foi ; `.env.example` porte l
 | `LLM_MODEL` | `google/gemma-4-E4B-it-qat-w4a16-ct` | Modèle de génération |
 | `LLM_TEMPERATURE` | `0.1` | Température |
 | `LLM_MAX_TOKENS` | `4096` | Plafond de génération |
-| `LLM_NUM_CTX` | `8192` | Budget de prompt du client |
+| `LLM_NUM_CTX` | `14336` | Budget de prompt du client |
 | `LLM_THINKING` | `false` | Raisonnement, désactivé par requête |
 | `HISTORY_WINDOW_SHARE` | `0.25` | Part de la fenêtre laissée à l'historique |
 | `TRUNCATION_FLOOR_SHARE` | `1/3` | Part minimale d'une source tronquée |

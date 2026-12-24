@@ -94,13 +94,15 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=4096, alias="LLM_MAX_TOKENS")
     # Le budget de prompt que le CLIENT s'autorise, et il n'est plus envoyé au
     # serveur. Le dialecte OpenAI n'a aucun champ de fenêtre : celle de
-    # `vllm-central` est fixée à son LANCEMENT (`--max-model-len 32768`), et ce
-    # dépôt n'a pas le droit d'y toucher. Ce réglage borne donc ce qu'on
+    # LLM-Service est fixée à son LANCEMENT (16 384 jetons par requête, prompt
+    # et réponse confondus : 14 336 laisse 2 048 jetons de marge à l'estimation
+    # de 3,5 caractères par jeton), et ce dépôt n'a pas le droit d'y toucher.
+    # Ce réglage borne donc ce qu'on
     # s'autorise à ENVOYER — `llm.context_budget_chars`, `llm.fit_prompt` — et
     # `/health` publie en regard la fenêtre RÉELLEMENT servie (`fenetre_servie`),
     # de sorte qu'un écart entre les deux se voie au lieu de se deviner. Voir
     # `dialecte_llm._charge_vllm`, décision (a).
-    llm_num_ctx: int = Field(default=8192, alias="LLM_NUM_CTX")
+    llm_num_ctx: int = Field(default=14336, alias="LLM_NUM_CTX")
     # Gemma 4 = modèle à raisonnement ; thinking désactivé par défaut (en CPU,
     # la réflexion peut consommer tout le budget avant le 1er token de réponse)
     llm_thinking: bool = Field(default=False, alias="LLM_THINKING")

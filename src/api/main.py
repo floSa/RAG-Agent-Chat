@@ -1619,6 +1619,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
                         "citations": [c.model_dump() for c in citations],
                         "images": [i.model_dump() for i in images],
                         "truncated": _reponse_coupee(mesures[-1] if mesures else None),
+                        "dropped_contexts": budget[-1].dropped_contexts if budget else 0,
                     }
                 )
             }
@@ -1663,6 +1664,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
         images=images,
         search_count=1,
         truncated=_reponse_coupee(mesures[-1] if mesures else None),
+        dropped_contexts=budget[-1].dropped_contexts if budget else 0,
         thread_id=thread_id,
     )
 
@@ -2192,6 +2194,7 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
                     "images": [i.model_dump() for i in final_state.get("images", [])],
                     "search_count": final_state.get("search_count", 1),
                     "truncated": _reponse_coupee(final_state.get("generation_measure")),
+                    "dropped_contexts": final_state.get("dropped_contexts", 0),
                 })
             }
             # APRÈS le dernier événement : la réponse est servie, l'écriture ne
@@ -2211,6 +2214,7 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
         images=result.get("images", []),
         search_count=result.get("search_count", 1),
         truncated=_reponse_coupee(result.get("generation_measure")),
+        dropped_contexts=result.get("dropped_contexts", 0),
     )
 
 

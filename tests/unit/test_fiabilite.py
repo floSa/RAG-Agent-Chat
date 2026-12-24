@@ -378,3 +378,30 @@ def test_un_message_d_historique_trop_long_est_raccourci(client) -> None:
     corps = {"question": "q", "chat_history": historique}
     assert client.post("/chat/start", json=corps).status_code == 200
     assert len(Message(role="user", content="x" * 20_000).content) == MAX_MESSAGE_CHARS
+
+
+# ─── Le nombre de sources écartées est rendu ──────────────────────────────────
+
+
+def test_les_sources_ecartees_sont_comptees_dans_la_reponse(client, monkeypatch) -> None:
+    def longue(eid: str) -> SectionContext:
+        court = _section(eid)
+        return court.model_copy(update={"markdown": court.markdown * 1_300})
+
+    monkeypatch.setattr(graph, "reconstruct_section", longue)
+    monkeypatch.setattr(main, "reconstruct_section", longue)
+    fil = _start(client)
+    assert _resume(client, fil, A, B).json()["dropped_contexts"] == 1
+    assert _evenements(_resume(client, fil, A, B, stream=True))[-1]["dropped_contexts"] == 1
+    simple = {"question": "q", "selected_element_ids": [A, B]}
+    assert _evenements(client.post("/chat/simple", json=simple))[-1]["dropped_contexts"] == 1
+    corps = client.post("/chat/simple", json={**simple, "stream": False}).json()
+    assert corps["dropped_contexts"] == 1
+
+
+def test_la_fenetre_par_defaut_laisse_une_marge_au_serveur() -> None:
+    """LLM-Service sert 16 384 jetons par requête, réponse comprise."""
+    defaut = type(main.settings).model_fields["llm_num_ctx"].default
+    exemple = (RACINE / ".env.example").read_text(encoding="utf-8")
+    assert defaut == 14_336
+    assert f"\nLLM_NUM_CTX={defaut}\n" in exemple

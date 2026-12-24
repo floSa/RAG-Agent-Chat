@@ -39,7 +39,7 @@ Le relevé coûte au plus deux requêtes, toutes en lecture, et aucune générat
  "releve_le": "2026-09-27T05:54:09+00:00"}
 ```
 
-`fenetre_servie` (la fenêtre du serveur) et `options.num_ctx` (le budget que l'agent s'autorise) sont deux grandeurs distinctes ; le défaut du code pour la seconde est 8192 ([llm.md](llm.md)).
+`fenetre_servie` (la fenêtre du serveur) et `options.num_ctx` (le budget que l'agent s'autorise) sont deux grandeurs distinctes ; le défaut du code pour la seconde est 14336 ([llm.md](llm.md)).
 
 Le catalogue `/v1/models` porte aussi `created`, `owned_by`, `root`, `parent` et un bloc `permission`. `created` et `permission[].id` sont régénérés à chaque requête (`mesuré` le 15 septembre 2026, deux lectures à 14 s d'écart) : ils ne sont pas relevés, et un test l'interdit, sinon deux relevés du même moteur différeraient.
 

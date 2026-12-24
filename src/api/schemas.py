@@ -243,6 +243,8 @@ class ChatResponse(BaseModel):
     search_count: int
     # Réponse arrêtée avant sa fin (plafond de jetons ou connexion perdue).
     truncated: bool = False
+    # Sources choisies mais écartées faute de place dans la fenêtre du modèle.
+    dropped_contexts: int = 0
     # Renseigné par /chat/simple, seule route qui crée un thread_id que
     # l'appelant ne connaît pas. Sans lui, une génération directe ne peut
     # jamais être notée par /feedback : l'interaction est enregistrée, et
