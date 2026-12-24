@@ -506,3 +506,17 @@ def test_l_essai_de_fumee_juge_une_reponse(monkeypatch, reponse, verdict) -> Non
     assert juge == {"verdict": verdict, "source_juste": True}
     hors_corpus = essai_fumee.juger({"refus": True}, {"answer": reponse, "citations": []})
     assert hors_corpus["verdict"] == ("juste" if "pas trouvé" in reponse else "refus manqué")
+
+
+# ─── Les images de l'interface ────────────────────────────────────────────────
+
+
+def test_l_image_de_l_interface_epingle_une_starlette_qui_sert_les_images() -> None:
+    """Streamlit 1.60.0 laisse Starlette libre, et 1.8.0 à 1.11.2 cassent ses images.
+
+    Constaté dans un navigateur le 24 décembre 2026 : HTTP 500 sur chaque image.
+    À revoir en même temps que la version de Streamlit.
+    """
+    recette = (RACINE / "Dockerfile.frontend").read_text(encoding="utf-8")
+    assert "streamlit==1.60.0" in recette
+    assert "starlette==1.7.0" in recette
