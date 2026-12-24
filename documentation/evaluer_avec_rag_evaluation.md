@@ -33,3 +33,75 @@ B est retenue : c'est la seule qui mesure le vrai chemin sans toucher à l'autre
 ### Ce qui garde la porte fermée
 
 Les endpoints vivent dans `src/evaluation/`, que le service habituel n'importe pas et que son image Docker ne contient pas. Ils n'existent que dans un processus lancé exprès (`python -m src.evaluation`), qui refuse de démarrer sans `EVALUATION_ENDPOINTS=true` ni `API_KEY`, et n'écoute que sur `127.0.0.1` : l'adresse est dans le code, ce n'est pas un réglage.
+
+## Lancer une évaluation
+
+Il faut `RAG-Ingestion-Pipeline` et `RAG-Evaluation` à côté de ce dépôt (sinon : `INGESTION_DIR=…` et `KIT_DIR=…` au premier appel), LLM-Service démarré, et environ 5 Go de mémoire libre. Le premier `monter` construit l'image d'extraction. Aucun modèle n'est téléchargé : ceux de l'ingestion sont copiés.
+
+`KIT_DIR` désigne le dossier `service-evaluation/`, où le kit écrit ses résultats. Pour garder le dépôt propre, travailler sur une copie.
+
+```bash
+evaluation/evaluation.sh monter          # stores et extraction, à part ; écrit evaluation/.env
+```
+
+Donner une clé LLM-Service à l'agent évalué, depuis `LLM-Service/service` :
+
+```bash
+./scripts/cle.sh creer agent-evaluation --hote --dans <RAG-Agent-Chat>/evaluation/.env --noms LLM_SERVICE_URL,LLM_API_KEY
+```
+
+Le kit a besoin de la sienne (`KIT_LLM_CLE`, dans son `.env`) et d'un modèle juge **différent de celui qui répond**, dans son `config/kit.yaml` ; y mettre aussi `rag.adresse: http://127.0.0.1:8100`. Puis, dans un premier terminal :
+
+```bash
+evaluation/evaluation.sh servir
+```
+
+Dans un second :
+
+```bash
+evaluation/evaluation.sh corpus                                                 # petit corpus fictif
+evaluation/evaluation.sh kit importer corpus_annote/corpus.json --sans-langfuse
+evaluation/evaluation.sh kit appeler-rag                                        # vérifie les quatre endpoints
+evaluation/evaluation.sh kit evaluer --rag resultats/reponses_du_rag/<version> --sans-langfuse
+```
+
+`evaluation.sh kit` lance le kit en joignant la clé d'accès : lui-même ne sait pas en envoyer une.
+
+**Une seconde configuration** : arrêter `servir`, le relancer avec d'autres réglages, puis refaire les deux dernières commandes. L'index est gardé.
+
+```bash
+evaluation/evaluation.sh servir AUTO_SELECT_TOP_K=1 HYBRID_SEARCH=false
+evaluation/evaluation.sh kit comparer resultats/evaluations/<A> resultats/evaluations/<B>
+```
+
+**Un autre corpus**, ou la fin : `evaluation/evaluation.sh vider` supprime l'espace d'évaluation, et lui seul. Révoquer ensuite la clé (`cle.sh revoquer agent-evaluation`).
+
+## Lire le rapport
+
+`resultats/evaluations/<corpus>_<version>/RAPPORT.md`. Dans l'ordre :
+
+1. **Ingestion** : les passages annotés sont-ils dans l'index ? Sinon, le défaut est dans RAG-Ingestion-Pipeline.
+2. **Recherche** : sont-ils dans les `k` premiers ? `k` vaut `AUTO_SELECT_TOP_K`, le nombre de sections que `/answer` donne au modèle.
+3. **Réponse** : juste, fidèle, citée, ou abstention à raison ?
+4. **Le croisement** dit quel étage a fauté, question par question.
+
+Relire une dizaine de notes du juge avant de croire « Réponses justes » : `fichiers_techniques/resultats_par_question.csv` donne sa justification.
+
+## Ce que l'évaluation ne mesure pas
+
+| Limite | Raison |
+| --- | --- |
+| Le choix des sources par l'utilisateur | l'évaluation passe par `/answer`, qui prend les mieux classées ; dans l'interface, c'est l'utilisateur qui coche |
+| Les droits d'accès | l'agent n'en a pas : il montre tout à tout le monde. `filtre_droits` vaut faux, et le rapport compte les documents interdits remontés |
+| La qualité de la lecture des scans | l'ingestion ne garde pas le texte des pages avant découpage : `pages` est vide, et le kit refuse un corpus qui contient des scans |
+| Le HTML | son nettoyage est fait par Dagster, que la porte n'appelle pas : le format est refusé plutôt que mal mesuré |
+| Le coût | toujours 0, le modèle est local |
+
+Deux précautions de lecture :
+
+- **L'abstention** est reconnue à la phrase que `prompts/system.txt` impose, et seulement si la réponse ne cite rien. Une abstention dite autrement compte comme une réponse.
+- **La traduction de la question** échoue en silence quand le modèle est saturé (60 s d'attente) : la recherche continue sans elle. Chercher « Traduction indisponible » dans le journal de `servir` ; s'il y est, refaire la mesure.
+
+## Quand ChromaDB passera en 1.5.9 dans l'ingestion
+
+Rien à changer ici : `evaluation/compose.yml` prend l'image et le client que RAG-Ingestion-Pipeline déclare. L'espace d'évaluation devra repartir de zéro (`vider`, puis `monter`). Essais faits avec le serveur 0.6.3 ; la 1.5.9 n'a pas été essayée.
