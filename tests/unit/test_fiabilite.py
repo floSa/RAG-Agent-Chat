@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 import httpx
+import numpy as np
 import pytest
 import streamlit as st
 from fastapi.testclient import TestClient
@@ -19,6 +20,7 @@ from streamlit.testing.v1 import AppTest
 
 from src.agent import graph, llm, retriever, stockage_objet
 from src.agent.flux_llm import LecteurDeFlux
+from src.agent.lexical import chunk_from_record
 from src.api import main
 from src.api.schemas import (
     MAX_MESSAGE_CHARS,
@@ -534,3 +536,43 @@ def test_chromadb_arrete_rend_un_503_lisible(client, monkeypatch) -> None:
     reponse = client.post("/chat/start", json={"question": "q"})
     assert reponse.status_code == 503
     assert "/health" in reponse.json()["detail"]
+
+
+# ─── Le titre du chapitre dans le reclassement ────────────────────────────────
+
+
+def test_le_reclasseur_lit_le_chemin_des_titres(monkeypatch) -> None:
+    """« Récolte : 36 kg » ne nomme pas la tomate, seul son chapitre le fait.
+
+    Un passage pas encore réingéré n'a pas de `section_path` : il est jugé sur
+    son seul texte. Le texte rendu à l'interface et au modèle ne change pas.
+    """
+    metas = [{"element_id": A, "section_title": "Récolte", "section_path": "La tomate > Récolte"},
+             {"element_id": B, "section_title": "Récolte"}]
+
+    class Collection:
+        def query(self, **_kw):
+            return {"ids": [[A, B]], "documents": [["36 kg.", "12 kg."]], "metadatas": [metas],
+                    "distances": [[0.1, 0.2]]}
+
+    paires: list[list[str]] = []
+
+    class Reclasseur:
+        def predict(self, recues):
+            paires.extend(recues)
+            return np.zeros(len(recues))
+
+    class Vectoriseur:
+        def encode(self, _question):
+            return np.zeros(3)
+
+    monkeypatch.setattr(retriever, "_get_chroma_collection", Collection)
+    monkeypatch.setattr(retriever, "verifier_modele_embedding", lambda: None)
+    monkeypatch.setattr(retriever, "_get_embedding_model", Vectoriseur)
+    monkeypatch.setattr(retriever, "_get_rerank_model", Reclasseur)
+    lexicaux = [chunk_from_record(e, "texte", m) for e, m in zip((A, B), metas, strict=True)]
+    classes = retriever.rerank("q", retriever._dense_search("q", 5) + lexicaux)
+    assert [texte for _, texte in paires] == [
+        "La tomate > Récolte\n\n36 kg.", "12 kg.", "La tomate > Récolte\n\ntexte", "texte",
+    ]
+    assert [c.document for c in classes] == ["36 kg.", "12 kg."]

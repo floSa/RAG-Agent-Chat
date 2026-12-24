@@ -26,7 +26,7 @@ Le cross-encoder de reranking, réglé côté agent (`cross-encoder/mmarco-mMini
 
 ### ChromaDB, collection `rag_documents`
 
-Métadonnées attendues par chunk : `element_id`, `graph_node_id`, `filename`, `collection`, `source_path`, `section_title`, `language`, `depth`, `label`, `page_no`, `media_url`, `object_key`, `chunk_index`, `chunk_count`.
+Métadonnées attendues par chunk : `element_id`, `graph_node_id`, `filename`, `collection`, `source_path`, `section_title`, `section_path`, `language`, `depth`, `label`, `page_no`, `media_url`, `object_key`, `chunk_index`, `chunk_count`.
 
 - **`element_id` est déterministe** : sha256 tronqué à 10 hexadécimaux, validé par l'agent contre `^[a-f0-9]{10}$`. Réingérer le même corpus rend les mêmes identifiants, et les jeux de questions de l'agent restent valides. Remplacer le corpus change les identifiants par construction : un jeu de questions est un état de corpus, et l'agent le revérifie contre les stores avant toute mesure (`make verifier-les-ancrages`, §4.3 du registre).
 - **`source_path` est l'identité d'un document**, jamais `filename` seul : deux ouvrages peuvent contenir une « Préface ».

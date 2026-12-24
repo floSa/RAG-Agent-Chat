@@ -1569,6 +1569,7 @@ def _dense_search(question: str, k: int) -> list[ChunkResult]:
                 collection=meta.get("collection") or "",
                 source_path=meta.get("source_path") or "",
                 section_title=meta.get("section_title") or "",
+                section_path=meta.get("section_path") or "",
                 language=meta.get("language") or "",
                 depth=int(meta.get("depth") or 0),
                 page_no=int(meta.get("page_no", 0)),
@@ -1638,7 +1639,12 @@ def rerank(question: str, chunks: list[ChunkResult]) -> list[ChunkResult]:
     if not chunks:
         return []
 
-    pairs = [[question, c.document] for c in chunks]
+    # Le chemin des titres, tel que l'ingestion le met devant le texte vectorisé :
+    # sous « La tomate > Récolte », le passage ne nomme pas toujours la tomate.
+    pairs = [
+        [question, f"{c.section_path}\n\n{c.document}" if c.section_path else c.document]
+        for c in chunks
+    ]
     # Les stubs du cross-encoder décrivent un type d'entrée multimodal très
     # large ; une liste de paires texte est ce qu'il accepte en pratique.
     # Sous la borne, CHARGEMENT COMPRIS, et c'est L'ÉTAGE QUI COÛTE : il traite

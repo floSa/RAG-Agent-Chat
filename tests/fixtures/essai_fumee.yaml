@@ -18,7 +18,7 @@ questions:
     attendu: ["24|vingt-quatre"]
     source: Le potager de Valombre
   # Le passage « Récolte » ne contient pas le mot « tomate », qui n'est que dans
-  # le titre du chapitre : la recherche le manque (constaté le 24 décembre 2026).
+  # le titre du chapitre : le reclasseur doit lire `section_path`.
   - id: F03
     question: Combien de kilos par an donne la parcelle des tomates ?
     attendu: ["36|trente-six"]

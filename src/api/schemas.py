@@ -74,6 +74,8 @@ class ChunkResult(BaseModel):
     collection: str = ""              # ouvrage / dossier de premier niveau
     source_path: str = ""             # chemin relatif complet — identité réelle
     section_title: str = ""           # titre de la section porteuse
+    # Chapitre et sections jusqu'à elle, vide si le document n'a pas été réingéré.
+    section_path: str = ""
     # Langue du document (ISO 639-1), vide si indéterminée. Le corpus est mixte :
     # c'est ce qui permet d'annoncer la langue d'une source à l'utilisateur.
     language: str = ""

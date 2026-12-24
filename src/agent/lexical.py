@@ -245,6 +245,7 @@ def chunk_from_record(chunk_id: str, document: str, meta: dict[str, Any]) -> Chu
         collection=meta.get("collection") or "",
         source_path=meta.get("source_path") or "",
         section_title=meta.get("section_title") or "",
+        section_path=meta.get("section_path") or "",
         language=meta.get("language") or "",
         depth=int(meta.get("depth") or 0),
         page_no=int(meta.get("page_no") or 0),

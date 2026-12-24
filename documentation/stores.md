@@ -23,6 +23,7 @@ Les trois sont joints par le réseau Docker `rag_network`, créé par le pipelin
 | `filename` | Nom du chapitre, affiché dans la citation |
 | `collection` | Ouvrage, repli quand le graphe ne le donne pas |
 | `section_title` | Situe le passage dans l'écran de sélection, sans appel au graphe |
+| `section_path` | Chapitre et sections du passage, mis devant son texte pour le reclasser. Absent d'un document non réingéré : le texte seul est alors lu |
 | `language` | Langue du document, affichée et utilisée pour stratifier l'évaluation |
 | `page_no` | Situe le passage ; vaut 1 pour les formats non paginés |
 | `chunk_index`, `chunk_count` | Remettent dans l'ordre les fenêtres d'un élément long |
