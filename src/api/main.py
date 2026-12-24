@@ -1957,15 +1957,17 @@ def _etat_de_reprise(etat: dict[str, Any], selection: list[str]) -> dict[str, An
 async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | ChatResponse:
     """Reprend le flux LangGraph après sélection des sources par l'utilisateur.
 
-    Reconstruit le contexte, génère la réponse, post-traite les citations.
+    Reconstruit le contexte, génère la réponse, post-traite les citations. Une
+    session déjà terminée se reprend aussi, avec une autre sélection : la
+    recherche n'est pas refaite.
     """
     config: RunnableConfig = {"configurable": {"thread_id": req.thread_id}}
 
     snapshot = await interactive_graph().aget_state(config)
-    if not snapshot.values or not snapshot.next:
+    if not snapshot.values:
         raise HTTPException(
             status_code=404,
-            detail="Session introuvable ou déjà terminée. Relancez /chat/start.",
+            detail="Session introuvable ou expirée. Relancez /chat/start.",
         )
 
     # Injecter la sélection dans l'état persisté, puis reprendre juste après le

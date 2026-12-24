@@ -433,4 +433,4 @@ du comportement n'a pas été instruite ici.
 - **Changer de sujet : effacer l'historique.** Sinon, la question suivante est
   réécrite à la lumière de l'échange précédent.
 - **« Modifier les sources »** revient à l'écran de sélection sans refaire la
-  recherche.
+  recherche. La nouvelle réponse remplace la précédente dans l'historique.

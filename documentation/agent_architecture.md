@@ -37,7 +37,7 @@ Deux compilations du même graphe, `agent_graph` (interruption avant `await_sour
 Protocole du flux interactif :
 
 1. `POST /chat/start` : `ainvoke` s'arrête avant `await_source_selection` et rend `thread_id` et les sources groupées par document.
-2. `POST /chat/resume` : `aupdate_state(config, {selected_element_ids})`, puis reprise au point d'interruption, en SSE. Chaque nouvelle génération de la boucle agentique commence par un événement `reset`.
+2. `POST /chat/resume` : `aupdate_state` pose la sélection et efface ce qu'une génération précédente a laissé, puis le graphe reprend juste après le choix des sources, en SSE. La même session peut être reprise plusieurs fois avec des sources différentes, sans refaire la recherche. Chaque nouvelle génération de la boucle agentique commence par un événement `reset`.
 
 ## La mémoire de conversation
 

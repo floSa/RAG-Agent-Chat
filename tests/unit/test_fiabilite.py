@@ -273,3 +273,26 @@ def test_apres_une_panne_la_nouvelle_selection_est_prise(client, modele) -> None
     assert _resume(client, fil, B).status_code == 200
     assert TEXTES[B] in modele.dernier_prompt
     assert TEXTES[A] not in modele.dernier_prompt
+
+
+def test_une_session_terminee_accepte_une_autre_selection(client, modele) -> None:
+    """« Modifier les sources » : même conversation, sans refaire la recherche."""
+    modele.reponses = [
+        [_delta(outil="encore"), _delta(fin="tool_calls"), FIN],
+        [_delta("Première."), _delta(fin="stop"), FIN],
+        [_delta(f"12 % [src:{B}]"), _delta(fin="stop"), FIN],
+    ]
+    fil = _start(client)
+    assert _resume(client, fil, A).json()["search_count"] == 2
+    seconde = _resume(client, fil, B)
+    assert seconde.status_code == 200
+    assert seconde.json()["search_count"] == 1
+    assert [c["element_id"] for c in seconde.json()["citations"]] == [B]
+    assert TEXTES[A] not in modele.dernier_prompt
+
+
+def test_modifier_les_sources_ne_double_pas_l_historique(monkeypatch) -> None:
+    ecran, _ = _interface(monkeypatch, (200, [_final("Un.")]), (200, [_final("Deux.")]))
+    next(b for b in ecran.button if "Modifier" in b.label).click().run()
+    assert ecran.session_state["phase"] == "select"
+    assert ecran.session_state["chat_history"] == []

@@ -465,6 +465,10 @@ elif st.session_state.phase == "answer":
             st.rerun()
     with col2:
         if st.button("← Modifier les sources", use_container_width=True):
+            # La réponse va être refaite : l'échange qu'elle remplace quitte
+            # l'historique, sinon la question y figurerait deux fois.
+            if st.session_state.answer:
+                del st.session_state.chat_history[-2:]
             st.session_state.phase = "select"
             st.session_state.answer = None
             st.session_state.feedback_sent = False
