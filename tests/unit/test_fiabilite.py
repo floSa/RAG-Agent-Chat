@@ -4,6 +4,7 @@ Le vrai graphe et la vraie API tournent ; seuls les stores et le serveur
 d'inférence sont simulés. Chaque test a échoué avant la correction qu'il garde.
 """
 
+import asyncio
 import contextlib
 import json
 from pathlib import Path
@@ -78,7 +79,7 @@ def modele(monkeypatch) -> FauxModele:
     monkeypatch.setattr(
         llm.httpx,
         "AsyncClient",
-        lambda **kw: vrai_client(transport=httpx.MockTransport(faux), **kw),
+        lambda **kw: vrai_client(**{"transport": httpx.MockTransport(faux), **kw}),
     )
     return faux
 
@@ -296,3 +297,20 @@ def test_modifier_les_sources_ne_double_pas_l_historique(monkeypatch) -> None:
     next(b for b in ecran.button if "Modifier" in b.label).click().run()
     assert ecran.session_state["phase"] == "select"
     assert ecran.session_state["chat_history"] == []
+
+
+def test_deux_reprises_simultanees_ne_font_qu_une_generation(client, modele) -> None:
+    async def double_clic(fil: str) -> list[int]:
+        corps = {"thread_id": fil, "selected_element_ids": [A], "stream": False}
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(main.app), base_url="http://test"
+        ) as c:
+            envois = (c.post("/chat/resume", json=corps) for _ in range(2))
+            return [r.status_code for r in await asyncio.gather(*envois)]
+
+    fil = _start(client)
+    assert sorted(asyncio.run(double_clic(fil))) == [200, 409]
+    assert len(modele.recus) == 1
+    # Le verrou est rendu, y compris après un flux.
+    _resume(client, fil, stream=True)
+    assert _resume(client, fil).status_code == 200

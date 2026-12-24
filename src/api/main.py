@@ -20,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from langchain_core.runnables import RunnableConfig
 from sse_starlette.sse import EventSourceResponse
+from starlette.types import Receive, Scope, Send
 
 from src.agent import sessions
 from src.agent.chronometrie import decomposer
@@ -1953,8 +1954,45 @@ def _etat_de_reprise(etat: dict[str, Any], selection: list[str]) -> dict[str, An
     }
 
 
+# Les sessions dont une réponse est en cours. En mémoire du processus : l'API
+# tourne avec un seul worker (`Dockerfile.agent`).
+_reprises_en_cours: set[str] = set()
+
+
+class _FluxDeReprise(EventSourceResponse):
+    """Un flux qui libère sa session quand il se ferme, client parti compris."""
+
+    thread_id = ""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            _reprises_en_cours.discard(self.thread_id)
+
+
 @app.post("/chat/resume", response_model=None, dependencies=[Depends(require_api_key)])
 async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | ChatResponse:
+    """Reprend une session, une seule génération à la fois (409 sinon).
+
+    Un double clic lançait deux générations sur le même état.
+    """
+    if req.thread_id in _reprises_en_cours:
+        raise HTTPException(
+            status_code=409, detail="Une réponse est déjà en cours pour cette session."
+        )
+    _reprises_en_cours.add(req.thread_id)
+    reponse = None
+    try:
+        reponse = await _reprendre(req)
+    finally:
+        # Un flux n'est pas fini quand la route rend la main : il se libère seul.
+        if not isinstance(reponse, _FluxDeReprise):
+            _reprises_en_cours.discard(req.thread_id)
+    return reponse
+
+
+async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatResponse:
     """Reprend le flux LangGraph après sélection des sources par l'utilisateur.
 
     Reconstruit le contexte, génère la réponse, post-traite les citations. Une
@@ -2118,7 +2156,9 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
             # chemin de diffusion, c'est la contrainte du lot.
             await _completer_capture(req.thread_id, final_state, req.selected_element_ids)
 
-        return EventSourceResponse(stream_generator())
+        flux = _FluxDeReprise(stream_generator())
+        flux.thread_id = req.thread_id
+        return flux
 
     result = await interactive_graph().ainvoke(None, config)
     await _completer_capture(req.thread_id, result, req.selected_element_ids)
