@@ -7,7 +7,7 @@ comparer deux réglages, c'est le rôle de `evaluate.py`.
 
 Le corpus attendu est décrit en tête de `tests/fixtures/essai_fumee.yaml`.
 
-    uv run python scripts/essai_fumee.py --url http://localhost:8011 --passages 3
+    uv run --no-sync python scripts/essai_fumee.py --url http://localhost:8011 --passages 3
 
 Sort en 1 si une seule réponse est mauvaise. `API_KEY` est lue dans
 l'environnement.
