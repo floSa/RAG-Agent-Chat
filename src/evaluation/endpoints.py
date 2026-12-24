@@ -26,9 +26,12 @@ from src.evaluation import espace
 
 routeur = APIRouter(dependencies=[Depends(require_api_key)], tags=["évaluation"])
 
-# La phrase que `prompts/system.txt` impose à l'agent quand il ne sait pas.
-# C'est lui qui la dit : on ne devine rien à partir d'une tournure voisine.
-ABSTENTION = "Je n'ai pas trouvé d'information sur ce sujet dans les documents fournis"
+# La phrase que `prompts/system.txt` impose à l'agent quand il ne sait pas. Il y
+# remplace « ce sujet » par le sujet de la question : seuls le début et la fin
+# sont fixes. On ne devine rien à partir d'une autre tournure.
+ABSTENTION = re.compile(
+    r"Je n'ai pas trouvé d'information\b[^.\n]*\bdans les documents fournis", re.I
+)
 
 # Sans effet sur ce que l'agent répond : adresses, secrets, chemins, plomberie.
 # Tout le reste entre dans la version, y compris un réglage ajouté demain.
@@ -245,7 +248,7 @@ def passages_soumis(
 
 def s_abstient(reponse: str, cite: bool) -> bool:
     """L'agent dit sa phrase d'abstention, et n'affirme rien à côté."""
-    return not cite and ABSTENTION in reponse.replace("’", "'")
+    return not cite and ABSTENTION.search(reponse.replace("’", "'")) is not None
 
 
 @routeur.post("/repondre")

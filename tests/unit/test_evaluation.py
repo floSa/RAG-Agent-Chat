@@ -186,9 +186,14 @@ def test_la_version_suit_les_reglages_et_tait_les_secrets(monkeypatch) -> None:
 def test_la_phrase_d_abstention_est_celle_du_prompt() -> None:
     from pathlib import Path
 
-    assert endpoints.ABSTENTION in Path("prompts/system.txt").read_text("utf-8")
-    assert endpoints.s_abstient(endpoints.ABSTENTION.replace("'", "’") + ".", cite=False)
-    assert not endpoints.s_abstient(endpoints.ABSTENTION, cite=True)
+    assert endpoints.s_abstient(Path("prompts/system.txt").read_text("utf-8"), cite=False)
+    # Relevé sur l'agent : il nomme le sujet au lieu de recopier « ce sujet ».
+    dite = (
+        "Je n’ai pas trouvé d’information sur le budget de la maintenance électrique "
+        "pour 2027 dans les documents fournis."
+    )
+    assert endpoints.s_abstient(dite, cite=False)
+    assert not endpoints.s_abstient(dite, cite=True)
     assert not endpoints.s_abstient("Le couple vaut 45 Nm.", cite=False)
 
 
