@@ -1,16 +1,12 @@
 import logging
-import re
 from functools import lru_cache
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from minio import Minio as ClientS3
 
 from src.agent.settings import settings
 
 logger = logging.getLogger(__name__)
-
-# Chemins d'objets autorisés (protection contre l'injection / traversal)
-_OBJECT_NAME_RE = re.compile(r"^[\w\-./]+$")
 
 
 def reset_connection() -> None:
@@ -83,7 +79,8 @@ def to_media_path(media_url: str, object_key: str | None = None) -> str:
     object_name = cle_objet(object_key, media_url)
     if object_name is None:
         return media_url  # URL non reconnue, retournée telle quelle
-    return f"/media/{object_name}"
+    # La clé porte le nom du PDF : un « # » ou un « ? » y couperait l'URL.
+    return f"/media/{quote(object_name)}"
 
 
 class _ObjetsAutorises:
@@ -146,7 +143,9 @@ def is_allowed(object_name: str) -> bool:
 
 def get_object_bytes(object_name: str) -> bytes | None:
     """Télécharge un objet du bucket. Retourne None si invalide ou introuvable."""
-    if ".." in object_name or not _OBJECT_NAME_RE.fullmatch(object_name):
+    # Pas de liste de caractères permis : la clé porte le nom du PDF, avec ses espaces
+    # et ses apostrophes. Ce qui protège est la liste des objets cités par le graphe.
+    if ".." in object_name.split("/") or not object_name.isprintable():
         logger.warning("Chemin d'objet rejeté : %s", object_name[:120])
         return None
 

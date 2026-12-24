@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import numpy as np
@@ -522,6 +523,24 @@ def test_l_image_de_l_interface_epingle_une_starlette_qui_sert_les_images() -> N
     recette = (RACINE / "Dockerfile.frontend").read_text(encoding="utf-8")
     assert "streamlit==1.60.0" in recette
     assert "starlette==1.7.0" in recette
+
+
+@pytest.mark.parametrize("pdf", ["Le potager de Valombre", "C# : l'été (2e éd.) ? 50 %", "Suite.."])
+def test_l_image_d_un_pdf_au_nom_ordinaire_est_servie(client, monkeypatch, pdf) -> None:
+    """Un espace dans le nom du PDF suffisait à refuser toutes ses images en 404."""
+    cle = f"images/{pdf}/{A}_picture.png"
+
+    class S3:
+        def get_object(self, _bucket, nom):
+            assert nom == cle
+            rien = lambda: None  # noqa: E731
+            return SimpleNamespace(read=lambda: b"PNG", close=rien, release_conn=rien)
+
+    monkeypatch.setattr(stockage_objet, "_get_client_s3", S3)
+    monkeypatch.setattr(stockage_objet, "is_allowed", lambda nom: nom == cle)
+    reponse = client.get(stockage_objet.to_media_path("http://s3/documents/x", cle))
+    assert (reponse.status_code, reponse.content) == (200, b"PNG")
+    assert stockage_objet.get_object_bytes("images/../secret.png") is None
 
 
 def test_chromadb_arrete_rend_un_503_lisible(client, monkeypatch) -> None:
