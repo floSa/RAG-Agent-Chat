@@ -1000,6 +1000,11 @@ async def translate_question(question: str) -> str | None:
     return traduction
 
 
+# Silence maximal toléré entre deux morceaux de réponse, premier token compris :
+# il peut tarder (file d'attente, long prompt sur processeur), pas indéfiniment.
+LECTURE_MAX_S = 300.0
+
+
 async def generate_stream(
     question: str,
     contexts: list[SectionContext],
@@ -1060,7 +1065,7 @@ async def generate_stream(
         outils=[SEARCH_TOOL] if settings.native_tool_calling else None,
     )
 
-    timeout = httpx.Timeout(30.0, read=None)  # le premier token peut tarder (prefill CPU)
+    timeout = httpx.Timeout(30.0, read=LECTURE_MAX_S)
     # UN client par appel, construit ici et fermé par l'`async with`. Ce n'est
     # pas une commodité : un client httpx partagé entre plusieurs boucles
     # d'événements casse dès qu'on sert dans un pool de threads — ce que

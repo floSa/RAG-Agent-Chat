@@ -58,7 +58,9 @@ def _api_post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 def _stream_post(path: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
     """POST en SSE : yield chaque événement `data: {...}` décodé."""
-    timeout = httpx.Timeout(10.0, read=None)  # la génération peut être longue
+    # La génération peut être longue, mais l'API envoie un signal toutes les 15 s :
+    # deux minutes de silence veulent dire qu'elle ne répond plus.
+    timeout = httpx.Timeout(10.0, read=120.0)
     with httpx.stream("POST", f"{API_URL}{path}", json=payload, timeout=timeout) as resp:
         resp.raise_for_status()
         for line in resp.iter_lines():

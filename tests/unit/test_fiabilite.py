@@ -4,17 +4,22 @@ Le vrai graphe et la vraie API tournent ; seuls les stores et le serveur
 d'inférence sont simulés. Chaque test a échoué avant la correction qu'il garde.
 """
 
+import contextlib
 import json
+from pathlib import Path
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from streamlit.testing.v1 import AppTest
 
 from src.agent import graph, llm
 from src.agent.flux_llm import LecteurDeFlux
 from src.api import main
 from src.api.schemas import ChunkResult, SectionContext, SectionElement
 
+RACINE = Path(__file__).resolve().parents[2]
+dumps = json.dumps  # le paramètre `json` de httpx masque le module
 A, B, C = "a" * 10, "b" * 10, "c" * 10
 TEXTES = {A: "Le taux est de 15 %.", B: "Le taux était de 12 %.", C: "Le taux sera de 18 %."}
 FIN = "data: [DONE]"
@@ -148,3 +153,46 @@ def test_une_reponse_coupee_est_signalee(client, modele, lignes, coupee) -> None
     assert _evenements(client.post("/chat/simple", json=simple))[-1]["truncated"] is coupee
     corps = client.post("/chat/simple", json={**simple, "stream": False}).json()
     assert corps["truncated"] is coupee
+
+
+# ─── Un modèle figé ne bloque pas sans fin ────────────────────────────────────
+
+
+class FauxFlux:
+    """Le serveur vu de l'interface : un statut et des événements par appel."""
+
+    def __init__(self, *reponses: tuple[int, list[dict]]) -> None:
+        self.reponses = list(reponses)
+        self.appels: list[dict] = []
+
+    @contextlib.contextmanager
+    def __call__(self, methode, url, json=None, timeout=None):
+        self.appels.append({"url": url, "json": json, "timeout": timeout})
+        statut, evenements = self.reponses.pop(0)
+        corps = "".join(f"data: {dumps(e)}\n\n" for e in evenements)
+        yield httpx.Response(statut, content=corps.encode(), request=httpx.Request(methode, url))
+
+
+def _interface(monkeypatch, *reponses: tuple[int, list[dict]]) -> tuple[AppTest, FauxFlux]:
+    """L'interface réelle, arrêtée à l'instant où elle demande la réponse."""
+    flux = FauxFlux(*reponses)
+    monkeypatch.setattr(httpx, "stream", flux)
+    ecran = AppTest.from_file(str(RACINE / "src/frontend/app.py"), default_timeout=30)
+    ecran.session_state["phase"] = "answer"
+    ecran.session_state["thread_id"] = "t"
+    ecran.session_state["question"] = "Quel taux ?"
+    ecran.session_state["selected_ids"] = {A}
+    return ecran.run(), flux
+
+
+def _final(reponse: str, **champs) -> dict:
+    return {"done": True, "answer": reponse, "citations": [], "images": [], **champs}
+
+
+def test_les_attentes_du_modele_et_de_l_interface_sont_bornees(
+    client, modele, monkeypatch
+) -> None:
+    client.post("/answer", json={"question": "q"})
+    assert modele.delais[-1]["read"] == llm.LECTURE_MAX_S
+    _, flux = _interface(monkeypatch, (200, [_final("Fini.")]))
+    assert flux.appels[0]["timeout"].read is not None
