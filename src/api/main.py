@@ -34,7 +34,7 @@ from src.agent.graph import (
 )
 from src.agent.graph_context import ping as nebula_ping
 from src.agent.graph_context import reconstruct_section
-from src.agent.llm import PromptFit, generate_stream
+from src.agent.llm import PromptFit, PromptMeasure, generate_stream
 from src.agent.retriever import (
     EmbeddingModelMismatchError,
     etat_du_peripherique,
@@ -1551,11 +1551,13 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
             # les citations se résolvaient sur les CANDIDATES, y compris celles
             # que la fenêtre avait écartées.
             budget: list[PromptFit] = []
+            mesures: list[PromptMeasure] = []
             async for token in generate_stream(
                 req.question,
                 contexts,
                 req.chat_history[-MAX_HISTORY_MESSAGES:],
                 on_fit=budget.append,
+                on_measure=mesures.append,
             ):
                 morceaux.append(token)
                 yield {"data": json.dumps({"token": token})}
@@ -1572,6 +1574,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
                         "thread_id": thread_id,
                         "citations": [c.model_dump() for c in citations],
                         "images": [i.model_dump() for i in images],
+                        "truncated": _reponse_coupee(mesures[-1] if mesures else None),
                     }
                 )
             }
@@ -1596,11 +1599,13 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
     # soumettait tout ce que le client envoyait, donc un autre prompt pour la
     # même conversation selon la route empruntée.
     budget: list[PromptFit] = []
+    mesures: list[PromptMeasure] = []
     response = await generate(
         req.question,
         contexts,
         req.chat_history[-MAX_HISTORY_MESSAGES:],
         on_fit=budget.append,
+        on_measure=mesures.append,
     )
     soumises = _sections_soumises(budget, contexts)
     citations, images = resolve_citations(response, soumises, [])
@@ -1613,8 +1618,13 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
         citations=citations,
         images=images,
         search_count=1,
+        truncated=_reponse_coupee(mesures[-1] if mesures else None),
         thread_id=thread_id,
     )
+
+
+def _reponse_coupee(mesure: PromptMeasure | None) -> bool:
+    return mesure is not None and mesure.truncated
 
 
 def _mesure_generation(result: dict[str, Any]) -> GenerationMeasure:
@@ -1778,6 +1788,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
         retrieval_ms=timings.get("retrieval_ms", 0) + timings.get("rerank_ms", 0),
         generation_ms=timings.get("generation_ms", 0),
         dropped_contexts=dropped,
+        truncated=_reponse_coupee(result.get("generation_measure")),
         timings=etapes,
         generation=_mesure_generation(result),
     )
@@ -2058,6 +2069,7 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
                     "citations": [c.model_dump() for c in final_state.get("citations", [])],
                     "images": [i.model_dump() for i in final_state.get("images", [])],
                     "search_count": final_state.get("search_count", 1),
+                    "truncated": _reponse_coupee(final_state.get("generation_measure")),
                 })
             }
             # APRÈS le dernier événement : la réponse est servie, l'écriture ne
@@ -2074,6 +2086,7 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
         citations=result.get("citations", []),
         images=result.get("images", []),
         search_count=result.get("search_count", 1),
+        truncated=_reponse_coupee(result.get("generation_measure")),
     )
 
 

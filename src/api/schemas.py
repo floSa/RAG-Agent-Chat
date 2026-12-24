@@ -233,6 +233,8 @@ class ChatResponse(BaseModel):
     citations: list[Citation]
     images: list[ImageRef]
     search_count: int
+    # Réponse arrêtée avant sa fin (plafond de jetons ou connexion perdue).
+    truncated: bool = False
     # Renseigné par /chat/simple, seule route qui crée un thread_id que
     # l'appelant ne connaît pas. Sans lui, une génération directe ne peut
     # jamais être notée par /feedback : l'interaction est enregistrée, et
@@ -428,6 +430,7 @@ class AnswerResponse(BaseModel):
     retrieval_ms: int
     generation_ms: int
     dropped_contexts: int = 0     # sources écartées faute de place dans la fenêtre
+    truncated: bool = False       # réponse arrêtée avant sa fin
     # Partition exacte du temps, résidu compris.
     timings: StageTimings = Field(default_factory=StageTimings)
     # Ce qu'a coûté la génération en tokens, décompte du serveur d'inférence.

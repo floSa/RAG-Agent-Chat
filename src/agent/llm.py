@@ -612,6 +612,8 @@ class PromptMeasure(NamedTuple):
     # Faux = `prompt_eval_count` est inexploitable, cf.
     # `mesure_prompt_exploitable`.
     prompt_reliable: bool
+    # Réponse arrêtée avant sa fin : plafond de jetons, ou connexion perdue.
+    truncated: bool = False
 
 
 def mesure_prompt_exploitable(estimated_tokens: int, prompt_eval_count: int | None) -> bool:
@@ -1114,6 +1116,11 @@ async def generate_stream(
     eval_count = lecteur.decomptes.eval_count
 
     log_prompt_measure(estimated_tokens, prompt_eval_count)
+    if lecteur.coupee:
+        logger.warning(
+            "Réponse coupée avant sa fin (raison donnée par le serveur : %s).",
+            lecteur.raison_de_fin or "aucune, connexion fermée",
+        )
     if on_measure:
         on_measure(
             PromptMeasure(
@@ -1122,6 +1129,7 @@ async def generate_stream(
                 eval_count=eval_count,
                 num_predict=settings.llm_max_tokens,
                 prompt_reliable=mesure_prompt_exploitable(estimated_tokens, prompt_eval_count),
+                truncated=lecteur.coupee,
             )
         )
 
@@ -1131,6 +1139,7 @@ async def generate(
     contexts: list[SectionContext],
     chat_history: list[Message] | None = None,
     on_fit: Callable[[PromptFit], None] | None = None,
+    on_measure: Callable[[PromptMeasure], None] | None = None,
 ) -> str:
     """Génère la réponse complète (non-streaming).
 
@@ -1140,6 +1149,8 @@ async def generate(
     budget lui-même est appliqué au même endroit qu'avant.
     """
     parts: list[str] = []
-    async for token in generate_stream(question, contexts, chat_history, on_fit=on_fit):
+    async for token in generate_stream(
+        question, contexts, chat_history, on_fit=on_fit, on_measure=on_measure
+    ):
         parts.append(token)
     return "".join(parts)

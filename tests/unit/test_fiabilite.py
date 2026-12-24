@@ -124,3 +124,27 @@ def test_un_signal_de_maintien_sse_est_ignore() -> None:
     assert lecteur.lire(":") == ""
     assert lecteur.lire(": ping") == ""
     assert lecteur.lire(_delta("ok")) == "ok"
+
+
+# ─── Une réponse coupée se dit coupée ─────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("lignes", "coupee"),
+    [
+        ([_delta("Le taux est"), _delta(fin="length"), FIN], True),
+        ([_delta("Le taux est")], True),  # connexion fermée sans raison de fin
+        ([_delta("Fini."), _delta(fin="stop"), FIN], False),
+        ([_delta("Fini."), FIN], False),
+    ],
+)
+def test_une_reponse_coupee_est_signalee(client, modele, lignes, coupee) -> None:
+    modele.reponses = [lignes]
+    assert client.post("/answer", json={"question": "q"}).json()["truncated"] is coupee
+    assert _resume(client, _start(client)).json()["truncated"] is coupee
+    final = _evenements(_resume(client, _start(client), stream=True))[-1]
+    assert final["done"] and final["truncated"] is coupee
+    simple = {"question": "q", "selected_element_ids": [A]}
+    assert _evenements(client.post("/chat/simple", json=simple))[-1]["truncated"] is coupee
+    corps = client.post("/chat/simple", json={**simple, "stream": False}).json()
+    assert corps["truncated"] is coupee

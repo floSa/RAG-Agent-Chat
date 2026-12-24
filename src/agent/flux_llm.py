@@ -200,6 +200,18 @@ class LecteurDeFlux:
         # désormais le SEUL signal de fin : la fin par `done: true` était celle
         # de l'ancien moteur et part avec lui (lot 28).
         self.termine = False
+        # La raison de fin que donne le serveur : « stop », « tool_calls »,
+        # « length » quand le plafond de génération a coupé la réponse.
+        self.raison_de_fin: str | None = None
+
+    @property
+    def coupee(self) -> bool:
+        """La réponse s'arrête-t-elle avant sa fin ?
+
+        Deux cas : le plafond de jetons est atteint, ou la connexion s'est
+        fermée sans raison de fin ni sentinelle.
+        """
+        return self.raison_de_fin == "length" or not (self.termine or self.raison_de_fin)
 
     def lire(self, ligne: str) -> str:
         """Lit une ligne et rend le texte à céder, "" s'il n'y en a pas.
@@ -238,6 +250,7 @@ class LecteurDeFlux:
             raise RuntimeError(f"moteur LLM : {data['error']}")
 
         self._lire_decomptes(data)
+        self._lire_raison_de_fin(data)
         charge_utile = charge_du_corps(data)
         self._accumuler(charge_utile.get("tool_calls"))
 
@@ -266,6 +279,13 @@ class LecteurDeFlux:
         }
 
     # ─── ce qui suit n'est appelé que par `lire` ─────────────────────────────
+
+    def _lire_raison_de_fin(self, data: dict[str, Any]) -> None:
+        choix = data.get("choices")
+        if isinstance(choix, list) and choix and isinstance(choix[0], dict):
+            raison = choix[0].get("finish_reason")
+            if isinstance(raison, str):
+                self.raison_de_fin = raison
 
     def _lire_decomptes(self, data: dict[str, Any]) -> None:
         """Les décomptes du serveur, quand l'événement qui les porte arrive.
