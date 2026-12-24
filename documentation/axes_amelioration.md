@@ -10149,6 +10149,9 @@ positionnels, donc la totalité de notre exposition à la forme de l'URL.
 - **l'alphabet des chemins d'objets.** `_OBJECT_NAME_RE = ^[\w\-./]+$`
   (`stockage_objet.py:13`) : ni espace, ni `%`, ni `+`, ni `:`, ni parenthèse. Le
   pipeline s'engage à ne pas changer la normalisation à la réingestion.
+  *Levé le 24 décembre 2026* : la clé d'un PDF garde les espaces de son nom, et
+  l'alphabet refusait toutes ses images. Seuls `..` et les caractères non
+  imprimables sont encore refusés ;
 
 **La réserve 3 du pipeline sur `sequence` est déjà fermée chez nous**, et
 `mesuré` : le voisin est trouvé par `ORDER BY … LIMIT` (`graph_context.py:343`)
