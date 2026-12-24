@@ -13,7 +13,7 @@ services:
   chromadb:
     <<: *base
     ports: ["127.0.0.1:${PORT_CHROMA}:8000"]
-    volumes: !override [chroma:/chroma/chroma]
+    volumes: !override [chroma:/data]
   metad:
     <<: *base
     volumes: !override [nebula_meta:/data/meta]

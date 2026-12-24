@@ -104,6 +104,6 @@ Deux précautions de lecture :
 - **L'abstention** est reconnue à la phrase que `prompts/system.txt` impose, quel que soit le sujet nommé, et seulement si la réponse ne cite rien. Une abstention dite autrement compte comme une réponse.
 - **La traduction de la question** échoue en silence quand le modèle est saturé (60 s d'attente) : la recherche continue sans elle. Chercher « Traduction indisponible » dans le journal de `servir` ; s'il y est, refaire la mesure.
 
-## Quand ChromaDB passera en 1.5.9 dans l'ingestion
+## Version de ChromaDB
 
-Rien à changer ici : `evaluation/compose.yml` prend l'image et le client que RAG-Ingestion-Pipeline déclare. L'espace d'évaluation devra repartir de zéro (`vider`, puis `monter`). Essais faits avec le serveur 0.6.3 ; la 1.5.9 n'a pas été essayée.
+RAG-Ingestion-Pipeline est en 1.5.9 depuis le 24 décembre 2026 au soir ; `evaluation/compose.yml` prend l'image et le client qu'il déclare, et range les données dans `/data`. Vérifié : elles survivent à une recréation du conteneur. **L'évaluation du 24 décembre, elle, a tourné avec la 0.6.3** ; elle n'a pas été refaite en 1.5.9. Un espace créé avant ce changement est à refaire (`vider`, puis `monter`).
