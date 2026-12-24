@@ -101,7 +101,7 @@ Ce qui reste un forfait, liste complète :
 
 Au-delà de sa fenêtre, le serveur refuse la requête entière : HTTP 400, « maximum context length is 32768 tokens » (`mesuré` le 18 septembre 2026 à 12:35 UTC). Le budget existe pour ne jamais l'atteindre.
 
-Bornes d'entrée correspondantes, dans `src/api/schemas.py` : `MAX_MESSAGE_CHARS` (14 336), `MAX_HISTORY_MESSAGES` (6, soumis au modèle), `MAX_HISTORY_PAYLOAD` (50, acceptés par requête).
+Bornes d'entrée correspondantes, dans `src/api/schemas.py` : `MAX_MESSAGE_CHARS` (14 336, au-delà le message est raccourci), `MAX_HISTORY_MESSAGES` (6, soumis au modèle), `MAX_HISTORY_PAYLOAD` (50, acceptés par requête).
 
 ### Remesurer la marge de fenêtre
 

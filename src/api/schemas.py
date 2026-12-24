@@ -1,7 +1,7 @@
 import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 
 from src.agent.settings import settings
 
@@ -38,6 +38,10 @@ MAX_HISTORY_MESSAGES = 6
 MAX_HISTORY_PAYLOAD = 50
 
 
+def _raccourcir(contenu: Any) -> Any:
+    return contenu[:MAX_MESSAGE_CHARS] if isinstance(contenu, str) else contenu
+
+
 class Message(BaseModel):
     # Recopié tel quel dans le prompt par `_build_messages`. En `str` libre, un
     # client pouvait poster {"role": "system", ...} dans chat_history et glisser
@@ -49,7 +53,11 @@ class Message(BaseModel):
     # « question » était plafonnée, l'historique non : c'était le vecteur par
     # lequel un prompt dépassait num_ctx — et c'est la borne client qui coupe,
     # la fenêtre du serveur étant refusée au-delà, jamais tronquée.
-    content: str = Field(..., max_length=MAX_MESSAGE_CHARS)
+    # Au-delà, le message est raccourci et non refusé : en 422, une longue
+    # réponse bloquait toute la suite de la conversation.
+    content: Annotated[str, BeforeValidator(_raccourcir)] = Field(
+        ..., max_length=MAX_MESSAGE_CHARS
+    )
 
 
 # ─── Retrieval ────────────────────────────────────────────────────────────────

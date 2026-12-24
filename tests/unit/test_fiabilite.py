@@ -17,7 +17,13 @@ from streamlit.testing.v1 import AppTest
 from src.agent import graph, llm
 from src.agent.flux_llm import LecteurDeFlux
 from src.api import main
-from src.api.schemas import ChunkResult, SectionContext, SectionElement
+from src.api.schemas import (
+    MAX_MESSAGE_CHARS,
+    ChunkResult,
+    Message,
+    SectionContext,
+    SectionElement,
+)
 
 RACINE = Path(__file__).resolve().parents[2]
 dumps = json.dumps  # le paramètre `json` de httpx masque le module
@@ -362,3 +368,13 @@ def test_une_panne_de_la_recherche_n_accuse_pas_le_modele(client, monkeypatch) -
     assert reponse.status_code == 503
     assert "modèle" not in reponse.json()["detail"]
     assert "/health" in reponse.json()["detail"]
+
+
+# ─── Une longue réponse passée ne bloque pas la question suivante ─────────────
+
+
+def test_un_message_d_historique_trop_long_est_raccourci(client) -> None:
+    historique = [{"role": "assistant", "content": "x" * (MAX_MESSAGE_CHARS + 1)}]
+    corps = {"question": "q", "chat_history": historique}
+    assert client.post("/chat/start", json=corps).status_code == 200
+    assert len(Message(role="user", content="x" * 20_000).content) == MAX_MESSAGE_CHARS
