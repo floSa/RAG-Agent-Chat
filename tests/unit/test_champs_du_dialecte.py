@@ -661,7 +661,9 @@ def test_la_fenetre_publiee_est_le_reglage_et_non_huit_mille_cent_quatre_vingt_d
 # ─── LE DÉLAI DE LECTURE DU FLUX ────────────────────────────────────────────
 
 
-def test_le_delai_de_lecture_du_flux_laisse_un_premier_token_tardif(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_le_delai_de_lecture_du_flux_laisse_un_premier_token_tardif(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """NB-7 : un premier token tardif ne doit pas couper la génération.
 
     Le garde exigeait une lecture sans aucune borne, pour qu'un préfill sur

@@ -196,3 +196,20 @@ def test_les_attentes_du_modele_et_de_l_interface_sont_bornees(
     assert modele.delais[-1]["read"] == llm.LECTURE_MAX_S
     _, flux = _interface(monkeypatch, (200, [_final("Fini.")]))
     assert flux.appels[0]["timeout"].read is not None
+
+
+# ─── Le dernier tour doit répondre ────────────────────────────────────────────
+
+
+def test_le_dernier_tour_ne_propose_plus_l_outil_de_recherche(client, modele) -> None:
+    """Un appel d'outil au dernier tour était ignoré : la réponse sortait vide."""
+    modele.reponses = [[_delta(outil="encore"), _delta(fin="tool_calls"), FIN]]
+    client.post("/answer", json={"question": "q"})
+    assert ["tools" in recu for recu in modele.recus] == [True, True, False]
+
+
+def test_une_reponse_vide_ne_relance_pas_la_generation(monkeypatch) -> None:
+    ecran, flux = _interface(monkeypatch, (200, [_final("")]))
+    assert "vide" in ecran.warning[0].value
+    ecran.run()
+    assert len(flux.appels) == 1 and not ecran.error

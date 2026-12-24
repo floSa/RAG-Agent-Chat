@@ -1012,6 +1012,7 @@ async def generate_stream(
     on_tool_call: Callable[[str], None] | None = None,
     on_fit: Callable[[PromptFit], None] | None = None,
     on_measure: Callable[[PromptMeasure], None] | None = None,
+    recherche_permise: bool = True,
 ) -> AsyncIterator[str]:
     """Génère la réponse en streaming, dans le dialecte que le réglage désigne.
 
@@ -1031,6 +1032,9 @@ async def generate_stream(
     même raison : `prompt_eval_count` ne sortait qu'en journal, donc personne ne
     l'a jamais observé, et `eval_count` n'était même pas lu — alors que c'est la
     seule grandeur qui puisse dire si `LLM_MAX_TOKENS` sert à quelque chose.
+
+    `recherche_permise=False` au dernier tour : l'outil n'est plus déclaré, donc
+    le modèle répond au lieu de demander une recherche qui n'aura pas lieu.
     """
     messages, fit = _build_messages(question, contexts, chat_history or [])
     if on_fit:
@@ -1062,7 +1066,7 @@ async def generate_stream(
         temperature=settings.llm_temperature,
         max_tokens=settings.llm_max_tokens,
         thinking=settings.llm_thinking,
-        outils=[SEARCH_TOOL] if settings.native_tool_calling else None,
+        outils=[SEARCH_TOOL] if settings.native_tool_calling and recherche_permise else None,
     )
 
     timeout = httpx.Timeout(30.0, read=LECTURE_MAX_S)

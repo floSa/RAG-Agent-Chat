@@ -286,6 +286,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
     # Décomptes réels du serveur d'inférence, pour la même raison qu'au-dessus :
     # tant qu'ils ne sortaient qu'en journal, personne ne les a jamais observés.
     mesures: list[PromptMeasure] = []
+    recherche_permise = state.get("search_count", 0) < settings.max_search_iterations
 
     with chrono.mesurer("generation_ms"):
         async for token in generate_stream(
@@ -295,6 +296,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
             on_tool_call=tool_queries.append,
             on_fit=budget.append,
             on_measure=mesures.append,
+            recherche_permise=recherche_permise,
         ):
             parts.append(token)
             if writer:
@@ -326,9 +328,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
         next_query = ecrit_dans_la_prose
         origine = "prose (repli)"
 
-    needs_more = bool(next_query) and (
-        state.get("search_count", 0) < settings.max_search_iterations
-    )
+    needs_more = bool(next_query) and recherche_permise
     if needs_more:
         logger.info("Recherche supplémentaire demandée [%s] : %r", origine, next_query)
     elif next_query:

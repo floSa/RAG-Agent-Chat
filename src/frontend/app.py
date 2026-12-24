@@ -31,7 +31,7 @@ def _init_session() -> None:
         "thread_id": None,
         "groups": [],               # SourceGroup[]
         "selected_ids": set(),      # element_ids cochés
-        "answer": "",
+        "answer": None,             # None = pas encore demandée, "" = réponse vide
         "citations": [],
         "images": [],
         "chat_history": [],
@@ -333,7 +333,7 @@ elif st.session_state.phase == "answer":
 
     answer_placeholder = st.empty()
 
-    if not st.session_state.answer:
+    if st.session_state.answer is None:
         try:
             answer_placeholder.markdown("⏳ _Reconstruction du contexte…_")
             acc = ""
@@ -360,12 +360,13 @@ elif st.session_state.phase == "answer":
                     st.session_state.search_count = event.get("search_count", 1)
 
             # Ajouter à l'historique
-            st.session_state.chat_history.append(
-                {"role": "user", "content": st.session_state.question}
-            )
-            st.session_state.chat_history.append(
-                {"role": "assistant", "content": st.session_state.answer}
-            )
+            if st.session_state.answer:
+                st.session_state.chat_history.append(
+                    {"role": "user", "content": st.session_state.question}
+                )
+                st.session_state.chat_history.append(
+                    {"role": "assistant", "content": st.session_state.answer}
+                )
 
         except httpx.HTTPError as exc:
             st.error(f"Erreur lors de la génération : {exc}")
@@ -374,9 +375,11 @@ elif st.session_state.phase == "answer":
                 st.rerun()
             st.stop()
 
-    answer_placeholder.markdown(
-        numeroter_citations(st.session_state.answer, st.session_state.citations)
-    )
+    # Toujours None ici : le flux s'est fermé sans événement final.
+    answer = st.session_state.answer or ""
+    answer_placeholder.markdown(numeroter_citations(answer, st.session_state.citations))
+    if not answer:
+        st.warning("Le modèle a rendu une réponse vide. Reformulez la question.")
 
     # ── Images ────────────────────────────────────────────────────────────────
     if st.session_state.images:
@@ -451,7 +454,7 @@ elif st.session_state.phase == "answer":
         if st.button("Nouvelle question", use_container_width=True):
             # Réinitialiser pour une nouvelle question
             st.session_state.phase = "search"
-            st.session_state.answer = ""
+            st.session_state.answer = None
             st.session_state.citations = []
             st.session_state.images = []
             st.session_state.groups = []
@@ -463,6 +466,6 @@ elif st.session_state.phase == "answer":
     with col2:
         if st.button("← Modifier les sources", use_container_width=True):
             st.session_state.phase = "select"
-            st.session_state.answer = ""
+            st.session_state.answer = None
             st.session_state.feedback_sent = False
             st.rerun()
