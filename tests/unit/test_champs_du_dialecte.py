@@ -658,26 +658,17 @@ def test_la_fenetre_publiee_est_le_reglage_et_non_huit_mille_cent_quatre_vingt_d
     )
 
 
-# ─── LE DÉLAI DE LECTURE DU FLUX, QUI N'ÉTAIT GARDÉ PAR RIEN ─────────────────
+# ─── LE DÉLAI DE LECTURE DU FLUX ────────────────────────────────────────────
 
 
-def test_le_delai_de_lecture_du_flux_n_est_pas_borne(monkeypatch: pytest.MonkeyPatch) -> None:
-    """NB-7 : `read=None` EST CE QUI AUTORISE UN PREMIER TOKEN TARDIF.
+def test_le_delai_de_lecture_du_flux_laisse_un_premier_token_tardif(monkeypatch: pytest.MonkeyPatch) -> None:
+    """NB-7 : un premier token tardif ne doit pas couper la génération.
 
-    `httpx.Timeout(30.0, read=None)` borne la connexion, l'écriture et le pool à
-    30 s et laisse la LECTURE sans borne : c'est ce qui permet à une génération
-    dont le préfill s'exécute sur processeur de rendre son premier token après
-    la trentième seconde. Le borner couperait ces générations-là, **et rien ne
-    le dirait** — la ligne était présente à l'identique dans `main` avant le lot
-    25, et sa mutation en `read=30.0` survivait aux 1035 tests.
-
-    CE QUE CE GARDE MESURE, ET CE QU'IL NE MESURE PAS. Il assert la PROPRIÉTÉ
-    « la lecture n'est pas bornée » sur l'objet que le poste de flux construit
-    réellement, en l'interceptant à la frontière `httpx`. Il n'assert **aucun**
-    des trois autres délais : les borner est une décision d'exploitation, et un
-    garde qui épinglerait 30.0 rougirait sur un réglage légitime. Il ne mesure
-    pas non plus une génération de plus de trente secondes — il faudrait un vrai
-    préfill lent, et ce n'est pas un test unitaire.
+    Le garde exigeait une lecture sans aucune borne, pour qu'un préfill sur
+    processeur puisse dépasser 30 s. Un serveur figé bloquait alors la requête
+    sans fin. La borne est donc permise, à condition de rester très au-dessus
+    d'un préfill lent : cinq minutes de silence au moins. Mesuré sur l'objet que
+    le poste de flux construit réellement, à la frontière `httpx`.
     """
     import json as _json
 
@@ -725,11 +716,10 @@ def test_le_delai_de_lecture_du_flux_n_est_pas_borne(monkeypatch: pytest.MonkeyP
     )
     delai = vus[0]
     assert delai is not None, "le client de flux est construit sans délai du tout"
-    assert delai.read is None, (
-        f"le délai de LECTURE du flux vaut {delai.read!r} au lieu d'être sans "
-        "borne. Une génération dont le premier token tarde plus que cela est "
-        "coupée, et rien dans le dépôt ne le disait : c'est NB-7 de l'audit du "
-        "16 septembre 2026."
+    plancher_s = 300
+    assert delai.read is None or delai.read >= plancher_s, (
+        f"le délai de LECTURE du flux vaut {delai.read!r} s : une génération "
+        "dont le premier token tarde plus que cela est coupée"
     )
 
 
