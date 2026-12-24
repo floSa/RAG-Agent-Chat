@@ -26,6 +26,9 @@ class AgentState(TypedDict):
     # Retrieval
     retrieved_chunks: list[ChunkResult]
     reranked_chunks: list[ChunkResult]
+    # Les classements de toutes les recherches de cette question, à la suite :
+    # `reranked_chunks` ne porte que la dernière.
+    passages_trouves: list[ChunkResult]
 
     # Human-in-the-loop : element_ids sélectionnés par l'utilisateur
     # Vide = pas encore sélectionné ; rempli = validation faite

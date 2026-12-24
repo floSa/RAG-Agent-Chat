@@ -246,3 +246,17 @@ def test_aucune_source_lisible_est_une_erreur_et_non_un_refus(
     assert reponse.status_code == 503
     assert "Aucune source" in reponse.json()["detail"]
     assert not modele.recus
+
+
+# ─── Une recherche complémentaire n'efface pas la première ────────────────────
+
+
+def test_le_classement_garde_les_passages_de_chaque_recherche(client, modele) -> None:
+    modele.reponses = [
+        [_delta(outil="encore"), _delta(fin="tool_calls"), FIN],
+        [_delta(f"15 % [src:{A}] puis 18 % [src:{C}]"), _delta(fin="stop"), FIN],
+    ]
+    corps = client.post("/answer", json={"question": "q"}).json()
+    assert corps["retrieved_element_ids"] == [A, B, C]
+    assert all(c["relevance"] for c in corps["contexts"])
+    assert [c["page_no"] for c in corps["citations"]] == [1, 1]

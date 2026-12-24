@@ -1676,6 +1676,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
         "chat_history": req.chat_history[-MAX_HISTORY_MESSAGES:],
         "retrieved_chunks": [],
         "reranked_chunks": [],
+        "passages_trouves": [],
         "search_query": None,
         "search_translation": None,
         "selected_element_ids": [],
@@ -1707,7 +1708,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
     total_ms = int((time.monotonic() - debut) * 1000)
     timings = result.get("_metadata") or {}
     etapes = StageTimings(**decomposer(timings, total_ms))
-    ranked = result.get("reranked_chunks", [])
+    ranked = result.get("passages_trouves") or result.get("reranked_chunks", [])
 
     enriched = result.get("enriched_contexts", [])
     # Le chiffre que node_generate a réellement appliqué, remonté par l'état.
@@ -1842,6 +1843,7 @@ async def chat_start(req: SearchRequest) -> dict[str, Any]:
         "search_translation": None,
         "retrieved_chunks": [],
         "reranked_chunks": [],
+        "passages_trouves": [],
         "selected_element_ids": [],
         # CE FLUX NE PROMET AUCUNE BORNE DE SOURCES, ET C'EST POURQUOI IL N'EN
         # PORTE PAS. Son nombre de contextes est la sélection que le client

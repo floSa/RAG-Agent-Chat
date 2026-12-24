@@ -136,8 +136,11 @@ def node_rerank(state: AgentState) -> dict[str, Any]:
     logger.info(
         "rerank: %d chunks sélectionnés en %d ms", len(ranked), chrono.etages["rerank_ms"]
     )
+    deja_trouves = state.get("passages_trouves") or []
+    connus = {c.element_id for c in deja_trouves}
     return {
         "reranked_chunks": ranked,
+        "passages_trouves": deja_trouves + [c for c in ranked if c.element_id not in connus],
         "_metadata": cumuler(state.get("_metadata"), chrono.etages),
     }
 
@@ -622,7 +625,7 @@ def node_postprocess(state: AgentState) -> dict[str, Any]:
     citations, images = resolve_citations(
         state.get("response", ""),
         soumises,
-        state.get("reranked_chunks", []),
+        state.get("passages_trouves") or state.get("reranked_chunks", []),
     )
     logger.info("postprocess: %d citations, %d images", len(citations), len(images))
     return {"citations": citations, "images": images}
