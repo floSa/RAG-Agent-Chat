@@ -36,6 +36,8 @@ def _init_session() -> None:
         "images": [],
         "chat_history": [],
         "search_count": 0,
+        "truncated": False,
+        "dropped_contexts": 0,
         # Une seule appréciation par réponse : les boutons disparaissent après.
         "feedback_sent": False,
     }
@@ -180,6 +182,31 @@ def numeroter_citations(reponse: str, citations: list[dict[str, Any]]) -> str:
         return "".join(f"[{n}]" for n in vus)
 
     return re.sub(r"\[\s*src:[^\]]*\]", remplacer, reponse, flags=re.I)
+
+
+# Les formules par lesquelles le modèle dit qu'il ne sait pas (`prompts/system.txt`).
+# Même liste que `REFUS` dans `scripts/evaluate.py`.
+REFUS = ("je n'ai pas trouvé", "i could not find", "i did not find", "aucune information")
+
+
+def avis_sur_la_reponse(
+    reponse: str, citations: list[dict[str, Any]], *, coupee: bool, ecartees: int
+) -> list[str]:
+    """Ce qui fragilise la réponse, en clair. Vide quand il n'y a rien à dire."""
+    if not reponse:
+        return ["Le modèle a rendu une réponse vide. Reformulez la question."]
+    avis = []
+    if coupee:
+        avis.append("Réponse coupée avant sa fin : il en manque une partie.")
+    if ecartees:
+        avis.append(
+            f"{ecartees} source(s) choisie(s) n'ont pas été lues, faute de place. "
+            "Décochez les moins utiles pour garder les autres."
+        )
+    refus = any(formule in reponse.lower().replace("’", "'") for formule in REFUS)
+    if not citations and not refus:
+        avis.append("Cette réponse ne cite aucune source : à vérifier avant de s'en servir.")
+    return avis
 
 
 def _toggle_doc(element_ids: list[str], doc_key: str) -> None:
@@ -381,6 +408,8 @@ elif st.session_state.phase == "answer":
                     st.session_state.citations = event.get("citations", [])
                     st.session_state.images = event.get("images", [])
                     st.session_state.search_count = event.get("search_count", 1)
+                    st.session_state.truncated = event.get("truncated", False)
+                    st.session_state.dropped_contexts = event.get("dropped_contexts", 0)
 
             if st.session_state.answer is None:
                 raise GenerationInterrompueError("La réponse s'est interrompue avant la fin.")
@@ -404,8 +433,13 @@ elif st.session_state.phase == "answer":
 
     answer: str = st.session_state.answer
     answer_placeholder.markdown(numeroter_citations(answer, st.session_state.citations))
-    if not answer:
-        st.warning("Le modèle a rendu une réponse vide. Reformulez la question.")
+    for avis in avis_sur_la_reponse(
+        answer,
+        st.session_state.citations,
+        coupee=st.session_state.truncated,
+        ecartees=st.session_state.dropped_contexts,
+    ):
+        st.warning(avis)
 
     # ── Images ────────────────────────────────────────────────────────────────
     if st.session_state.images:

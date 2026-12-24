@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+import streamlit as st
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 
@@ -187,6 +188,9 @@ def _interface(monkeypatch, *reponses: tuple[int, list[dict]]) -> tuple[AppTest,
     """L'interface réelle, arrêtée à l'instant où elle demande la réponse."""
     flux = FauxFlux(*reponses)
     monkeypatch.setattr(httpx, "stream", flux)
+    # Importer `app.py` hors de Streamlit, comme `test_affichage_sources`, laisse
+    # la page principale marquée « dans un formulaire » pour tout le processus.
+    monkeypatch.setattr(st._main, "_form_data", None)
     ecran = AppTest.from_file(str(RACINE / "src/frontend/app.py"), default_timeout=30)
     ecran.session_state["phase"] = "answer"
     ecran.session_state["thread_id"] = "t"
@@ -455,3 +459,27 @@ def test_make_models_interroge_llm_service_avec_la_cle_du_env(tmp_path) -> None:
     # La clé passe par l'entrée standard, jamais par la ligne de commande.
     assert "cle-d-essai" not in arguments
     assert entete == "Authorization: Bearer cle-d-essai"
+
+
+# ─── Le bandeau d'état sous la réponse ────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("final", "attendus"),
+    [
+        (_final("Le taux est de 15 %."), ["ne cite aucune source"]),
+        (_final("Le taux", truncated=True, dropped_contexts=3), ["coupée", "3 ", "ne cite aucune"]),
+        (_final("Je n'ai pas trouvé d'information sur ce sujet."), []),
+        (_final("I could not find this in the documents."), []),
+        (
+            _final("15 %", citations=[{"element_id": A, "filename": "t.md", "text_excerpt": ""}]),
+            [],
+        ),
+    ],
+)
+def test_le_bandeau_dit_ce_qui_fragilise_la_reponse(monkeypatch, final, attendus) -> None:
+    ecran, _ = _interface(monkeypatch, (200, [final]))
+    assert not ecran.exception
+    messages = [avis.value for avis in ecran.warning]
+    assert len(messages) == len(attendus)
+    assert all(mot in texte for mot, texte in zip(attendus, messages, strict=True))
