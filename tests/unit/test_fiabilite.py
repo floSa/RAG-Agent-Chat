@@ -17,7 +17,7 @@ import streamlit as st
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 
-from src.agent import graph, llm, stockage_objet
+from src.agent import graph, llm, retriever, stockage_objet
 from src.agent.flux_llm import LecteurDeFlux
 from src.api import main
 from src.api.schemas import (
@@ -520,3 +520,17 @@ def test_l_image_de_l_interface_epingle_une_starlette_qui_sert_les_images() -> N
     recette = (RACINE / "Dockerfile.frontend").read_text(encoding="utf-8")
     assert "streamlit==1.60.0" in recette
     assert "starlette==1.7.0" in recette
+
+
+def test_chromadb_arrete_rend_un_503_lisible(client, monkeypatch) -> None:
+    """Le client ChromaDB traduit le refus de connexion en `ValueError`."""
+
+    def refuse(**_kw):
+        raise ValueError("Could not connect to a Chroma server.")
+
+    monkeypatch.setattr(retriever.chromadb, "HttpClient", refuse)
+    monkeypatch.setattr(graph, "retrieve", lambda *_a, **_k: retriever._get_chroma_collection())
+    retriever._get_chroma_collection.cache_clear()
+    reponse = client.post("/chat/start", json={"question": "q"})
+    assert reponse.status_code == 503
+    assert "/health" in reponse.json()["detail"]

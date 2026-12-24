@@ -860,7 +860,11 @@ def etat_du_peripherique() -> TorchDeviceHealth:
 
 @lru_cache(maxsize=1)
 def _get_chroma_collection() -> chromadb.Collection:
-    client = chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
+    try:
+        client = chromadb.HttpClient(host=settings.chroma_host, port=settings.chroma_port)
+    except ValueError as exc:
+        # Le client dit ainsi « serveur injoignable » : on lui rend son vrai nom.
+        raise ConnectionError("ChromaDB est injoignable.") from exc
     collection = client.get_collection(settings.chroma_collection)
     logger.info(
         "ChromaDB connecté : %s:%s / collection '%s'",

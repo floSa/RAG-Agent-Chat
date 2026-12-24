@@ -380,7 +380,9 @@ def _message_de_panne(exc: Exception) -> str:
     """Ce qu'on dit à l'utilisateur. Le détail technique reste au journal."""
     if isinstance(exc, SourcesIllisiblesError | EmbeddingModelMismatchError):
         return str(exc)
-    if isinstance(exc, httpx.HTTPError) and not _vient_du_modele(exc):
+    if isinstance(exc, ConnectionError) or (
+        isinstance(exc, httpx.HTTPError) and not _vient_du_modele(exc)
+    ):
         return "Un service dont l'API dépend ne répond pas. Consultez /health."
     if isinstance(exc, httpx.TimeoutException):
         return "Le modèle de langage met trop de temps à répondre. Réessayez dans un instant."
@@ -391,8 +393,9 @@ def _message_de_panne(exc: Exception) -> str:
     return "La génération a échoué. Le journal de l'API donne la cause."
 
 
+@app.exception_handler(ConnectionError)
 @app.exception_handler(httpx.HTTPError)
-async def _service_indisponible(_request: Request, exc: httpx.HTTPError) -> JSONResponse:
+async def _service_indisponible(_request: Request, exc: Exception) -> JSONResponse:
     """503 : un service dont l'API dépend ne répond pas, le code est intact."""
     logger.error("Appel à un service en échec : %r", exc)
     return JSONResponse(status_code=503, content={"detail": _message_de_panne(exc)})
