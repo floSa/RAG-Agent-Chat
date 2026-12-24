@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test audit up down logs image eval eval-controle verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
+.PHONY: install lint format typecheck test audit up down logs image eval eval-controle essai-fumee verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
 
 # UN SEUL GESTE arme ce que ce depot sait garder de son historique, et c'est
 # celui-ci. Il installe les outils de la porte qualite, puis arme les hooks git.
@@ -176,6 +176,11 @@ eval-controle: verifier-les-ancrages
 	uv run --no-sync python scripts/evaluate.py --golden tests/fixtures/jeu_de_questions_pipeline.yaml \
 		--out runs/$(shell date +%Y%m%d-%H%M)-controle.json \
 		--compare runs/2026-09-08-controle-30.json
+
+# Dix questions a reponse connue et trois sans reponse, sur les documents d'essai
+# de RAG-Ingestion-Pipeline. Compte les refus a tort. `URL=` vise un autre agent.
+essai-fumee:
+	uv run --no-sync python scripts/essai_fumee.py --url $(or $(URL),http://localhost:8011)
 
 # L'ANTECEDENT DE TOUTE CAMPAGNE. Sort en 1 au premier ancrage qui n'existe pas
 # dans les stores, en 2 si un store est injoignable — un jeu sain derriere un

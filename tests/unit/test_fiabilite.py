@@ -483,3 +483,26 @@ def test_le_bandeau_dit_ce_qui_fragilise_la_reponse(monkeypatch, final, attendus
     messages = [avis.value for avis in ecran.warning]
     assert len(messages) == len(attendus)
     assert all(mot in texte for mot, texte in zip(attendus, messages, strict=True))
+
+
+# ─── L'essai de fumée compte aussi les refus à tort ───────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("reponse", "verdict"),
+    [
+        ("La cuve contient 1 800 litres [src:aaaaaaaaaa].", "juste"),
+        ("La cuve contient 18 000 litres.", "faux"),
+        ("Je n’ai pas trouvé d'information sur ce sujet.", "refus à tort"),
+    ],
+)
+def test_l_essai_de_fumee_juge_une_reponse(monkeypatch, reponse, verdict) -> None:
+    monkeypatch.syspath_prepend(str(RACINE / "scripts"))
+    import essai_fumee
+
+    citations = [{"collection": "B", "filename": "Introduction"}]
+    question = {"attendu": ["1800"], "source": "B/Introduction"}
+    juge = essai_fumee.juger(question, {"answer": reponse, "citations": citations})
+    assert juge == {"verdict": verdict, "source_juste": True}
+    hors_corpus = essai_fumee.juger({"refus": True}, {"answer": reponse, "citations": []})
+    assert hors_corpus["verdict"] == ("juste" if "pas trouvé" in reponse else "refus manqué")
