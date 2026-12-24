@@ -144,6 +144,29 @@ def test_un_document_extrait_mais_absent_de_la_base_est_une_erreur(porte, monkey
     assert porte.get("/index", headers=CLE).status_code == 409
 
 
+@pytest.mark.parametrize("message", [
+    '{"error":"InvalidCollection","message":"Collection rag_documents does not exist."}',  # 0.6.3
+    "Collection [rag_documents] does not exist",  # 1.5.9
+])
+def test_une_base_neuve_est_vide_et_non_en_panne(monkeypatch, message) -> None:
+    def collection():
+        raise RuntimeError(message)
+
+    monkeypatch.setattr(espace.retriever, "reset_connection", lambda: None)
+    monkeypatch.setattr(espace.retriever, "_get_chroma_collection", collection)
+    assert espace.lire_index() == []
+
+
+def test_une_base_en_panne_n_est_pas_une_base_vide(monkeypatch) -> None:
+    def collection():
+        raise ConnectionError("ChromaDB est injoignable.")
+
+    monkeypatch.setattr(espace.retriever, "reset_connection", lambda: None)
+    monkeypatch.setattr(espace.retriever, "_get_chroma_collection", collection)
+    with pytest.raises(ConnectionError):
+        espace.lire_index()
+
+
 # ─── La traduction est fidèle ─────────────────────────────────────────────────
 
 def test_la_version_suit_les_reglages_et_tait_les_secrets(monkeypatch) -> None:

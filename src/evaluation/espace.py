@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from chromadb.errors import NotFoundError
 from fastapi import HTTPException
 from pydantic import BaseModel
 
@@ -74,8 +73,12 @@ def lire_index() -> list[dict[str, Any]]:
     retriever.reset_connection()
     try:
         collection = retriever._get_chroma_collection()
-    except NotFoundError:
-        return []  # la collection naît avec le premier document
+    except Exception as exc:
+        # La collection naît avec le premier document. ChromaDB 1.x le dit par
+        # `NotFoundError`, la 0.6.3 par une exception nue : seul le texte est commun.
+        if "does not exist" in str(exc):
+            return []
+        raise
     passages: list[dict[str, Any]] = []
     for debut in range(0, collection.count(), _PAGE):
         lot = collection.get(limit=_PAGE, offset=debut, include=["documents", "metadatas"])
