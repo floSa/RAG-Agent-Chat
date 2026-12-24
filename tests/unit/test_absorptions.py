@@ -195,12 +195,12 @@ def test_une_source_illisible_est_annoncee_comme_ecartee(monkeypatch, caplog) ->
 
     monkeypatch.setattr(graph, "reconstruct_section", reconstruction_impossible)
 
-    with caplog.at_level(logging.ERROR):
-        resultat = graph.node_reconstruct_context(
+    # Seule source demandée et rien pour la remplacer : la panne est dite.
+    with caplog.at_level(logging.ERROR), pytest.raises(graph.SourcesIllisiblesError):
+        graph.node_reconstruct_context(
             {"selected_element_ids": ["abcdef0123"], "reranked_chunks": [], "enriched_contexts": []}
         )
 
-    assert resultat["enriched_contexts"] == []
     messages = [e.getMessage() for e in caplog.records if e.levelno >= logging.ERROR]
     assert any("écartée" in m and "abcdef0123" in m for m in messages)
 

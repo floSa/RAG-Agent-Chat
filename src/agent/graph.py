@@ -25,7 +25,7 @@ from src.agent.retriever import group_by_document, rerank, retrieve
 from src.agent.settings import settings
 from src.agent.state import AgentState
 from src.agent.stockage_objet import to_media_path
-from src.api.schemas import ChunkResult, Citation, ImageRef, SectionContext
+from src.api.schemas import ChunkResult, Citation, ImageRef, SectionContext, SectionElement
 
 logger = logging.getLogger(__name__)
 
@@ -183,6 +183,32 @@ def _par_pertinence(element_ids: Sequence[str], ranking: Sequence[ChunkResult]) 
     return sorted(element_ids, key=lambda eid: rang.get(eid, len(rang)))
 
 
+class SourcesIllisiblesError(RuntimeError):
+    """Des sources étaient demandées, aucune n'a pu être lue."""
+
+
+def _contexte_depuis_le_passage(passage: ChunkResult) -> SectionContext:
+    """Le passage trouvé par la recherche, quand le graphe ne rend pas sa section."""
+    return SectionContext(
+        element_id=passage.element_id,
+        section_id=passage.element_id,
+        breadcrumbs=[],
+        elements=[
+            SectionElement(
+                node_id=passage.element_id,
+                label=passage.label,
+                text=passage.document,
+                sequence=0,
+                page_no=passage.page_no,
+            )
+        ],
+        markdown=f"{passage.document} [src:{passage.element_id}]",
+        filename=passage.filename,
+        collection=passage.collection,
+        section_title=passage.section_title,
+    )
+
+
 def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
     """Reconstruit le contexte enrichi pour chaque élément sélectionné.
 
@@ -227,6 +253,8 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
         try:
             with chrono.mesurer("reconstruction_ms"):
                 ctx = reconstruct_section(eid)
+            if not ctx.markdown.strip():
+                raise ValueError("section vide : élément absent du graphe")
             if ctx.section_id not in seen_sections:
                 contexts.append(ctx)
                 seen_sections.add(ctx.section_id)
@@ -236,12 +264,33 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
             # le message doit le dire — la version précédente laissait croire à
             # un incident sans conséquence, alors que l'utilisateur reçoit une
             # réponse construite sur moins de sources qu'il n'en a coché.
+            #
+            # Le passage trouvé par la recherche est encore là : il sert de
+            # source, sans sa section autour. Seul un identifiant hors du
+            # classement est réellement perdu.
+            passage = next((c for c in ranking if c.element_id == eid), None)
+            if passage is not None and passage.document.strip():
+                logger.exception(
+                    "Reconstruction impossible pour %s : le passage trouvé est "
+                    "soumis seul, sans sa section.",
+                    eid,
+                )
+                if eid not in seen_sections:
+                    contexts.append(_contexte_depuis_le_passage(passage))
+                    seen_sections.add(eid)
+                continue
             logger.exception(
                 "Reconstruction impossible pour %s : cette source est écartée "
                 "de la réponse (%d retenue(s) jusqu'ici).",
                 eid,
                 len(contexts),
             )
+
+    if element_ids and not contexts:
+        raise SourcesIllisiblesError(
+            "Aucune source n'a pu être lue : le graphe documentaire ne répond pas. "
+            "Consultez /health."
+        )
 
     logger.info(
         "reconstruct_context: %d sections uniques en %d ms (itération=%s)",

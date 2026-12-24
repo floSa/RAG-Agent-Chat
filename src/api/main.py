@@ -25,6 +25,7 @@ from src.agent import sessions
 from src.agent.chronometrie import decomposer
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.graph import (
+    SourcesIllisiblesError,
     answer_graph,
     build_checkpointer,
     close_checkpointers,
@@ -365,6 +366,12 @@ def require_api_key(x_api_key: str = Header(default="")) -> None:
         raise HTTPException(status_code=401, detail="Clé d'API absente ou invalide.")
 
 # ─── Refus de servir sur un index qu'un autre modèle a produit ───────────────
+
+@app.exception_handler(SourcesIllisiblesError)
+async def _sources_illisibles(_request: Request, exc: SourcesIllisiblesError) -> JSONResponse:
+    """503 : une panne de lecture n'est pas une absence de réponse dans les documents."""
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
 
 @app.exception_handler(EmbeddingModelMismatchError)
 async def _refus_modele_embedding(

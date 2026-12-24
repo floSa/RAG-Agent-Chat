@@ -189,7 +189,7 @@ def test_une_reconstruction_qui_echoue_coute_quand_meme_son_temps(monkeypatch) -
         }
     )
 
-    assert resultat["enriched_contexts"] == []
+    assert [c.section_id for c in resultat["enriched_contexts"]] == ["aaaaaaaaa1"]
     assert resultat["_metadata"]["reconstruction_ms"] >= LENT_MS
 
 

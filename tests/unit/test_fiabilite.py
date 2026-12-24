@@ -213,3 +213,36 @@ def test_une_reponse_vide_ne_relance_pas_la_generation(monkeypatch) -> None:
     assert "vide" in ecran.warning[0].value
     ecran.run()
     assert len(flux.appels) == 1 and not ecran.error
+
+
+# ─── Le graphe muet ne vide pas la réponse ────────────────────────────────────
+
+
+def _graphe_en_panne(eid: str) -> SectionContext:
+    raise RuntimeError("graphd injoignable")
+
+
+def _graphe_sans_l_element(eid: str) -> SectionContext:
+    return _section(eid).model_copy(update={"elements": [], "markdown": ""})
+
+
+@pytest.mark.parametrize("panne", [_graphe_en_panne, _graphe_sans_l_element])
+def test_sans_le_graphe_les_passages_trouves_sont_soumis(
+    client, modele, monkeypatch, panne
+) -> None:
+    monkeypatch.setattr(graph, "reconstruct_section", panne)
+    corps = client.post("/answer", json={"question": "q"}).json()
+    assert TEXTES[A] in modele.dernier_prompt
+    assert corps["citations"][0]["element_id"] == A
+    assert corps["citations"][0]["filename"] == "taux.md"
+
+
+def test_aucune_source_lisible_est_une_erreur_et_non_un_refus(
+    client, modele, monkeypatch
+) -> None:
+    """Le modèle répondait « Je n'ai pas trouvé » sur une panne."""
+    monkeypatch.setattr(graph, "reconstruct_section", _graphe_en_panne)
+    reponse = _resume(client, _start(client), "f" * 10)
+    assert reponse.status_code == 503
+    assert "Aucune source" in reponse.json()["detail"]
+    assert not modele.recus
