@@ -1927,6 +1927,32 @@ async def _completer_capture(
     )
 
 
+def _etat_de_reprise(etat: dict[str, Any], selection: list[str]) -> dict[str, Any]:
+    """L'état remis au moment du choix des sources, avec la nouvelle sélection.
+
+    Tout ce qu'une génération précédente a laissé, aboutie ou non, est effacé ;
+    la conversation et les passages trouvés restent.
+    """
+    temps = etat.get("_metadata") or {}
+    return {
+        "selected_element_ids": selection,
+        "reranked_chunks": etat.get("passages_trouves") or etat.get("reranked_chunks") or [],
+        "enriched_contexts": [],
+        "submitted_contexts": [],
+        "generation_measure": None,
+        "response": "",
+        "citations": [],
+        "images": [],
+        "search_count": 1,
+        "needs_more_info": False,
+        "next_query": None,
+        "dropped_contexts": 0,
+        "_metadata": {
+            k: v for k, v in temps.items() if k not in ("reconstruction_ms", "generation_ms")
+        },
+    }
+
+
 @app.post("/chat/resume", response_model=None, dependencies=[Depends(require_api_key)])
 async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | ChatResponse:
     """Reprend le flux LangGraph après sélection des sources par l'utilisateur.
@@ -1942,10 +1968,14 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
             detail="Session introuvable ou déjà terminée. Relancez /chat/start.",
         )
 
-    # Injecter la sélection dans l'état persisté, puis reprendre là où le
-    # graphe s'était interrompu (input None = resume, pas un nouveau run).
+    # Injecter la sélection dans l'état persisté, puis reprendre juste après le
+    # choix des sources (input None = resume, pas un nouveau run). `as_node` le
+    # dit explicitement : après une panne du LLM, la reprise repartait de la
+    # génération, donc avec les sources de la sélection précédente.
     await interactive_graph().aupdate_state(
-        config, {"selected_element_ids": req.selected_element_ids}
+        config,
+        _etat_de_reprise(snapshot.values, req.selected_element_ids),
+        as_node="await_source_selection",
     )
 
     # ─── La concordance, vérifiée AVANT d'ouvrir le flux ─────────────────────

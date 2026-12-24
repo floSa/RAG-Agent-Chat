@@ -801,7 +801,7 @@ class _GrapheQuiRebouclleVersRetrieve:
 
         return _Instantane()
 
-    async def aupdate_state(self, _config, _valeurs) -> None:
+    async def aupdate_state(self, _config, _valeurs, **_k) -> None:
         return None
 
     async def astream(self, _entree, _config, stream_mode=None):
@@ -1085,7 +1085,7 @@ class _GrapheQuiNeCherchePas:
 
         return _Instantane()
 
-    async def aupdate_state(self, _config, _valeurs) -> None:
+    async def aupdate_state(self, _config, _valeurs, **_k) -> None:
         return None
 
     async def astream(self, _entree, _config, stream_mode=None):

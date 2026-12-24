@@ -260,3 +260,16 @@ def test_le_classement_garde_les_passages_de_chaque_recherche(client, modele) ->
     assert corps["retrieved_element_ids"] == [A, B, C]
     assert all(c["relevance"] for c in corps["contexts"])
     assert [c["page_no"] for c in corps["citations"]] == [1, 1]
+
+
+# ─── Reprendre une session ────────────────────────────────────────────────────
+
+
+def test_apres_une_panne_la_nouvelle_selection_est_prise(client, modele) -> None:
+    fil = _start(client)
+    modele.statut = 503
+    assert _resume(client, fil, A).status_code >= 500
+    modele.statut = 200
+    assert _resume(client, fil, B).status_code == 200
+    assert TEXTES[B] in modele.dernier_prompt
+    assert TEXTES[A] not in modele.dernier_prompt
