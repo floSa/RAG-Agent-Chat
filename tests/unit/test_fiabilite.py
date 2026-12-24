@@ -7,6 +7,8 @@ d'inférence sont simulés. Chaque test a échoué avant la correction qu'il gar
 import asyncio
 import contextlib
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import httpx
@@ -428,3 +430,28 @@ def test_health_sonde_le_stockage_objet(client, monkeypatch, etat, attendu) -> N
     corps = client.get("/health").json()
     assert corps["services"]["stockage_objet"] is attendu
     assert corps["status"] == "degraded"  # les autres stores sont absents ici
+
+
+# ─── La commande qui liste les modèles vise le serveur en service ─────────────
+
+
+def test_make_models_interroge_llm_service_avec_la_cle_du_env(tmp_path) -> None:
+    """La cible visait un port abandonné, sans la clé que le serveur exige."""
+    (tmp_path / ".env").write_text("LLM_MODEL=chat\nLLM_API_KEY=cle-d-essai\n", encoding="utf-8")
+    faux_curl = tmp_path / "curl"
+    faux_curl.write_text('#!/bin/sh\necho "arguments: $*"\ncat\n', encoding="utf-8")
+    faux_curl.chmod(0o755)
+    sortie = subprocess.run(
+        ["make", "-s", "-f", str(RACINE / "Makefile"), "models"],
+        cwd=tmp_path,
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+        check=True,
+    ).stdout
+    arguments, entete = sortie.splitlines()[:2]
+    assert "http://localhost:8080/v1/models" in arguments
+    # La clé passe par l'entrée standard, jamais par la ligne de commande.
+    assert "cle-d-essai" not in arguments
+    assert entete == "Authorization: Bearer cle-d-essai"

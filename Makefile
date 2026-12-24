@@ -123,10 +123,10 @@ logs:
 # REQUÊTE. Cette recette invoquait le client en ligne de commande de l'ancien
 # moteur DANS son conteneur (`docker exec`) ; le serveur qui sert appartient à
 # l'équipe voisine et ce depot ne pose rien dedans. `/v1/models` liste ce qu'il
-# sert, en lecture, depuis l'hôte — c'est le port PUBLIÉ (8100), le 8000 étant
-# celui du réseau interne.
+# sert, en lecture, depuis l'hôte. LLM-Service exige une clé : elle est lue dans
+# `.env` et passe par l'entrée standard, pour ne pas paraître dans `ps`.
 models:
-	curl -s http://localhost:8100/v1/models
+	sed -n 's/^LLM_API_KEY=/Authorization: Bearer /p' .env | curl -s -H @- http://localhost:8080/v1/models
 
 health:
 	curl -s http://localhost:8011/health
@@ -196,7 +196,7 @@ eval-controle: verifier-les-ancrages
 # LLM_NUM_CTX est LU SUR LE CONTENEUR SERVI, pas ecrit ici : il decide du budget
 # de fenetre, donc du nombre de sections qui partent, et une valeur figee dans
 # cette recette periemerait au prochain reglage sans que rien ne le dise. Le
-# defaut du code vaut 8192 quand le conteneur en sert 32768.
+# defaut du code peut differer de la valeur du conteneur.
 #
 # TORCH_DEVICE est surchargeable et vaut `cpu` par defaut : le protocole du
 # §2.2 monte torch CPU, et le defaut du code (`cuda`) leve sur un tel arbre.

@@ -16,7 +16,7 @@ Tout le reste est externe à ce dépôt :
 | Dépendance | Propriétaire | Réseau | Adresse vue de l'agent |
 |---|---|---|---|
 | ChromaDB, NebulaGraph, stockage objet S3 | `rag-ingestion-pipeline` | `rag_network`, externe | `chromadb:8000`, `graphd:9669`, `seaweedfs:8333` |
-| Serveur d'inférence vLLM | `llm-service`, équipe voisine | `llm-net`, externe | `vllm-central:8000` |
+| Serveur d'inférence LLM-Service | `Projet-IA/LLM-Service` | `llm-net`, externe | `llm-central:8080` |
 
 Volumes : `rag_hf_cache` (poids de l'embedder et du cross-encoder, téléchargés au premier démarrage) et `rag_agent_state` (sessions et capture d'usage, deux fichiers SQLite). Le dossier `prompts/` est monté en lecture seule depuis le clone.
 

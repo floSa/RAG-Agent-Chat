@@ -49,7 +49,7 @@ sequenceDiagram
     participant F as Frontend Streamlit
     participant A as API
     participant G as Graphe LangGraph
-    participant V as vllm-central
+    participant V as LLM-Service
     U->>F: question de suivi
     F->>A: POST /chat/start {question, chat_history (6 derniers messages)}
     A->>G: ainvoke
@@ -179,8 +179,8 @@ Défauts lus dans `src/agent/settings.py`, qui fait foi ; `.env.example` porte l
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `LLM_HOST` | `http://vllm-central:8000` | Serveur d'inférence |
-| `LLM_MODEL` | `google/gemma-4-E4B-it-qat-w4a16-ct` | Modèle de génération |
+| `LLM_HOST` | `http://llm-central:8080` | Serveur d'inférence |
+| `LLM_MODEL` | `chat` | Modèle de génération |
 | `LLM_TEMPERATURE` | `0.1` | Température |
 | `LLM_MAX_TOKENS` | `4096` | Plafond de génération |
 | `LLM_NUM_CTX` | `14336` | Budget de prompt du client |

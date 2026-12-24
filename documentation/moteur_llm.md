@@ -27,7 +27,7 @@ Le relevé coûte au plus deux requêtes, toutes en lecture, et aucune générat
 
 ## 3. Ce que le serveur rend
 
-`mesuré` le 27 septembre 2026 à 06:19 UTC, `curl -s http://localhost:8011/health` :
+`mesuré` le 27 septembre 2026 à 06:19 UTC, `curl -s http://localhost:8011/health`, sur `vllm-central`, le serveur d'avant LLM-Service :
 
 ```json
 {"serveur": "vllm", "endpoint": "http://vllm-central:8000", "version": "0.28.0",
@@ -115,11 +115,12 @@ VLLM_HOST
 VLLM_MODEL
 ```
 
-Ajouter deux clés, avec les valeurs de ce poste (celles que `VLLM_HOST` et `VLLM_MODEL` y portaient) :
+Ajouter trois clés, celles de LLM-Service (marche complète dans `.env.example`) :
 
 ```
-LLM_HOST=http://vllm-central:8000
-LLM_MODEL=google/gemma-4-E4B-it-qat-w4a16-ct
+LLM_HOST=http://llm-central:8080
+LLM_MODEL=chat
+LLM_API_KEY=<clé propre à l'application>
 ```
 
 `Settings` est configuré en `extra="ignore"` : des clés anciennes laissées en place sont ignorées sans un mot, et des clés neuves absentes retombent sur les défauts du code. Vérifier après déploiement l'hôte réellement joint dans `GET /health`, champ `moteur_llm.endpoint`.

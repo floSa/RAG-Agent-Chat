@@ -258,7 +258,7 @@ Exécutée le 27 septembre 2026 à 06:19 UTC : HTTP 200, `status: ok`, quatre d�
 make models
 ```
 
-Exécutée à 06:45 UTC, `rc=0` : le serveur d'inférence sert `google/gemma-4-E4B-it-qat-w4a16-ct` avec une fenêtre de 32768.
+Lit la clé `LLM_API_KEY` de `.env`. Avant le passage à LLM-Service, à 06:45 UTC, `rc=0` : le serveur d'inférence servait `google/gemma-4-E4B-it-qat-w4a16-ct` avec une fenêtre de 32768.
 
 ```bash
 make verifier-les-ancrages
