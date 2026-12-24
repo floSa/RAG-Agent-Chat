@@ -215,8 +215,10 @@ class LecteurDeFlux:
         subir ; l'absorber rendrait ce lecteur silencieux sur sa propre panne.
         """
         charge = ligne.strip()
-        if not charge:
-            # Le SSE sépare ses événements par une ligne vide.
+        if not charge or charge.startswith(":"):
+            # Le SSE sépare ses événements par une ligne vide, et une ligne qui
+            # commence par « : » est un commentaire : llama-server s'en sert
+            # comme signal de maintien quand le premier token tarde.
             return ""
         if charge.startswith(_PREFIXE_SSE):
             charge = charge[len(_PREFIXE_SSE) :].strip()

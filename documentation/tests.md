@@ -10,7 +10,7 @@ Les trois niveaux de test du dépôt, ce que chaque fichier garde, et ce que rie
 
 La porte qualité est `make lint && make test`, dans l'environnement décrit au §2.2 du [journal](pilotage_du_chantier.md) ; la marche à suivre est dans le [README](../README.md#porte-qualité).
 
-## Unitaire — 1319 tests, aucune dépendance
+## Unitaire — 1320 tests, aucune dépendance
 
 Tout est simulé : ni ChromaDB, ni NebulaGraph, ni serveur d'inférence. C'est ce qui tourne en intégration continue.
 
@@ -20,8 +20,8 @@ Le compte se remesure ainsi, la somme par fichier devant égaler le total que `p
 pytest tests/unit/ --collect-only -q | awk -F': ' '/^tests\/unit\/.*: [0-9]+$/ {s+=$2} END {print s}'
 ```
 
-> `mesuré` le 11 novembre 2026 à 22:41 UTC par BRANCHEMENT-LLM-CENTRAL : **1319** tests sur **64** fichiers, et les deux comptes de la recette concordent.
-> *(LOT-43 relevait **1316** sur **64** fichiers le 27 septembre à 05:34 UTC ; les **3** de plus sont dans `test_dialecte_llm.py` : l'en-tête `Authorization` qu'exige LLM-Service, absent de `vllm-central`. Détail : commit de code du branchement sur LLM central.)*
+> `mesuré` le 24 décembre 2026 par FIABILITE-AGENT : **1320** tests sur **65** fichiers, et les deux comptes de la recette concordent.
+> *(BRANCHEMENT-LLM-CENTRAL relevait **1319** sur **64** fichiers le 11 novembre à 22:41 UTC ; les **1** de plus sont **1** dans le fichier neuf `test_fiabilite.py`.)*
 
 Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé **520** tests sur **36** fichiers, le 4 septembre 2026, quand le dépôt en portait 539 sur 37 (§4.13 du registre). Il est donc gardé : `tests/unit/test_coherence_depot.py` confronte le titre de cette section, la note ci-dessus et sa parenthèse à ce que `pytest` collecte, et exige que la note soit la seule phrase de sa forme qui porte `mesuré`. Ajouter un test, c'est mettre à jour les trois, avec le relevé précédent comme antécédent. La chaîne des relevés antérieurs est au [journal](pilotage_du_chantier.md), une ligne par lot. Recollecté pour cette page le 27 septembre 2026 à 06:36 UTC : même total, même nombre de fichiers.
 
@@ -47,6 +47,7 @@ Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé *
 | `test_decomposition_traduite.py` | Le banc de la décomposition avec traduction |
 | `test_dialecte_llm.py` | Le dialecte sortant vers le serveur d'inférence : adresse et forme |
 | `test_fenetre_heritee.py` | Des scènes dont le verdict ne dépend pas de la fenêtre du poste |
+| `test_fiabilite.py` | Les pannes qui passaient pour une réponse normale : graphe muet, réponse coupée ou vide, session reprise, interface |
 | `test_flux_interactif.py` | Le flux `/chat/start` → sélection → `/chat/resume` |
 | `test_full_text.py` | La relecture du texte intégral depuis l'index vectoriel |
 | `test_fusion_des_sous_questions.py` | Le banc de la fusion réelle des sous-requêtes |
