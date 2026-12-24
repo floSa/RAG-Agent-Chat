@@ -56,12 +56,33 @@ def _api_post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
     return payload_recu
 
 
+class GenerationInterrompueError(Exception):
+    """L'API a dit pourquoi elle n'a pas pu répondre."""
+
+
+def _message_erreur(exc: Exception) -> str:
+    """Le motif donné par l'API quand il y en a un, sinon l'erreur technique."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        try:
+            detail = exc.response.json()["detail"]
+        except (ValueError, KeyError, TypeError):
+            return str(exc)
+        return f"{detail} (code {exc.response.status_code})"
+    return str(exc)
+
+
+def _retour_a_la_selection() -> None:
+    st.session_state.phase = "select"
+
+
 def _stream_post(path: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
     """POST en SSE : yield chaque événement `data: {...}` décodé."""
     # La génération peut être longue, mais l'API envoie un signal toutes les 15 s :
     # deux minutes de silence veulent dire qu'elle ne répond plus.
     timeout = httpx.Timeout(10.0, read=120.0)
     with httpx.stream("POST", f"{API_URL}{path}", json=payload, timeout=timeout) as resp:
+        if resp.is_error:
+            resp.read()  # le motif est dans le corps, pas encore lu en flux
         resp.raise_for_status()
         for line in resp.iter_lines():
             if line.startswith("data:"):
@@ -85,7 +106,7 @@ def _envoyer_appreciation(rating: str, commentaire: str) -> None:
         )
         st.session_state.feedback_sent = True
     except httpx.HTTPError as exc:
-        st.warning(f"Retour non enregistré : {exc}")
+        st.warning(f"Retour non enregistré : {_message_erreur(exc)}")
 
 
 def _clear_selection_state() -> None:
@@ -223,7 +244,7 @@ if st.session_state.phase == "search":
                 st.session_state.phase = "select"
                 st.rerun()
             except httpx.HTTPError as exc:
-                st.error(f"Erreur API : {exc}")
+                st.error(f"Erreur API : {_message_erreur(exc)}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -353,11 +374,16 @@ elif st.session_state.phase == "answer":
                 elif "token" in event:
                     acc += event["token"]
                     answer_placeholder.markdown(acc + " ▌")
+                elif "error" in event:
+                    raise GenerationInterrompueError(event["error"])
                 elif event.get("done"):
                     st.session_state.answer = event.get("answer", acc)
                     st.session_state.citations = event.get("citations", [])
                     st.session_state.images = event.get("images", [])
                     st.session_state.search_count = event.get("search_count", 1)
+
+            if st.session_state.answer is None:
+                raise GenerationInterrompueError("La réponse s'est interrompue avant la fin.")
 
             # Ajouter à l'historique
             if st.session_state.answer:
@@ -368,15 +394,15 @@ elif st.session_state.phase == "answer":
                     {"role": "assistant", "content": st.session_state.answer}
                 )
 
-        except httpx.HTTPError as exc:
-            st.error(f"Erreur lors de la génération : {exc}")
-            if st.button("← Retour à la sélection"):
-                st.session_state.phase = "select"
-                st.rerun()
+        except (httpx.HTTPError, GenerationInterrompueError) as exc:
+            answer_placeholder.empty()
+            st.error(f"Erreur lors de la génération : {_message_erreur(exc)}")
+            # `on_click` et non un test du bouton : le clic rejoue la page, qui
+            # relancerait la génération avant d'arriver jusqu'ici.
+            st.button("← Retour à la sélection", on_click=_retour_a_la_selection)
             st.stop()
 
-    # Toujours None ici : le flux s'est fermé sans événement final.
-    answer = st.session_state.answer or ""
+    answer: str = st.session_state.answer
     answer_placeholder.markdown(numeroter_citations(answer, st.session_state.citations))
     if not answer:
         st.warning("Le modèle a rendu une réponse vide. Reformulez la question.")

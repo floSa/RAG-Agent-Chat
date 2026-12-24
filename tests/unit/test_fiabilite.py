@@ -314,3 +314,51 @@ def test_deux_reprises_simultanees_ne_font_qu_une_generation(client, modele) -> 
     # Le verrou est rendu, y compris après un flux.
     _resume(client, fil, stream=True)
     assert _resume(client, fil).status_code == 200
+
+
+# ─── Une panne se lit, dans l'API comme à l'écran ─────────────────────────────
+
+
+def test_une_panne_du_modele_finit_le_flux_par_une_erreur_lisible(client, modele) -> None:
+    fil = _start(client)
+    modele.statut = 503
+    dernier = _evenements(_resume(client, fil, stream=True))[-1]
+    assert "modèle de langage" in dernier["error"]
+    simple = {"question": "q", "selected_element_ids": [A]}
+    assert "error" in _evenements(client.post("/chat/simple", json=simple))[-1]
+    for reponse in (_resume(client, fil), client.post("/answer", json={"question": "q"})):
+        assert reponse.status_code == 503
+        assert "modèle de langage" in reponse.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("reponse", "attendu"),
+    [
+        ((200, [{"reset": True}, {"error": "Le modèle est arrêté."}]), "Le modèle est arrêté."),
+        ((200, [{"token": "Le taux"}]), "interrompue"),
+        ((409, []), "409"),
+    ],
+)
+def test_l_interface_affiche_l_erreur_et_permet_de_revenir(
+    monkeypatch, reponse, attendu
+) -> None:
+    ecran, flux = _interface(monkeypatch, reponse)
+    assert attendu in ecran.error[0].value
+    assert not ecran.session_state["chat_history"]
+    # Le retour ne relance pas une génération avant de changer d'écran.
+    next(b for b in ecran.button if "Retour" in b.label).click().run()
+    assert ecran.session_state["phase"] == "select"
+    assert len(flux.appels) == 1
+
+
+def test_une_panne_de_la_recherche_n_accuse_pas_le_modele(client, monkeypatch) -> None:
+    """Le client ChromaDB passe lui aussi par httpx."""
+
+    def recherche_en_panne(*_a, **_k):
+        raise httpx.ConnectError("refusé", request=httpx.Request("POST", "http://chromadb:8000"))
+
+    monkeypatch.setattr(graph, "retrieve", recherche_en_panne)
+    reponse = client.post("/chat/start", json={"question": "q"})
+    assert reponse.status_code == 503
+    assert "modèle" not in reponse.json()["detail"]
+    assert "/health" in reponse.json()["detail"]

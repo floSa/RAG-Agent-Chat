@@ -368,6 +368,36 @@ def require_api_key(x_api_key: str = Header(default="")) -> None:
 
 # ─── Refus de servir sur un index qu'un autre modèle a produit ───────────────
 
+def _vient_du_modele(exc: httpx.HTTPError) -> bool:
+    """Le client ChromaDB passe aussi par httpx : seule l'adresse les distingue."""
+    try:
+        return str(exc.request.url) == dialecte_courant().url_chat
+    except RuntimeError:  # erreur levée sans requête attachée
+        return False
+
+
+def _message_de_panne(exc: Exception) -> str:
+    """Ce qu'on dit à l'utilisateur. Le détail technique reste au journal."""
+    if isinstance(exc, SourcesIllisiblesError | EmbeddingModelMismatchError):
+        return str(exc)
+    if isinstance(exc, httpx.HTTPError) and not _vient_du_modele(exc):
+        return "Un service dont l'API dépend ne répond pas. Consultez /health."
+    if isinstance(exc, httpx.TimeoutException):
+        return "Le modèle de langage met trop de temps à répondre. Réessayez dans un instant."
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"Le modèle de langage a refusé la demande (code {exc.response.status_code})."
+    if isinstance(exc, httpx.HTTPError):
+        return "Le modèle de langage est injoignable. Réessayez dans un instant."
+    return "La génération a échoué. Le journal de l'API donne la cause."
+
+
+@app.exception_handler(httpx.HTTPError)
+async def _service_indisponible(_request: Request, exc: httpx.HTTPError) -> JSONResponse:
+    """503 : un service dont l'API dépend ne répond pas, le code est intact."""
+    logger.error("Appel à un service en échec : %r", exc)
+    return JSONResponse(status_code=503, content={"detail": _message_de_panne(exc)})
+
+
 @app.exception_handler(SourcesIllisiblesError)
 async def _sources_illisibles(_request: Request, exc: SourcesIllisiblesError) -> JSONResponse:
     """503 : une panne de lecture n'est pas une absence de réponse dans les documents."""
@@ -1560,15 +1590,21 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
             # que la fenêtre avait écartées.
             budget: list[PromptFit] = []
             mesures: list[PromptMeasure] = []
-            async for token in generate_stream(
-                req.question,
-                contexts,
-                req.chat_history[-MAX_HISTORY_MESSAGES:],
-                on_fit=budget.append,
-                on_measure=mesures.append,
-            ):
-                morceaux.append(token)
-                yield {"data": json.dumps({"token": token})}
+            try:
+                async for token in generate_stream(
+                    req.question,
+                    contexts,
+                    req.chat_history[-MAX_HISTORY_MESSAGES:],
+                    on_fit=budget.append,
+                    on_measure=mesures.append,
+                ):
+                    morceaux.append(token)
+                    yield {"data": json.dumps({"token": token})}
+            except Exception as exc:
+                # Même raison qu'à /chat/resume : le code 200 est déjà parti.
+                logger.exception("Flux /chat/simple interrompu.")
+                yield {"data": json.dumps({"error": _message_de_panne(exc)})}
+                return
             reponse = "".join(morceaux)
             soumises = _sections_soumises(budget, contexts)
             citations, images = resolve_citations(reponse, soumises, [])
@@ -2140,7 +2176,14 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
                     "réponse partielle n'a pas été enregistrée.",
                     exc,
                 )
-                raise
+                yield {"data": json.dumps({"error": _message_de_panne(exc)})}
+                return
+            except Exception as exc:
+                # Absorption large : le code 200 est déjà parti, l'événement est
+                # le seul moyen de dire au client que la réponse n'arrivera pas.
+                logger.exception("Flux /chat/resume interrompu.")
+                yield {"data": json.dumps({"error": _message_de_panne(exc)})}
+                return
             yield {
                 "data": json.dumps({
                     "done": True,
