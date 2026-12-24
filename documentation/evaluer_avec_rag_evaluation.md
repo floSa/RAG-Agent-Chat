@@ -87,6 +87,8 @@ evaluation/evaluation.sh kit comparer resultats/evaluations/<A> resultats/evalua
 
 Relire une dizaine de notes du juge avant de croire « Réponses justes » : `fichiers_techniques/resultats_par_question.csv` donne sa justification.
 
+Un exemple réel, relu note par note : [première évaluation, 24 décembre 2026](evaluation_du_2026-12-24/lecture.md).
+
 ## Ce que l'évaluation ne mesure pas
 
 | Limite | Raison |
@@ -99,7 +101,7 @@ Relire une dizaine de notes du juge avant de croire « Réponses justes » : `fi
 
 Deux précautions de lecture :
 
-- **L'abstention** est reconnue à la phrase que `prompts/system.txt` impose, et seulement si la réponse ne cite rien. Une abstention dite autrement compte comme une réponse.
+- **L'abstention** est reconnue à la phrase que `prompts/system.txt` impose, quel que soit le sujet nommé, et seulement si la réponse ne cite rien. Une abstention dite autrement compte comme une réponse.
 - **La traduction de la question** échoue en silence quand le modèle est saturé (60 s d'attente) : la recherche continue sans elle. Chercher « Traduction indisponible » dans le journal de `servir` ; s'il y est, refaire la mesure.
 
 ## Quand ChromaDB passera en 1.5.9 dans l'ingestion
