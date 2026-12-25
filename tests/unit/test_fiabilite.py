@@ -179,7 +179,7 @@ class FauxFlux:
         self.appels: list[dict] = []
 
     @contextlib.contextmanager
-    def __call__(self, methode, url, json=None, timeout=None):
+    def __call__(self, methode, url, json=None, headers=None, timeout=None):
         self.appels.append({"url": url, "json": json, "timeout": timeout})
         statut, evenements = self.reponses.pop(0)
         corps = "".join(f"data: {dumps(e)}\n\n" for e in evenements)

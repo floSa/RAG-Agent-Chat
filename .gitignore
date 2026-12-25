@@ -78,3 +78,7 @@ models/
 # Espace d'évaluation : secrets, documents reçus, manifeste
 evaluation/.env
 evaluation/espace/
+
+# Espace des attaques : clé d'essai, base jetable
+evaluation/attaques/.env
+evaluation/attaques/espace/

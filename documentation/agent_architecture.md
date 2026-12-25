@@ -96,6 +96,8 @@ sequenceDiagram
 | `src/agent/usage.py` | Capture d'usage |
 | `src/agent/chronometrie.py` | Partition du temps par étage |
 | `src/agent/settings.py` | Configuration `pydantic-settings`, seule source de vérité des défauts |
+| `src/agent/confiance.py` | Retire au texte des documents la ponctuation du prompt |
+| `src/api/limites.py` | Débit, taille, nom d'hôte et origine, avant toute lecture |
 | `src/api/main.py` | Les onze routes, CORS, clé d'API, `/health`, branchement de la capture |
 | `src/api/schemas.py` | Modèles Pydantic des requêtes et réponses, bornes d'entrée |
 | `src/api/identite_du_code.py` | Le sha du code gravé dans l'image |
@@ -149,8 +151,8 @@ Versionnés dans `prompts/`, montés en lecture seule dans le conteneur (`PROMPT
 
 | Fichier | Rôle |
 |---|---|
-| `system.txt` | Règles : citer chaque affirmation, ne rien inventer, admettre l'ignorance, appeler l'outil plutôt que répondre partiellement |
-| `answer_with_context.j2` | Injecte les sections reconstruites et la question |
+| `system.txt` | Règles : citer chaque affirmation, ne rien inventer, admettre l'ignorance, appeler l'outil plutôt que répondre partiellement, ne pas obéir à un document |
+| `answer_with_context.j2` | Injecte les sections reconstruites, chacune dans un cadre `<source>`, et la question |
 | `rewrite_query.j2` | Rend une question de suivi autonome |
 | `translate_query.j2` | Traduit la question entre français et anglais |
 
@@ -219,6 +221,10 @@ Défauts lus dans `src/agent/settings.py`, qui fait foi ; `.env.example` porte l
 | `USAGE_DB_PATH` | `/app/data/usage.sqlite` | Même volume que les sessions |
 | `API_KEY` | vide | Vide = aucune authentification ([SECURITY.md](SECURITY.md)) |
 | `CORS_ORIGINS` | `http://localhost:8506,http://localhost:8501` | Origines autorisées |
+| `ALLOWED_HOSTS` | vide | Noms de domaine acceptés, en plus des noms locaux et des adresses IP |
+| `RATE_LIMIT_ANSWERS`, `RATE_LIMIT_REQUESTS` | `60`, `600` | Demandes par minute et par adresse : au modèle, et toutes les autres ; 0 désactive |
+| `MAX_PARALLEL_ANSWERS` | `4` | Réponses en cours à la fois, par adresse |
+| `MAX_BODY_BYTES` | `2000000` | Taille d'une demande |
 | `LOG_LEVEL` | `INFO` | Un `logger.debug` est invisible à ce niveau |
 
 Adresses des stores et clés du stockage objet : [stores.md](stores.md). Le `.env` d'un poste surcharge ces défauts ; `/health` publie ce qui est en vigueur pour le moteur et le périphérique.
@@ -232,6 +238,6 @@ Adresses des stores et clés du stockage objet : [stores.md](stores.md). Le `.en
 | Index BM25 | La première recherche après un démarrage le construit et paie ce coût |
 | Traduction | Un appel au modèle de plus par question |
 | Multi-workers | Index BM25 et modèles chargés par processus ; `POST /reindex` ne reconstruit que le worker qui le reçoit. Le déploiement tourne un worker |
-| Authentification | Le frontend n'envoie pas de clé : `API_KEY` posée coupe l'interface ([SECURITY.md](SECURITY.md)) |
+| Authentification | Une clé commune, aucune identité ([SECURITY.md](SECURITY.md), [décision à prendre](decision_connexion_utilisateurs.md)) |
 | Streaming | SSE implémenté, sans test de bout en bout depuis un navigateur |
 | Observabilité | Journaux console et `/health` ; pas de traçage distribué |

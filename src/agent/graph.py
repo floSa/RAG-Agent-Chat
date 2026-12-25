@@ -12,6 +12,7 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, StateGraph
 
 from src.agent.chronometrie import Chrono, cumuler
+from src.agent.confiance import neutraliser
 from src.agent.graph_context import reconstruct_section
 from src.agent.llm import (
     PromptFit,
@@ -113,7 +114,7 @@ def node_retrieve(state: AgentState) -> dict[str, Any]:
     translation = None if state.get("next_query") else state.get("search_translation")
     chunks = retrieve(question, top_k=state.get("top_k"), translation=translation, chrono=chrono)
     elapsed = int((time.monotonic() - started) * 1000)
-    logger.info("retrieve: %d chunks en %d ms pour '%s'", len(chunks), elapsed, question[:60])
+    logger.info("retrieve: %d chunks en %d ms pour %r", len(chunks), elapsed, question[:60])
     # `retrieval_ms` est le temps mural du nœud : il CONTIENT les trois étages
     # que `retrieve` vient de mesurer. Ce n'est donc pas un étage — cf.
     # `chronometrie.AGREGATS`. Il survit parce que la capture d'usage a une
@@ -205,7 +206,7 @@ def _contexte_depuis_le_passage(passage: ChunkResult) -> SectionContext:
                 page_no=passage.page_no,
             )
         ],
-        markdown=f"{passage.document} [src:{passage.element_id}]",
+        markdown=f"{neutraliser(passage.document)} [src:{passage.element_id}]",
         filename=passage.filename,
         collection=passage.collection,
         section_title=passage.section_title,

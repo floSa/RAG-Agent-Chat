@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 import httpx
 from jinja2 import Environment, FileSystemLoader, TemplateError, select_autoescape
 
+from src.agent.confiance import neutraliser_les_roles
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.flux_llm import LecteurDeFlux, charge_du_corps
 from src.agent.settings import settings
@@ -189,7 +190,7 @@ def source_framing_chars(question: str, contexts: Sequence[SectionContext]) -> l
     Séparateurs, numéro de source, identifiant, et surtout le fil des titres :
     « Chemin : … » est imprimé en clair, et en production `breadcrumbs` est
     toujours peuplé — c'est le résultat de la remontée `PARENT_OF`. L'encadrement
-    va donc de 34 caractères sans fil des titres à 275 avec cinq niveaux (mesuré,
+    va donc de 50 caractères sans fil des titres à 291 avec cinq niveaux (mesuré,
     cf. `test_l_encadrement_est_mesure_source_par_source`) : un forfait unique est
     faux dans les deux sens selon le document.
 
@@ -715,6 +716,11 @@ def _build_messages(
     chat_history: list[Message],
 ) -> tuple[list[dict[str, Any]], PromptFit]:
     """Construit le prompt, et rend avec lui le budget tel qu'il a été appliqué."""
+    # La question peut être un texte collé, et une réponse passée répéter un document.
+    question = neutraliser_les_roles(question)
+    chat_history = [
+        m.model_copy(update={"content": neutraliser_les_roles(m.content)}) for m in chat_history
+    ]
     fit = fit_prompt(question, contexts, chat_history)
 
     msgs: list[dict[str, Any]] = [{"role": "system", "content": _load_system_prompt()}]

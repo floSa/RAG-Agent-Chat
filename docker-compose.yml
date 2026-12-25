@@ -67,7 +67,9 @@ services:
         CODE_CONSTRUITE_LE: ${RAG_AGENT_CODE_CONSTRUITE_LE:-}
     container_name: rag-agent-api
     ports:
-      - "8011:8000"
+      # Joignable depuis cette machine seulement. Pour l'ouvrir au réseau local, après
+      # avoir posé API_KEY : BIND_ADDRESS=0.0.0.0 dans l'environnement de compose.
+      - "${BIND_ADDRESS:-127.0.0.1}:8011:8000"
     volumes:
       - ./prompts:/app/prompts:ro
       # Modèles HF (embedding + cross-encoder) téléchargés au premier démarrage,
@@ -144,9 +146,11 @@ services:
       dockerfile: Dockerfile.frontend
     container_name: rag-frontend
     ports:
-      - "8506:8501"
+      - "${BIND_ADDRESS:-127.0.0.1}:8506:8501"
     environment:
       API_URL: http://agent-api:8000
+      # La même clé que l'API, lue dans le même `.env` ; vide = pas de clé.
+      API_KEY: ${API_KEY:-}
     depends_on:
       agent-api:
         condition: service_healthy

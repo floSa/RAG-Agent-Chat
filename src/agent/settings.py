@@ -550,6 +550,18 @@ class Settings(BaseSettings):
     # ce qui convient à un déploiement local mais pas à une exposition.
     api_key: str = Field(default="", alias="API_KEY")
 
+    # Limites par client, c'est-à-dire par adresse IP (`src/api/limites.py`). Larges
+    # pour une personne seule, qui dépasse rarement cinq questions par minute ; elles
+    # arrêtent une boucle, pas un usage. 0 désactive la limite.
+    # Une question dans l'interface compte pour deux : la recherche, puis la réponse.
+    rate_limit_answers: int = Field(default=60, ge=0, alias="RATE_LIMIT_ANSWERS")
+    rate_limit_requests: int = Field(default=600, ge=0, alias="RATE_LIMIT_REQUESTS")
+    max_parallel_answers: int = Field(default=4, ge=0, alias="MAX_PARALLEL_ANSWERS")
+    max_body_bytes: int = Field(default=2_000_000, ge=0, alias="MAX_BODY_BYTES")
+    # Noms de domaine sous lesquels l'API est servie, séparés par des virgules. Les
+    # noms locaux et les adresses IP sont toujours acceptés. « * » accepte tout.
+    allowed_hosts: str = Field(default="", alias="ALLOWED_HOSTS")
+
     # Pas d'API_HOST / API_PORT : le Dockerfile fixe l'écoute et compose fait
     # la correspondance de ports. Les exposer laissait croire qu'on pouvait les
     # changer par le .env, ce qui n'avait aucun effet.
@@ -560,6 +572,10 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         """Origines CORS sous forme de liste, vides écartées."""
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def allowed_host_list(self) -> list[str]:
+        return [h.strip().lower() for h in self.allowed_hosts.split(",") if h.strip()]
 
 
 settings = Settings()
