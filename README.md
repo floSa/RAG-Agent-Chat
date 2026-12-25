@@ -354,6 +354,7 @@ Le compte est celui que [tests.md](documentation/tests.md) annonce, et une garde
 | [documentation/gpu_cuda.md](documentation/gpu_cuda.md) | Le GPU de l'agent : conditions, coût, retour au processeur |
 | [documentation/rag_evaluation_strategy.md](documentation/rag_evaluation_strategy.md) | Jeux, métriques, comparaison de deux campagnes |
 | [documentation/evaluer_avec_rag_evaluation.md](documentation/evaluer_avec_rag_evaluation.md) | Évaluer l'agent avec RAG-Evaluation : endpoints, commandes, lecture du rapport, limites |
+| [documentation/evaluation_du_2026-12-25/bilan.md](documentation/evaluation_du_2026-12-25/bilan.md) | Le dernier bilan : ce que le chat réussit, ce qu'il rate, quoi améliorer |
 | [documentation/tests.md](documentation/tests.md) | Les trois niveaux de test, fichier par fichier |
 | [documentation/capture_usage.md](documentation/capture_usage.md) | Ce que le service enregistre de son usage, et comment l'interroger |
 | [documentation/SECURITY.md](documentation/SECURITY.md) | Surface exposée, défenses, ce qui n'est pas protégé |
