@@ -136,7 +136,8 @@ def _controler() -> None:
 
     presents = set(_charger_corpus()[2]) - {""}
     declares = registre()
-    print(f"{len(presents)} document(s) dans l'index, {len(declares)} dans {settings.droits_fichier}")
+    print(f"{len(presents)} document(s) dans l'index")
+    print(f"{len(declares)} document(s) dans {settings.droits_fichier}")
     for chemin in sorted(presents - declares.keys()):
         print(f"  sans droit, lu par personne : {chemin}")
     for chemin in sorted(declares.keys() - presents):

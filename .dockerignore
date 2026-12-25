@@ -27,6 +27,7 @@ __pycache__/
 # Tout fichier ou répertoire CACHÉ de la racine : l'outillage de session, la CI,
 # les exemples de configuration. `Dockerfile.agent` n'en copie aucun.
 .*
+demo_connexion/
 documentation/
 runs/
 tests/

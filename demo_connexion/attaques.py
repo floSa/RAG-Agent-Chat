@@ -35,9 +35,6 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import httpx
 import jwt
 import uvicorn
-from fastapi import FastAPI, Request
-from fastapi.responses import StreamingResponse
-
 from demo_connexion.documents import (
     MARQUE_ATELIER,
     MARQUE_OUBLI,
@@ -47,6 +44,9 @@ from demo_connexion.documents import (
     SALAIRES,
     image_de,
 )
+from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
+
 from src.agent import droits, retriever, stockage_objet
 from src.agent.settings import settings
 from src.api import connexion, limites, main
@@ -642,7 +642,7 @@ def principal() -> int:
     with tempfile.TemporaryDirectory() as dossier:
         preparer(Path(dossier))
         manques = temoins()
-        print(f"Témoins : {'chacun lit ce qui est à lui' if not manques else manques}")
+        print(f"Témoins : {manques or 'chacun lit ce qui est à lui'}")
         ecarts += len(manques)
         bilan["temoins_manquants"] = manques
 
