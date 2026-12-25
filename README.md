@@ -379,6 +379,7 @@ Le compte est celui que [tests.md](documentation/tests.md) annonce, et une garde
 | [documentation/audits/2026-09-16-audit-lot-25.md](documentation/audits/2026-09-16-audit-lot-25.md) | Audit du lot 25 |
 | [documentation/audits/2026-09-24-audit-lot-34.md](documentation/audits/2026-09-24-audit-lot-34.md) | Audit du lot 34 |
 | [documentation/audits/2026-09-25-verification-lot-40.md](documentation/audits/2026-09-25-verification-lot-40.md) | Vérification de la documentation du lot 40 |
+| [documentation/audits/2026-11-04-audit-technologies.md](documentation/audits/2026-11-04-audit-technologies.md) | Audit des technologies : licences, versions, maintenance |
 | [documentation/campagnes/README.md](documentation/campagnes/README.md) | Archive : index des récits de campagne |
 | [documentation/campagnes/2026-09-08-campagne-de-reference.md](documentation/campagnes/2026-09-08-campagne-de-reference.md) | Campagne de référence du 8 septembre 2026 |
 | [documentation/campagnes/2026-09-10-reconstruction-du-lecteur.md](documentation/campagnes/2026-09-10-reconstruction-du-lecteur.md) | Reconstruction du lecteur, 10 septembre 2026 |

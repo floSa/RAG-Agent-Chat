@@ -35,7 +35,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | P1 | Plan de sortie de NebulaGraph, avec RAG-Ingestion-Pipeline | Stores partagés |
 | P2 | rank-bm25 → bm25s | Abandonné |
 | P2 | Retirer streamlit de l'image agent ; installer depuis `uv.lock` | Image alourdie, transitifs non figés |
-| P2 | minio SDK → boto3 ; mises à jour majeures (sentence-transformers 6.x…) | Entretien |
+| P2 | SDK de l'ancien stockage objet → boto3 ; mises à jour majeures (sentence-transformers 6.x…) | Entretien |
 | P2 | Joindre les mentions : MPL-2.0, OFL-1.1 (polices), Apache-2.0 | Obligations de licence |
 
 ---
@@ -175,7 +175,7 @@ Apache-2.0 : utilisable en code fermé. Palier sans migration : v3.8.0, figer, i
 
 | Sujet | Alternative | Note |
 |---|---|---|
-| minio SDK | boto3 (Apache-2.0, 1.43.123), effort S | Retire pycryptodome |
+| SDK de l'ancien stockage objet | boto3 (Apache-2.0, 1.43.123), effort S | Retire pycryptodome |
 | LangGraph / LangChain | PydanticAI (MIT), LlamaIndex (MIT), code maison, effort L | Pas de problème de licence ; seulement le couplage éditeur |
 
 ---
