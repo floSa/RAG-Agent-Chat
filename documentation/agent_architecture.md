@@ -91,7 +91,7 @@ sequenceDiagram
 | `src/agent/dialecte_llm.py` | Forme unique des requêtes au serveur d'inférence |
 | `src/agent/flux_llm.py` | Lecture du flux de génération et des appels d'outil fragmentés |
 | `src/agent/repli_outil.py` | Repérage d'un appel d'outil écrit dans la prose |
-| `src/agent/stockage_objet.py` | Lecture des objets médias, seul site qui importe la bibliothèque cliente S3 |
+| `src/agent/stockage_objet.py` | Lecture des objets médias, seul site qui importe le client S3 (`boto3`) |
 | `src/agent/sessions.py` | Registre durable des sessions et purge |
 | `src/agent/usage.py` | Capture d'usage |
 | `src/agent/chronometrie.py` | Partition du temps par étage |

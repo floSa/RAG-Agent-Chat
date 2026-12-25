@@ -1,12 +1,57 @@
 import logging
 from functools import lru_cache
+from typing import Any
 from urllib.parse import quote, urlparse
 
-from minio import Minio as ClientS3
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
 
 from src.agent.settings import settings
 
 logger = logging.getLogger(__name__)
+
+
+# Le bucket est dans le chemin (« path-style ») : SeaweedFS n'a pas de nom DNS par
+# bucket. Délais courts : par défaut, un stockage arrêté bloquerait une image
+# plusieurs minutes, alors que `get_object_bytes` retente déjà une fois.
+_CONFIG = Config(
+    signature_version="s3v4",
+    s3={"addressing_style": "path"},
+    connect_timeout=5,
+    read_timeout=30,
+    retries={"total_max_attempts": 1},
+)
+
+
+class ClientS3:
+    """Les deux lectures dont l'agent a besoin, et aucune écriture."""
+
+    def __init__(self, endpoint: str, access_key: str, secret_key: str, secure: bool) -> None:
+        self._client: Any = boto3.client(
+            "s3",
+            endpoint_url=f"{'https' if secure else 'http'}://{endpoint}",
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+            region_name="us-east-1",
+            config=_CONFIG,
+        )
+
+    def bucket_exists(self, bucket: str) -> bool:
+        """Le bucket existe-t-il ? Un refus ou une panne lève, seul un 404 vaut non."""
+        try:
+            self._client.head_bucket(Bucket=bucket)
+        except ClientError as exc:
+            if exc.response["ResponseMetadata"]["HTTPStatusCode"] == 404:  # noqa: PLR2004
+                return False
+            raise
+        return True
+
+    def get_object(self, bucket: str, key: str) -> bytes:
+        """Le contenu entier de l'objet."""
+        with self._client.get_object(Bucket=bucket, Key=key)["Body"] as corps:
+            contenu: bytes = corps.read()
+        return contenu
 
 
 def reset_connection() -> None:
@@ -154,16 +199,14 @@ def get_object_bytes(object_name: str) -> bytes | None:
         return None
 
     for attempt in (1, 2):
-        response = None
         try:
-            response = _get_client_s3().get_object(settings.s3_bucket, object_name)
-            return response.read()
+            return _get_client_s3().get_object(settings.s3_bucket, object_name)
         except Exception:
             # Le client est mis en cache : si le stockage objet a redémarré, il pointe vers
             # une connexion morte. On le recrée et on retente une fois avant
             # de conclure que l'objet est introuvable.
-            # Absorption LARGE parce que le SDK S3 mêle ses `S3Error` aux
-            # erreurs urllib3 d'un socket mort, sans ancêtre commun. Jamais
+            # Absorption LARGE parce que boto3 sépare les erreurs de l'API des
+            # erreurs de transport, sans ancêtre commun. Jamais
             # muette : WARNING au premier essai, pile complète au second.
             if attempt == 1:
                 logger.warning("Stockage objet injoignable, recréation du client et nouvel essai.")
@@ -171,8 +214,4 @@ def get_object_bytes(object_name: str) -> bytes | None:
                 continue
             logger.exception("Objet introuvable dans le stockage objet : %s", object_name)
             return None
-        finally:
-            if response is not None:
-                response.close()
-                response.release_conn()
     return None

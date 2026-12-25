@@ -125,13 +125,12 @@ La fusion coupée à 50 est un étage qui perd, d'autant plus qu'on fond de sous
 
 **Effort, `supposé`** : un lot pour A, B et C ensemble ; D et le `-shm` relèvent d'un lot de gardes ; F et G n'appellent rien.
 
-## Hors de l'ordre : trois constats relevés à la réécriture de la documentation
+## Hors de l'ordre : deux constats relevés à la réécriture de la documentation
 
 Relevés dans le code le 27 septembre 2026, sans mesure de leur coût, et donc non classés :
 
 - *(levé le 25 décembre 2026)* le frontend n'envoyait pas d'en-tête `X-API-Key` : poser `API_KEY` coupait l'interface ;
-- des commentaires de `docker-compose.yml` et de `Dockerfile.agent` donnent `cpu` comme défaut de `TORCH_DEVICE`, alors que le code vaut `cuda` (`src/agent/settings.py`) ;
-- la bibliothèque cliente S3 garde un nom de paquet que le dépôt ne veut plus porter ; son remplacement, avec le pipeline, reste à faire (ligne 97 du journal).
+- des commentaires de `docker-compose.yml` et de `Dockerfile.agent` donnent `cpu` comme défaut de `TORCH_DEVICE`, alors que le code vaut `cuda` (`src/agent/settings.py`).
 
 ## L'ordre en une ligne
 

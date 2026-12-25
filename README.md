@@ -431,7 +431,7 @@ rag-agent-chat/
 | ChromaDB | Base vectorielle | Apache-2.0 |
 | sentence-transformers | Embeddings et reranking | Apache-2.0 |
 | nebula3-python | Client du graphe | Apache-2.0 |
-| Bibliothèque cliente S3 de `requirements.txt` | Client du stockage objet | Apache-2.0 |
+| boto3 | Client du stockage objet | Apache-2.0 |
 | Jinja2 | Gabarits de prompts | BSD-3-Clause |
 | Pydantic | Configuration et typage | MIT |
 | Ce projet | Code applicatif | aucun fichier `LICENSE` dans le dépôt : à décider par le propriétaire |

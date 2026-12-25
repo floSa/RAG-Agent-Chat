@@ -204,29 +204,17 @@ def test_la_liste_blanche_sans_aucun_champ_est_vide_sans_lever(
 # ─── L'image SERVIE par /media, de la liste blanche au client objet ───────────
 
 
-class _Reponse:
-    def __init__(self, donnees: bytes) -> None:
-        self._donnees = donnees
-
-    def read(self) -> bytes:
-        return self._donnees
-
-    def close(self) -> None: ...
-
-    def release_conn(self) -> None: ...
-
-
 class _ClientObjet:
     """Le seau `documents` porte l'objet `_CLE`, et rien d'autre."""
 
     def __init__(self) -> None:
         self.demandes: list[tuple[str, str]] = []
 
-    def get_object(self, seau: str, cle: str) -> _Reponse:
+    def get_object(self, seau: str, cle: str) -> bytes:
         self.demandes.append((seau, cle))
         if (seau, cle) != ("documents", _CLE):
             raise KeyError(cle)
-        return _Reponse(b"\x89PNG-figure")
+        return b"\x89PNG-figure"
 
 
 def _servir(monkeypatch: pytest.MonkeyPatch, chemin: str) -> bytes | None:
