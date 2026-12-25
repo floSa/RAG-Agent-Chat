@@ -7,6 +7,7 @@ from nebula3.common.ttypes import ErrorCode
 from nebula3.Config import SessionPoolConfig
 from nebula3.gclient.net.SessionPool import SessionPool
 
+from src.agent import droits
 from src.agent.confiance import neutraliser
 from src.agent.retriever import full_texts
 from src.agent.settings import settings
@@ -309,6 +310,7 @@ def _get_node_properties(node_id: str) -> dict[str, Any]:
             "label": "document",
             "text": props.get("filename") or "",
             "collection": props.get("collection") or "",
+            "source_path": props.get("source_path") or "",
             "media_url": None,
             "object_key": None,
             "page_no": 0,
@@ -659,7 +661,12 @@ _VISUAL_TAGS = ("Picture", "Table")
 
 
 def media_object_names() -> set[str]:
-    """Chemins d'objets du stockage objet réellement référencés par le graphe.
+    """Chemins d'objets du stockage objet réellement référencés par le graphe."""
+    return set(elements_par_objet())
+
+
+def elements_par_objet() -> dict[str, set[str]]:
+    """Les objets référencés par le graphe, et les éléments qui les portent.
 
     Sert d'autorisation au proxy `/media` : sans elle, l'endpoint sert
     n'importe quel objet du bucket à qui devine son chemin. Le garde-fou
@@ -680,11 +687,12 @@ def media_object_names() -> set[str]:
     même du proxy : la liste blanche et le chemin `/media` d'une image ne
     peuvent plus décoder la même URL de deux façons (§4.62).
     """
-    noms: set[str] = set()
+    porteurs: dict[str, set[str]] = {}
     for tag in _VISUAL_TAGS:
         rows = _execute(
             f'MATCH (n:{tag}) WHERE n.{tag}.media_url != "" OR n.{tag}.object_key != "" '
-            f"RETURN n.{tag}.media_url AS media_url, n.{tag}.object_key AS object_key;"
+            f"RETURN n.{tag}.media_url AS media_url, n.{tag}.object_key AS object_key, "
+            f"id(n) AS element_id;"
         )
         for row in rows:
             cle = cle_objet(
@@ -692,8 +700,8 @@ def media_object_names() -> set[str]:
                 row.get("media_url") or None,
             )
             if cle:
-                noms.add(cle)
-    return noms
+                porteurs.setdefault(cle, set()).add(str(row.get("element_id") or ""))
+    return porteurs
 
 
 # Tag lu par la sonde de /health. `Document` est la racine de l'arbre : toute
@@ -764,6 +772,7 @@ class _Ancestry(NamedTuple):
     breadcrumbs: list[BreadcrumbEntry]   # du Document jusqu'à la section
     filename: str              # nom du document, "" s'il n'a pas été atteint
     collection: str            # ouvrage dont le document fait partie
+    source_path: str           # son identité, "" s'il n'a pas été atteint
 
 
 def _climb_to_section(element_id: str) -> _Ancestry:
@@ -788,6 +797,7 @@ def _climb_to_section(element_id: str) -> _Ancestry:
     section_parent_id = ""
     filename = ""
     collection = ""
+    source_path = ""
     section_found = False
 
     for _ in range(_MAX_DEPTH):
@@ -815,6 +825,7 @@ def _climb_to_section(element_id: str) -> _Ancestry:
         if tag in _ROOT_TAGS:
             filename = text
             collection = str(props.get("collection") or "")
+            source_path = str(props.get("source_path") or "")
             if section_found and not section_parent_id:
                 section_parent_id = parent_id
             break
@@ -834,6 +845,22 @@ def _climb_to_section(element_id: str) -> _Ancestry:
         breadcrumbs=list(reversed(breadcrumbs_reversed)),
         filename=filename,
         collection=collection,
+        source_path=source_path,
+    )
+
+
+class ElementIntrouvableError(LookupError):
+    """Aucun élément lisible sous cet identifiant : absent, ou interdit à la personne.
+
+    Les deux cas se disent de la même façon, sans quoi le refus confirmerait que
+    l'élément existe.
+    """
+
+
+def element_permis(element_id: str) -> bool:
+    """La personne peut-elle lire le document qui porte cet élément ?"""
+    return droits.documents_permis() is None or droits.permis(
+        _climb_to_section(element_id).source_path
     )
 
 
@@ -1062,6 +1089,10 @@ def reconstruct_section(element_id: str) -> SectionContext:
         raise ValueError(f"Identifiant d'élément invalide : {element_id[:80]}")
 
     ancestry = _climb_to_section(element_id)
+    # Avant de lire quoi que ce soit d'autre. La suite reste dans ce document : ses
+    # sections voisines sont cherchées sous la même racine.
+    if not droits.permis(ancestry.source_path):
+        raise ElementIntrouvableError(f"Aucun élément lisible sous {element_id}.")
     section_id = ancestry.section_id
 
     # Propriétés de la section (ou de l'élément lui-même si aucune section parente)

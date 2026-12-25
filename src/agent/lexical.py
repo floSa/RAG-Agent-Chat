@@ -62,6 +62,8 @@ class _Etat(NamedTuple):
 
     bm25: BM25Okapi
     chunk_ids: tuple[str, ...]
+    # Le document de chaque chunk, "" quand il n'a pas été lu.
+    sources: tuple[str, ...]
 
 
 class LexicalIndex:
@@ -91,13 +93,18 @@ class LexicalIndex:
         """
         return self._constructions
 
-    def build(self, chunk_ids: list[str], documents: list[str]) -> None:
+    def build(
+        self, chunk_ids: list[str], documents: list[str], sources: list[str] | None = None
+    ) -> None:
         """Construit l'index à partir de textes déjà lus."""
         with self._lock:
-            self._construire(chunk_ids, documents)
+            self._construire(chunk_ids, documents, sources or [""] * len(chunk_ids))
 
     def ensure(
-        self, charger: Callable[[], tuple[list[str], list[str]]], *, force: bool = False
+        self,
+        charger: Callable[[], tuple[list[str], list[str], list[str]]],
+        *,
+        force: bool = False,
     ) -> bool:
         """Construit l'index une seule fois, même sous N appels concurrents.
 
@@ -111,7 +118,7 @@ class LexicalIndex:
         utilisateurs qui ouvrent l'interface après un redéploiement suffisent.
 
         Args:
-            charger: Rend (chunk_ids, documents). Appelé au plus une fois par
+            charger: Rend (chunk_ids, documents, sources). Appelé au plus une fois par
                 construction, jamais si l'index est déjà prêt.
             force: Reconstruit même si l'index est prêt. Sert la réindexation
                 explicite, quand le corpus a bougé sous l'index.
@@ -122,10 +129,11 @@ class LexicalIndex:
         with self._lock:
             if self._etat is not None and not force:
                 return False
-            chunk_ids, documents = charger()
-            return self._construire(chunk_ids, documents)
+            return self._construire(*charger())
 
-    def _construire(self, chunk_ids: list[str], documents: list[str]) -> bool:
+    def _construire(
+        self, chunk_ids: list[str], documents: list[str], sources: list[str]
+    ) -> bool:
         """Tokenise et remplace l'état. À appeler verrou tenu."""
         corpus = [tokenize(doc) for doc in documents]
         # BM25Okapi divise par la longueur moyenne des documents : un corpus
@@ -133,13 +141,19 @@ class LexicalIndex:
         if not corpus:
             logger.warning("Index lexical non construit : corpus vide.")
             return False
-        self._etat = _Etat(BM25Okapi(corpus), tuple(chunk_ids))
+        self._etat = _Etat(BM25Okapi(corpus), tuple(chunk_ids), tuple(sources))
         self._constructions += 1
         logger.info("Index lexical BM25 construit : %d chunks.", len(chunk_ids))
         return True
 
-    def search(self, question: str, top_k: int) -> list[tuple[str, float]]:
-        """Retourne les (chunk_id, score) les mieux classés pour cette question."""
+    def search(
+        self, question: str, top_k: int, permis: frozenset[str] | None = None
+    ) -> list[tuple[str, float]]:
+        """Retourne les (chunk_id, score) les mieux classés pour cette question.
+
+        `permis` : les documents lisibles, `None` pour tous. Écarter les autres AVANT de
+        couper à `top_k` évite qu'ils prennent la place de ceux qu'on peut lire.
+        """
         # Lu une fois dans une locale : une reconstruction concurrente remplace
         # l'état pendant la recherche, et les rangs doivent être résolus dans la
         # liste d'identifiants qui les a produits.
@@ -150,7 +164,10 @@ class LexicalIndex:
         if not jetons:
             return []
         scores = etat.bm25.get_scores(jetons)
-        meilleurs = sorted(enumerate(scores), key=lambda t: t[1], reverse=True)[:top_k]
+        lisibles = (
+            (i, s) for i, s in enumerate(scores) if permis is None or etat.sources[i] in permis
+        )
+        meilleurs = sorted(lisibles, key=lambda t: t[1], reverse=True)[:top_k]
         return [(etat.chunk_ids[i], float(s)) for i, s in meilleurs if s > 0]
 
 

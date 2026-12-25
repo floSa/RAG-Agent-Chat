@@ -562,6 +562,19 @@ class Settings(BaseSettings):
     # noms locaux et les adresses IP sont toujours acceptés. « * » accepte tout.
     allowed_hosts: str = Field(default="", alias="ALLOWED_HOSTS")
 
+    # ─── Connexion des utilisateurs, optionnelle ──────────────────────────────
+    # Vide = pas de connexion : une seule personne, sur cette machine. Renseigné,
+    # chaque demande doit porter un jeton de ce fournisseur, et la recherche ne voit
+    # que les documents ouverts à la personne (`src/agent/droits.py`).
+    # Mode d'emploi : documentation/connexion_utilisateurs.md.
+    oidc_issuer: str = Field(default="", alias="OIDC_ISSUER")
+    # Le destinataire exigé : le jeton d'une autre application est refusé.
+    oidc_audience: str = Field(default="rag-agent-api", alias="OIDC_AUDIENCE")
+    # Où lire les clés publiques. Vide = l'adresse de Keycloak, sous l'émetteur.
+    oidc_jwks_url: str = Field(default="", alias="OIDC_JWKS_URL")
+    # Les groupes qui lisent chaque document. Absent du fichier = lu par personne.
+    droits_fichier: str = Field(default="/app/data/droits.toml", alias="DROITS_FICHIER")
+
     # Pas d'API_HOST / API_PORT : le Dockerfile fixe l'écoute et compose fait
     # la correspondance de ports. Les exposer laissait croire qu'on pouvait les
     # changer par le .env, ce qui n'avait aucun effet.

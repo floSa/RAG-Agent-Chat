@@ -5,6 +5,11 @@ python-multipart==0.0.32
 sse-starlette==3.4.6
 streamlit==1.60.0
 
+# --- Connexion des utilisateurs (optionnelle, OIDC_ISSUER) ---
+# PyJWT : l'API vérifie le jeton. Authlib : exigé par `st.login` de Streamlit.
+PyJWT[crypto]==2.15.1
+Authlib==1.10.0
+
 # --- LangGraph (agentic loop) ---
 # Le projet est parti en 0.4.3 / 0.3.59, publiees en mai 2025 : elles avaient
 # deja onze mois a l'initialisation du depot (avril 2026) et n'ont pas bouge

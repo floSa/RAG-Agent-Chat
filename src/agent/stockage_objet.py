@@ -7,6 +7,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
+from src.agent import droits
 from src.agent.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -171,6 +172,21 @@ class _ObjetsAutorises:
 
 _allowed_objects = _ObjetsAutorises()
 
+# Quel élément porte quel objet : ce lien ne change pas, le DROIT de lire l'élément si,
+# et lui n'est jamais gardé en mémoire.
+_porteurs: dict[str, set[str]] = {}
+
+
+def objet_permis(object_name: str) -> bool:
+    """La personne peut-elle voir cette image ? Il faut le droit sur TOUS ses documents."""
+    global _porteurs
+    from src.agent.graph_context import element_permis, elements_par_objet
+
+    if object_name not in _porteurs:
+        _porteurs = elements_par_objet()
+    porteurs = _porteurs.get(object_name, set())
+    return bool(porteurs) and all(element_permis(eid) for eid in porteurs)
+
 
 def is_allowed(object_name: str) -> bool:
     """L'objet est-il référencé par le graphe ?
@@ -196,6 +212,10 @@ def get_object_bytes(object_name: str) -> bytes | None:
 
     if settings.restrict_media_to_graph and not is_allowed(object_name):
         logger.warning("Objet non référencé par le graphe : %s", object_name[:120])
+        return None
+
+    if droits.connexion_active() and not objet_permis(object_name):
+        logger.warning("Objet refusé à la personne connectée : %s", object_name[:120])
         return None
 
     for attempt in (1, 2):

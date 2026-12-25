@@ -13,6 +13,10 @@ from src.api.schemas import (
 
 
 class AgentState(TypedDict):
+    # À qui appartient la session (`droits.proprietaire`). Rangé avec elle : les deux
+    # sont créés, gardés et purgés ensemble. "" sans connexion.
+    proprietaire: str
+
     # Entrée
     question: str
     chat_history: list[Message]

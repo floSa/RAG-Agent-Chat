@@ -131,7 +131,7 @@ class SiteAttendu:
 #
 # `mesuré` le 22 septembre 2026 contre `main` = 890f4b9 : six fonctions, trois
 # fichiers, deux sources, sept lectures de l'ancien nom de l'URL. LOT-42 (§4.82)
-# ajoute un septième motif — `media_object_names` lit désormais les colonnes de
+# ajoute un septième motif — `elements_par_objet` lit désormais les colonnes de
 # ses lignes par leur nom, et non plus un alias `url` — et porte chaque motif aux
 # noms du contrat : huit lectures de chaque nom. LOT-43 (§4.83) retire le repli :
 # deux noms, seize lectures. C'est la somme CALCULÉE qui est confrontée au
@@ -140,13 +140,13 @@ SITES_ATTENDUS: tuple[SiteAttendu, ...] = (
     # Le graphe, par ses lignes converties en dicts.
     SiteAttendu("src/agent/graph_context.py", "_get_node_properties", "mapping_get", "graphe", 1),
     SiteAttendu("src/agent/graph_context.py", "_to_elements", "mapping_get", "graphe", 1),
-    # Le graphe, par le texte des requêtes. `media_object_names` lit chaque
+    # Le graphe, par le texte des requêtes. `elements_par_objet` lit chaque
     # propriété DEUX fois — une en WHERE, une en RETURN. Le WHERE est un `OR`
     # des deux : `mesuré` le 25 septembre 2026 sur le graphd installé, une
     # propriété absente du schéma du tag y rend `__NULL__`, n'est jamais vraie
     # et ne fait pas échouer la requête — §4.82.
-    SiteAttendu("src/agent/graph_context.py", "media_object_names", "ngql_property", "graphe", 2),
-    SiteAttendu("src/agent/graph_context.py", "media_object_names", "mapping_get", "graphe", 1),
+    SiteAttendu("src/agent/graph_context.py", "elements_par_objet", "ngql_property", "graphe", 2),
+    SiteAttendu("src/agent/graph_context.py", "elements_par_objet", "mapping_get", "graphe", 1),
     SiteAttendu("src/agent/graph_context.py", "_get_children", "ngql_property", "graphe", 1),
     # ChromaDB, par les métadonnées de chunk, sur les deux chemins de recherche.
     SiteAttendu("src/agent/lexical.py", "chunk_from_record", "mapping_get", "chromadb", 1),

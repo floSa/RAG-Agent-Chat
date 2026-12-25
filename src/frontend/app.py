@@ -11,6 +11,9 @@ API_URL = os.environ.get("API_URL", "http://localhost:8000")
 # La clé que l'API exige quand `API_KEY` est posée de son côté. Elle reste sur le
 # serveur Streamlit : le navigateur ne la voit jamais.
 EN_TETES = {"X-API-Key": os.environ["API_KEY"]} if os.environ.get("API_KEY") else {}
+# La même variable que l'API. Vide : une personne seule, aucune connexion demandée.
+# Cette page n'est pas une protection : c'est l'API qui vérifie le jeton.
+CONNEXION = bool(os.environ.get("OIDC_ISSUER"))
 
 # Doit suivre MAX_HISTORY_MESSAGES de src/api/schemas.py, que ce module ne peut
 # pas importer : l'image du frontend ne contient que src/frontend. L'API n'a
@@ -54,8 +57,15 @@ _init_session()
 
 # ─── Helpers API ──────────────────────────────────────────────────────────────
 
+def _en_tetes() -> dict[str, str]:
+    """La clé d'API, et le jeton de la personne connectée. Relus à chaque appel."""
+    if not CONNEXION:
+        return EN_TETES
+    return {**EN_TETES, "Authorization": f"Bearer {st.user.tokens['access']}"}
+
+
 def _api_post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
-    resp = httpx.post(f"{API_URL}{path}", json=payload, headers=EN_TETES, timeout=120.0)
+    resp = httpx.post(f"{API_URL}{path}", json=payload, headers=_en_tetes(), timeout=120.0)
     resp.raise_for_status()
     payload_recu: dict[str, Any] = resp.json()
     return payload_recu
@@ -68,6 +78,8 @@ class GenerationInterrompueError(Exception):
 def _message_erreur(exc: Exception) -> str:
     """Le motif donné par l'API quand il y en a un, sinon l'erreur technique."""
     if isinstance(exc, httpx.HTTPStatusError):
+        if CONNEXION and exc.response.status_code == 401:  # noqa: PLR2004
+            return "votre connexion a expiré. Cliquez sur « Se reconnecter », à gauche."
         try:
             detail = exc.response.json()["detail"]
         except (ValueError, KeyError, TypeError):
@@ -86,7 +98,7 @@ def _stream_post(path: str, payload: dict[str, Any]) -> Iterator[dict[str, Any]]
     # deux minutes de silence veulent dire qu'elle ne répond plus.
     timeout = httpx.Timeout(10.0, read=120.0)
     with httpx.stream(
-        "POST", f"{API_URL}{path}", json=payload, headers=EN_TETES, timeout=timeout
+        "POST", f"{API_URL}{path}", json=payload, headers=_en_tetes(), timeout=timeout
     ) as resp:
         if resp.is_error:
             resp.read()  # le motif est dans le corps, pas encore lu en flux
@@ -245,10 +257,18 @@ def _toggle_doc(element_ids: list[str], doc_key: str) -> None:
 # ─── UI principale ────────────────────────────────────────────────────────────
 
 st.title("RAG Agent Chat")
+if CONNEXION and not st.user.is_logged_in:
+    st.write("Connectez-vous pour interroger les documents auxquels vous avez accès.")
+    st.button("Se connecter", on_click=st.login)
+    st.stop()
 st.caption(f"Connecté à {API_URL}")
 
 # ── Barre latérale : historique ───────────────────────────────────────────────
 with st.sidebar:
+    if CONNEXION:
+        st.write(f"Compte : {st.user.get('name') or st.user.get('email') or 'sans nom'}")
+        st.button("Se reconnecter", on_click=st.login)
+        st.button("Se déconnecter", on_click=st.logout)
     st.header("Historique")
     for msg in st.session_state.chat_history:
         role = "Vous" if msg["role"] == "user" else "Agent"
@@ -482,7 +502,7 @@ elif st.session_state.phase == "answer":
                     # voit pas le réseau Docker interne). Toute autre adresse est
                     # refusée : le navigateur irait la chercher lui-même.
                     if url.startswith("/media/"):
-                        resp = httpx.get(f"{API_URL}{url}", headers=EN_TETES, timeout=30.0)
+                        resp = httpx.get(f"{API_URL}{url}", headers=_en_tetes(), timeout=30.0)
                         resp.raise_for_status()
                         st.image(resp.content, caption=caption)
                     else:
