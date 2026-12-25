@@ -244,10 +244,11 @@ class _Client:
 def ouvrir_chroma(contenu: dict[str, Any]) -> Any:
     """La base vectorielle dans le processus, avec les vecteurs de la vraie ingestion."""
     import chromadb
+    from chromadb.config import Settings
 
     with np.load(NOMBRES) as n:
         vecteurs = n["index"]
-    client = chromadb.EphemeralClient(settings=chromadb.Settings(anonymized_telemetry=False))
+    client = chromadb.EphemeralClient(settings=Settings(anonymized_telemetry=False))
     collection = client.create_collection(
         CORPUS, metadata=contenu["collection"], embedding_function=None, get_or_create=True
     )

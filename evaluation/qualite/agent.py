@@ -22,6 +22,7 @@ POSTE = {
     "USAGE_CAPTURE": "false",
     "HF_HUB_OFFLINE": "1",
     "TOKENIZERS_PARALLELISM": "false",
+    "TQDM_DISABLE": "1",
 }
 # Lus de l'environnement du poste, quand ils y sont.
 ADMIS = {"LLM_HOST", "LLM_API_KEY", "TORCH_DEVICE"}

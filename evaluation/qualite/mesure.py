@@ -6,11 +6,14 @@ import time
 from collections.abc import Callable, Iterable
 from typing import Any, cast
 
+import httpx
 from evaluation.qualite import decision, questions
 from evaluation.qualite.questions import DROITS, REFUS, REPONSE, Question
 
 # Deux au plus : la carte graphique est partagée.
 PARALLELE = 2
+# Un service partagé redémarre parfois : on l'attend, puis on renonce à mesurer.
+REPRISES, PAUSE = 4, 20.0
 EXPLOITATION = frozenset({"tous", "exploitation"})
 MAINTENANCE = frozenset({"tous", "exploitation", "maintenance"})
 
@@ -22,13 +25,12 @@ def sections(q: Question, figee: list[str | None] | None) -> dict[str, Any]:
     """Les sections que le modèle recevrait, par les nœuds de l'agent, sans le modèle."""
     from src.agent import graph
     from src.agent.llm import fit_prompt
+    from src.agent.settings import settings
     from src.api.schemas import Message
 
     avant = [Message(role=cast(Any, r), content=t) for r, t in q.historique]
     etat: dict[str, Any] = {"question": q.question, "chat_history": avant}
     etat["search_query"], etat["search_translation"] = figee[1:] if figee else (q.question, None)
-    from src.agent.settings import settings
-
     if not settings.cross_lingual_search:
         etat["search_translation"] = None
     for noeud in (graph.node_retrieve, graph.node_rerank, graph.node_reconstruct_context):
@@ -130,6 +132,13 @@ def corriger(q: Question, texte: str, cites: list[str]) -> dict[str, bool]:
     }
 
 
+def service_en_cause(exc: Exception) -> bool:
+    """Le modèle partagé ne répond pas, ou refuse la clé. Un 400 accuse la version, lui."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code >= 500 or exc.response.status_code in (401, 403, 408, 429)
+    return isinstance(exc, httpx.HTTPError)
+
+
 async def _repondre(q: Question) -> dict[str, Any]:
     from src.agent import droits
     from src.api.main import answer
@@ -139,7 +148,15 @@ async def _repondre(q: Question) -> dict[str, Any]:
         droits.compte_courant.set(droits.Compte("essai", EXPLOITATION))
     avant = [Message(role=cast(Any, r), content=t) for r, t in q.historique]
     debut = time.monotonic()
-    r = await answer(AnswerRequest(question=q.question, chat_history=avant))
+    for reste in range(REPRISES, -1, -1):
+        try:
+            r = await answer(AnswerRequest(question=q.question, chat_history=avant))
+            break
+        except httpx.HTTPError as exc:
+            if not reste or not service_en_cause(exc):
+                raise
+            await asyncio.sleep(PAUSE)
+            debut = time.monotonic()
     cites = sorted({f"{c.collection} {c.filename}" for c in r.citations})
     return {
         **corriger(q, r.answer, cites),

@@ -9,6 +9,7 @@ Mode d'emploi : documentation/porte_qualite.md
 
 import argparse
 import json
+import logging
 import statistics
 import subprocess
 import sys
@@ -121,7 +122,7 @@ def _commit(code: Path) -> str:
         r = subprocess.run(["git", "-C", str(code), *mots], capture_output=True, text=True)
         return r.stdout.strip()
 
-    sha = git("rev-parse", "--short", "HEAD") or "inconnu"
+    sha = git("rev-parse", "--short", "HEAD") or "copie hors git"
     return sha + (" + modifications" if git("status", "--porcelain", "src", "prompts") else "")
 
 
@@ -163,9 +164,12 @@ def controler(essai: Essai) -> tuple[Verdict, dict[str, Any]]:
     debut = time.monotonic()
     try:
         reponses, etat = juger_les_reponses(essai, ref)
-    except Exception as exc:  # noqa: BLE001 — voir ci-dessous
+    except Exception as exc:  # noqa: BLE001 — même raison qu'à l'étage 1
         # Le modèle de langage est un service partagé : son absence n'accuse pas la version.
-        reponses, etat = {}, Verdict(NON_MESURABLE, [f"Réponses : {type(exc).__name__}, {exc}"])
+        cause = NON_MESURABLE if mesure.service_en_cause(exc) else BLOQUE
+        reponses, etat = {}, Verdict(cause, [f"Réponses : {type(exc).__name__}, {exc}"])
+    if monde.INCONNUS:
+        etat = Verdict(NON_MESURABLE, [f"Réponses : {sorted(monde.INCONNUS)[0]}"])
     detail["etages"]["reponses"] = {
         "verdict": vars(etat).copy(),
         "secondes": round(time.monotonic() - debut, 1),
@@ -276,6 +280,7 @@ def _serrer(reference: dict[str, Any]) -> str:
 
 def main() -> int:
     a = arguments()
+    logging.basicConfig(level=logging.ERROR)
     essai = Essai(a)
     if a.geste == "referencer":
         referencer(essai)
