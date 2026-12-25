@@ -67,14 +67,14 @@ Valeurs mesurées à l'exécution, à `14336 / 4096` :
 | Terme | Caractères |
 |---|---|
 | Fenêtre utile | 35 840 |
-| Prompt système (`prompts/system.txt`) | 935 |
-| Gabarit rendu sans sources | 472 |
+| Prompt système (`prompts/system.txt`) | 1 260 |
+| Gabarit rendu sans sources | 590 |
 | Déclaration de l'outil `search_vectors` (si `NATIVE_TOOL_CALLING`) | 417 |
-| Encadrement d'une source, sans fil des titres | 34 |
-| Encadrement d'une source, fil des titres à 2 niveaux | 134 |
-| Encadrement d'une source, fil des titres à 5 niveaux | 275 |
-| Budget de sources, premier tour | 33 948 |
-| Budget de sources, trois tours de 600 caractères par message (aucun tour écarté) | 30 144 |
+| Encadrement d'une source, sans fil des titres | 50 |
+| Encadrement d'une source, fil des titres à 2 niveaux | 150 |
+| Encadrement d'une source, fil des titres à 5 niveaux | 291 |
+| Budget de sources, premier tour | 33 505 |
+| Budget de sources, trois tours de 600 caractères par message (aucun tour écarté) | 29 701 |
 
 L'encadrement est mesuré source par source, par décomposition (`rendu([source]) − rendu([]) − len(markdown)`). La déclaration de l'outil est comptée : le serveur la rend dans le prompt par le gabarit de chat.
 

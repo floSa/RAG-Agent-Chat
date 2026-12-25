@@ -10,7 +10,7 @@ Les trois niveaux de test du dépôt, ce que chaque fichier garde, et ce que rie
 
 La porte qualité est `make lint && make test`, dans l'environnement décrit au §2.2 du [journal](pilotage_du_chantier.md) ; la marche à suivre est dans le [README](../README.md#porte-qualité).
 
-## Unitaire — 1388 tests, aucune dépendance
+## Unitaire — 1456 tests, aucune dépendance
 
 Tout est simulé : ni ChromaDB, ni NebulaGraph, ni serveur d'inférence. C'est ce qui tourne en intégration continue.
 
@@ -20,8 +20,8 @@ Le compte se remesure ainsi, la somme par fichier devant égaler le total que `p
 pytest tests/unit/ --collect-only -q | awk -F': ' '/^tests\/unit\/.*: [0-9]+$/ {s+=$2} END {print s}'
 ```
 
-> `mesuré` le 24 décembre 2026 par ENDPOINTS-EVALUATION : **1388** tests sur **66** fichiers, et les deux comptes de la recette concordent.
-> *(FIABILITE-AGENT relevait **1361** sur **65** fichiers le 24 décembre à 19:55 UTC ; les **27** de plus sont **27** dans le fichier neuf `test_evaluation.py`.)*
+> `mesuré` le 25 décembre 2026 par PROTECTION-ET-ATTAQUES : **1456** tests sur **67** fichiers, et les deux comptes de la recette concordent.
+> *(ENDPOINTS-EVALUATION relevait **1388** sur **66** fichiers le 24 décembre ; les **68** de plus sont **68** dans le fichier neuf `test_protections.py`.)*
 
 Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé **520** tests sur **36** fichiers, le 4 septembre 2026, quand le dépôt en portait 539 sur 37 (§4.13 du registre). Il est donc gardé : `tests/unit/test_coherence_depot.py` confronte le titre de cette section, la note ci-dessus et sa parenthèse à ce que `pytest` collecte, et exige que la note soit la seule phrase de sa forme qui porte `mesuré`. Ajouter un test, c'est mettre à jour les trois, avec le relevé précédent comme antécédent. La chaîne des relevés antérieurs est au [journal](pilotage_du_chantier.md), une ligne par lot. Recollecté pour cette page le 27 septembre 2026 à 06:36 UTC : même total, même nombre de fichiers.
 
@@ -78,6 +78,7 @@ Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé *
 | `test_plafond_de_recuperation.py` | Le banc du plafond de récupération du jeu dispersé |
 | `test_postprocess.py` | L'extraction des citations et des images de la réponse |
 | `test_precision_contexte.py` | La précision du contexte remis au modèle |
+| `test_protections.py` | Les limites par client, le nettoyage des documents avant le prompt et du texte avant l'écran |
 | `test_purge_sessions.py` | La purge des sessions : ce qu'elle supprime et ce qu'elle annonce |
 | `test_query_rewrite.py` | La réécriture d'une question de suivi en question autonome |
 | `test_repli_dans_la_prose.py` | La reconnaissance d'un appel d'outil écrit dans la prose |

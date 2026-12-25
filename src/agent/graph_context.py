@@ -7,6 +7,7 @@ from nebula3.common.ttypes import ErrorCode
 from nebula3.Config import SessionPoolConfig
 from nebula3.gclient.net.SessionPool import SessionPool
 
+from src.agent.confiance import neutraliser
 from src.agent.retriever import full_texts
 from src.agent.settings import settings
 from src.agent.stockage_objet import cle_objet
@@ -800,7 +801,7 @@ def _climb_to_section(element_id: str) -> _Ancestry:
         text = props.get("text", "") or ""
 
         breadcrumbs_reversed.append(
-            BreadcrumbEntry(node_id=parent_id, label=label, text=text[:120])
+            BreadcrumbEntry(node_id=parent_id, label=label, text=neutraliser(text[:120]))
         )
 
         if tag in _SECTION_TAGS and not section_found:
@@ -880,25 +881,28 @@ def _render_element(elem: SectionElement) -> str:
     """
     label = elem.label.lower()
     src = f"[src:{elem.node_id}]"
+    # Le texte vient du document, le marqueur vient de nous : un document qui écrit
+    # lui-même « [src:…] » attribuerait ses affirmations à une autre source.
+    texte, legende = neutraliser(elem.text), neutraliser(elem.caption)
 
     if label in ("paragraph", "text", "listitem"):
-        return f"{elem.text} {src}"
+        return f"{texte} {src}"
     if label == "table":
-        header = f"[Tableau] {elem.caption}".rstrip() if elem.caption else "[Tableau]"
-        body = f"{header} {elem.text} {src}"
+        header = f"[Tableau] {legende}".rstrip() if legende else "[Tableau]"
+        body = f"{header} {texte} {src}"
         return f"{body}\n\n[img:{elem.node_id}]" if elem.media_url else body
     if label == "picture":
         if not elem.media_url:
             return ""
         # La légende est le seul texte dont dispose le LLM pour juger si
         # l'illustration sert la réponse.
-        header = f"[Figure] {elem.caption}" if elem.caption else "[Figure]"
+        header = f"[Figure] {legende}" if legende else "[Figure]"
         return f"{header}\n\n[img:{elem.node_id}]"
     if label == "caption":
-        return f"_{elem.text}_ {src}"
+        return f"_{texte}_ {src}"
     if label in ("code", "formula"):
-        return f"```\n{elem.text}\n```\n{src}"
-    return f"{elem.text} {src}" if elem.text else ""
+        return f"```\n{texte}\n```\n{src}"
+    return f"{texte} {src}" if texte else ""
 
 
 def _build_markdown(
@@ -926,16 +930,16 @@ def _build_markdown(
         parts.append(f"[Contexte] {trail}\n")
 
     if before:
-        parts.append(f"[Fin de la section précédente — {before_title}]".rstrip(" —"))
+        parts.append(f"[Fin de la section précédente — {neutraliser(before_title)}]".rstrip(" —"))
         parts.extend(_render_element(e) for e in before)
 
     if section_text:
-        parts.append(f"## {section_text}\n")
+        parts.append(f"## {neutraliser(section_text)}\n")
 
     parts.extend(_render_element(e) for e in elements)
 
     if after:
-        parts.append(f"[Début de la section suivante — {after_title}]".rstrip(" —"))
+        parts.append(f"[Début de la section suivante — {neutraliser(after_title)}]".rstrip(" —"))
         parts.extend(_render_element(e) for e in after)
 
     return "\n\n".join(p for p in parts if p.strip())
@@ -1091,7 +1095,7 @@ def reconstruct_section(element_id: str) -> SectionContext:
     )
     if not is_header and section_text:
         # Élément orphelin de section : son propre texte est le contexte
-        markdown = "\n\n".join(p for p in (markdown, section_text) if p)
+        markdown = "\n\n".join(p for p in (markdown, neutraliser(section_text)) if p)
 
     logger.info(
         "Reconstruction %s → section %s : %d/%d éléments%s, voisins %d/%d, "
