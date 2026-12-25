@@ -304,6 +304,8 @@ La porte est en deux gestes, et c'est ce que la CI appelle :
 make lint && make test
 ```
 
+Elle dit si le code est correct. Une seconde porte dit si **les réponses restent aussi bonnes** : `make qualite` compare la version présente à une référence enregistrée et répond « peut passer » ou « bloquée, voici pourquoi ». Mode d'emploi et preuves : [porte_qualite.md](documentation/porte_qualite.md).
+
 `make lint` lance `mypy src/` puis `ruff check src/ tests/ scripts/ evaluation/qualite/` ; `make test` lance `pytest tests/unit/`. Les outils ne sont pas au `PATH` du poste : monter l'environnement dans un arbre neuf, puis l'activer.
 
 ```bash
@@ -355,6 +357,7 @@ Le compte est celui que [tests.md](documentation/tests.md) annonce, et une garde
 | [documentation/rag_evaluation_strategy.md](documentation/rag_evaluation_strategy.md) | Jeux, métriques, comparaison de deux campagnes |
 | [documentation/evaluer_avec_rag_evaluation.md](documentation/evaluer_avec_rag_evaluation.md) | Évaluer l'agent avec RAG-Evaluation : endpoints, commandes, lecture du rapport, limites |
 | [documentation/evaluation_du_2026-12-25/bilan.md](documentation/evaluation_du_2026-12-25/bilan.md) | Le dernier bilan : ce que le chat réussit, ce qu'il rate, quoi améliorer |
+| [documentation/porte_qualite.md](documentation/porte_qualite.md) | Une commande dit si une version peut remplacer la référence, ou pourquoi elle est bloquée |
 | [documentation/tests.md](documentation/tests.md) | Les trois niveaux de test, fichier par fichier |
 | [documentation/capture_usage.md](documentation/capture_usage.md) | Ce que le service enregistre de son usage, et comment l'interroger |
 | [documentation/SECURITY.md](documentation/SECURITY.md) | Surface exposée, défenses, ce qui n'est pas protégé |

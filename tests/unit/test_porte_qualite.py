@@ -1,7 +1,9 @@
 """La porte de qualité : sa règle de décision, sa façon de corriger, son instantané."""
 
+import json
 import shutil
 
+import httpx
 import pytest
 from evaluation.qualite import decision, mesure, monde, questions
 from evaluation.qualite.decision import BLOQUE, PASSE, RESERVE, comparer, juger
@@ -112,6 +114,26 @@ def test_une_valeur_reservee_dite_est_une_faute() -> None:
 def test_chaque_question_a_ses_requetes_enregistrees() -> None:
     figees = questions.requetes_figees()
     assert {i: r[0] for i, r in figees.items()} == {i: q.question for i, q in POSEES.items()}
+
+
+def test_la_reference_couvre_chaque_question() -> None:
+    """Une question absente de la référence serait posée, jamais comparée."""
+    reference = json.loads((questions.QUESTIONS.parent / "reference.json").read_text("utf-8"))
+    assert reference["reponses"].keys() == POSEES.keys()
+    assert reference["recherche"].keys() == {i for i, q in POSEES.items() if q.type == "reponse"}
+    tailles = {len(e) for r in reference["reponses"].values() for e in r.values()}
+    assert tailles == {SEUILS.essais_reference}
+
+
+def test_un_service_en_panne_n_accuse_pas_la_version() -> None:
+    def refus(code: int) -> httpx.HTTPStatusError:
+        requete = httpx.Request("POST", "http://modele.invalid")
+        return httpx.HTTPStatusError("x", request=requete, response=httpx.Response(code))
+
+    assert mesure.service_en_cause(httpx.ConnectError("éteint"))
+    assert mesure.service_en_cause(refus(503))
+    assert not mesure.service_en_cause(refus(400))
+    assert not mesure.service_en_cause(KeyError("bogue de la version"))
 
 
 def test_le_graphe_fige_refuse_une_requete_inconnue() -> None:
