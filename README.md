@@ -304,7 +304,7 @@ La porte est en deux gestes, et c'est ce que la CI appelle :
 make lint && make test
 ```
 
-`make lint` lance `mypy src/` puis `ruff check src/ tests/ scripts/` ; `make test` lance `pytest tests/unit/`. Les outils ne sont pas au `PATH` du poste : monter l'environnement dans un arbre neuf, puis l'activer.
+`make lint` lance `mypy src/` puis `ruff check src/ tests/ scripts/ evaluation/qualite/` ; `make test` lance `pytest tests/unit/`. Les outils ne sont pas au `PATH` du poste : monter l'environnement dans un arbre neuf, puis l'activer.
 
 ```bash
 uv venv --python 3.12 && uv pip install torch --index-url https://download.pytorch.org/whl/cpu && uv pip install -r requirements.txt -r requirements-dev.txt

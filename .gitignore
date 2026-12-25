@@ -86,3 +86,7 @@ evaluation/attaques/espace/
 # Démo de la connexion : mots de passe tirés au hasard, sessions, journaux
 demo_connexion/.env
 demo_connexion/espace/
+
+# Porte de qualité : clé du modèle, résultats des essais
+evaluation/qualite/.env
+evaluation/qualite/resultats/

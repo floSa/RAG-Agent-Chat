@@ -60,7 +60,7 @@ def stable(essais: list[bool], seuils: Seuils) -> bool | None:
     taux = sum(essais) / len(essais)
     if taux >= seuils.reference_stable:
         return True
-    return False if taux <= 1 - seuils.reference_stable else None
+    return False if 1 - taux >= seuils.reference_stable else None
 
 
 def confirme(essais: list[bool], seuils: Seuils) -> bool | None:

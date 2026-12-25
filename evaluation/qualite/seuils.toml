@@ -13,6 +13,7 @@ essais_reference = 5
 reference_stable = 0.8
 
 # Une version répond une fois. Tout écart avec la référence est rejoué, jusqu'à 3 essais.
-# Un échec compte s'il se répète : 2 fois sur 3. Les questions graves ont toujours 3 essais.
+# Un échec compte s'il se répète : 2 fois sur 3. La règle est la même pour les questions
+# graves ; elles diffèrent par la suite : une seule perte confirmée bloque.
 essais_candidate = 3
 echecs_confirmes = 2
