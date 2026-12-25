@@ -222,6 +222,7 @@ Défauts lus dans `src/agent/settings.py`, qui fait foi ; `.env.example` porte l
 | `API_KEY` | vide | Vide = aucune authentification ([SECURITY.md](SECURITY.md)) |
 | `CORS_ORIGINS` | `http://localhost:8506,http://localhost:8501` | Origines autorisées |
 | `ALLOWED_HOSTS` | vide | Noms de domaine acceptés, en plus des noms locaux et des adresses IP |
+| `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_JWKS_URL`, `DROITS_FICHIER` | vide : pas de connexion | Comptes et droits par document ([connexion_utilisateurs.md](connexion_utilisateurs.md)) |
 | `RATE_LIMIT_ANSWERS`, `RATE_LIMIT_REQUESTS` | `60`, `600` | Demandes par minute et par adresse : au modèle, et toutes les autres ; 0 désactive |
 | `MAX_PARALLEL_ANSWERS` | `4` | Réponses en cours à la fois, par adresse |
 | `MAX_BODY_BYTES` | `2000000` | Taille d'une demande |

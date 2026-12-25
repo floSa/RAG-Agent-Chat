@@ -206,7 +206,7 @@ Ce que l'application fait bien et moins bien en usage, repris de [etat_du_projet
 - **La latence d'une réponse.** Une vraie question met 17,3 s pour 1 314 caractères et 7 citations au passage à vLLM (journal, ligne « LA BASCULE », 17 septembre 2026), 29,9 s pour 3 820 caractères et 14 citations après le déploiement du lot 41 (ligne 94). Sur six questions de `/answer`, la durée totale médiane vaut 9 712 ms à 3 sources et 13 970 ms à 6 (§4.66). La génération porte l'essentiel du temps : au p50 de la campagne du 10 septembre 2026, 4 616 ms de génération sur 6 846 ms au total, soit 67 % (`calculé` depuis les deux chiffres de [gpu_cuda.md](documentation/gpu_cuda.md), §7).
 - **Une réponse répartie sur deux sections.** Sur le jeu dispersé, 7 questions sur 60 ont tous leurs ancrages dans le top-10 du reranker ; le plafond est la requête unique, pas l'index (§4.77). La décomposition mesurée en rendrait 19, mais elle n'est pas implémentée (§4.78, §4.79).
 - **Le jugement des réponses.** Aucune réponse n'est jugée en qualité, ni par un humain ni par un modèle ; 190 questions sur 228 des jeux ne sont pas relues (ligne 93 du journal).
-- **Les limites connues.** Aucun seuil de pertinence : une question hors corpus reçoit des sources comme les autres. La première recherche après un démarrage construit l'index BM25. L'agent ne sait pas qui lui parle, et un document piégé peut encore fausser une réponse ([SECURITY.md](documentation/SECURITY.md)). Un seul worker : `POST /reindex` ne reconstruit que l'index du processus qui le reçoit.
+- **Les limites connues.** Aucun seuil de pertinence : une question hors corpus reçoit des sources comme les autres. La première recherche après un démarrage construit l'index BM25. Sans la [connexion](documentation/connexion_utilisateurs.md), en option, l'agent ne sait pas qui lui parle ; un document piégé peut encore fausser une réponse ([SECURITY.md](documentation/SECURITY.md)). Un seul worker : `POST /reindex` ne reconstruit que l'index du processus qui le reçoit.
 
 ### Les incidents traités
 
@@ -294,7 +294,7 @@ Onze routes, relevées deux fois le 27 septembre 2026 à 06:45 UTC : `curl -s ht
 | `POST` | `/reindex` | Reconstruit l'index BM25 ; appelé par le pipeline en fin d'ingestion |
 | `GET` | `/media/{object_name}` | Proxy du stockage objet, borné aux objets cités par le graphe |
 
-Les dix routes autres que `/health` exigent l'en-tête `X-API-Key` quand `API_KEY` est posée. Au-delà des limites de débit, elles répondent 429 avec le temps d'attente ([SECURITY.md](documentation/SECURITY.md#limites-par-client)).
+Les dix routes autres que `/health` exigent l'en-tête `X-API-Key` quand `API_KEY` est posée, et un jeton (`Authorization: Bearer`) quand la [connexion](documentation/connexion_utilisateurs.md) est active, sauf `/reindex`. Au-delà des limites de débit, elles répondent 429 avec le temps d'attente ([SECURITY.md](documentation/SECURITY.md#limites-par-client)).
 
 ## Porte qualité
 
@@ -358,7 +358,8 @@ Le compte est celui que [tests.md](documentation/tests.md) annonce, et une garde
 | [documentation/capture_usage.md](documentation/capture_usage.md) | Ce que le service enregistre de son usage, et comment l'interroger |
 | [documentation/SECURITY.md](documentation/SECURITY.md) | Surface exposée, défenses, ce qui n'est pas protégé |
 | [documentation/attaques_et_mesures.md](documentation/attaques_et_mesures.md) | Le jeu d'attaques, comment le rejouer, ce qui passe avant et après les protections |
-| [documentation/decision_connexion_utilisateurs.md](documentation/decision_connexion_utilisateurs.md) | Décision à prendre : faire se connecter les utilisateurs, avec quoi, à quel coût |
+| [documentation/decision_connexion_utilisateurs.md](documentation/decision_connexion_utilisateurs.md) | La décision : Keycloak en option, et où vivent les droits |
+| [documentation/connexion_utilisateurs.md](documentation/connexion_utilisateurs.md) | Mode d'emploi : comptes, droits par document, démo, ce qui passe encore |
 | [documentation/llm_integration_plan.md](documentation/llm_integration_plan.md) | Historique : le plan de conception écrit avant le projet |
 | [documentation/axes_amelioration.md](documentation/axes_amelioration.md) | Archive : le registre, site canonique de chaque mesure |
 | [documentation/pilotage_du_chantier.md](documentation/pilotage_du_chantier.md) | Archive : le journal, protocole et ligne de chaque conversation livrée |

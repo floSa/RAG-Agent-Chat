@@ -8,11 +8,11 @@ La sécurité des stores relève de [rag-ingestion-pipeline](https://github.com/
 
 | Surface | État par défaut | Réglage |
 |---|---|---|
-| Authentification | Désactivée | `API_KEY` |
+| Authentification | Désactivée | `API_KEY` : une clé pour tous. `OIDC_ISSUER` : un compte par personne |
 | CORS | Origines déclarées (`http://localhost:8506,http://localhost:8501`), méthodes `GET` et `POST` | `CORS_ORIGINS` |
 | Proxy média | Borné aux objets cités par le graphe | `RESTRICT_MEDIA_TO_GRAPH` |
 | Chiffrement | Aucun, HTTP en clair | — |
-| Débit, par adresse IP | 60 demandes au modèle et 600 autres par minute, 4 réponses à la fois | `RATE_LIMIT_ANSWERS`, `RATE_LIMIT_REQUESTS`, `MAX_PARALLEL_ANSWERS` |
+| Débit, par adresse IP, ou par compte | 60 demandes au modèle et 600 autres par minute, 4 réponses à la fois | `RATE_LIMIT_ANSWERS`, `RATE_LIMIT_REQUESTS`, `MAX_PARALLEL_ANSWERS` |
 | Taille d'une demande | 2 Mo | `MAX_BODY_BYTES` |
 | Nom d'hôte | Noms locaux et adresses IP seulement | `ALLOWED_HOSTS` |
 | Ports publiés | Cette machine seulement (`127.0.0.1`) | `BIND_ADDRESS`, dans l'environnement de Compose |
@@ -22,7 +22,7 @@ Le déploiement par défaut convient à un poste local derrière un pare-feu, pa
 
 ## Qui peut appeler quoi
 
-Relevé dans le code le 25 décembre 2026.
+Relevé dans le code le 25 décembre 2026. Ce tableau décrit l'agent sans connexion, son état par défaut.
 
 | Question | Réponse | Où |
 |---|---|---|
@@ -35,7 +35,16 @@ Relevé dans le code le 25 décembre 2026.
 | Que contiennent les journaux ? | Le début des questions (60 caractères), les titres de documents, les recherches demandées par le modèle. Pas la clé, pas les réponses | `src/agent/graph.py`, `src/agent/llm.py` |
 | Que disent les erreurs ? | Une phrase générale ; le détail technique reste au journal. Exception voulue : le refus pour modèle d'embedding divergent nomme les deux modèles | `_message_de_panne` |
 
-La conséquence de cet état, et ce qu'il faudrait pour ouvrir l'agent à plusieurs personnes : [decision_connexion_utilisateurs.md](decision_connexion_utilisateurs.md).
+Avec la connexion, quatre réponses changent :
+
+| Question | Réponse |
+|---|---|
+| Qui peut appeler ? | Qui présente un jeton Keycloak valable, destiné à cette API. `/docs` et `/openapi.json` compris ; seule `/health` reste libre |
+| L'agent sait-il qui parle ? | Oui, par le jeton revérifié à chaque demande (`src/api/connexion.py`) |
+| Qui protège une conversation ? | Son propriétaire : le numéro ne suffit plus |
+| Que peut lire l'agent ? | Les documents ouverts aux groupes de la personne, et eux seuls (`src/agent/droits.py`) |
+
+Pourquoi ainsi : [decision_connexion_utilisateurs.md](decision_connexion_utilisateurs.md).
 
 ## Les défenses
 
@@ -49,7 +58,7 @@ Le frontend envoie cette clé, qu'il lit dans la même variable ; elle reste sur
 
 `src/api/limites.py` refuse avant de lire la demande : 429 avec le temps d'attente (`Retry-After`), 413 si elle est trop grosse. Le motif s'affiche tel quel dans l'interface. Une question y compte pour deux demandes, la recherche puis la réponse : une personne seule peut donc en poser 30 par minute.
 
-« Client » veut dire adresse IP. **Tous les utilisateurs de l'interface partagent celle du frontend** : à plusieurs, relever les limites, ou les compter par personne une fois la connexion faite. Derrière un reverse proxy, la même chose arrive tant qu'uvicorn n'est pas lancé avec `--forwarded-allow-ips`.
+« Client » veut dire adresse IP, ou compte quand la connexion est active. **Sans connexion, tous les utilisateurs de l'interface partagent l'adresse du frontend** : à plusieurs, relever les limites ou activer la connexion. Derrière un reverse proxy, la même chose arrive tant qu'uvicorn n'est pas lancé avec `--forwarded-allow-ips`.
 
 ### Pages web étrangères
 
@@ -88,8 +97,8 @@ Le pilote NebulaGraph ne propose pas de requêtes paramétrées : les identifian
 ## Ce qui n'est pas protégé
 
 - **Injection de prompt.** Limitée, pas empêchée : voir plus haut et [les mesures](attaques_et_mesures.md). Un document peut encore faire mentir une réponse. Vérifier la source citée reste nécessaire, et n'ingérer que des documents dont on connaît l'origine reste la meilleure défense.
-- **Conversations.** Un numéro de session volé suffit à reprendre la session.
-- **Droits par document.** Aucun : tout le monde lit tout.
+- **Sans connexion**, un numéro de session volé suffit à reprendre la session, et tout le monde lit tout.
+- **Avec connexion**, il reste des écarts connus, dont 15 minutes de retard quand un compte est coupé : [la liste](connexion_utilisateurs.md#ce-qui-passe-encore).
 - **Données personnelles.** Aucune détection ni anonymisation, ni dans le corpus ni dans les questions enregistrées.
 - **Épuisement de ressources.** Les limites arrêtent une boucle depuis une adresse, pas une attaque depuis beaucoup d'adresses. Elles repartent de zéro au redémarrage.
 - **Chiffrement au repos.** Les fichiers de `rag_agent_state` sont lisibles par qui accède au volume.

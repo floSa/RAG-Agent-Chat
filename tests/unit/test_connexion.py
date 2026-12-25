@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from src.agent import droits, graph_context, retriever, stockage_objet
 from src.agent.lexical import LexicalIndex
 from src.agent.settings import settings
-from src.api import connexion, main
+from src.api import connexion, limites, main
 
 EMETTEUR = "http://keycloak.test/realms/essai"
 CLE, AUTRE_CLE = (rsa.generate_private_key(public_exponent=65537, key_size=2048) for _ in range(2))
@@ -80,7 +80,19 @@ def en_tant_que(monkeypatch, *groupes: str) -> None:
 
 def test_un_jeton_valable_entre_et_le_compte_ne_survit_pas_a_la_demande(client) -> None:
     assert client.post("/search", json={"question": "q"}, headers=porteur()).status_code == 200
-    assert droits.compte_courant.get() is None
+
+    async def demande_puis_suite() -> list[object]:
+        vus: list[object] = []
+
+        async def app(_scope, _receive, _send) -> None:
+            vus.append(droits.compte_courant.get().sub)
+
+        scope = {"type": "http", "method": "GET", "path": "/docs", "client": ("a", 1), "headers": [
+            (b"host", b"localhost"), (b"authorization", porteur()["Authorization"].encode())]}
+        await limites.LimitesParClient(app)(scope, None, None)
+        return [*vus, droits.compte_courant.get()]
+
+    assert asyncio.run(demande_puis_suite()) == ["noah", None]
 
 
 @pytest.mark.parametrize("champs", [

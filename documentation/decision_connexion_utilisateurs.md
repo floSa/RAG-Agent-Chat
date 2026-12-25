@@ -1,10 +1,10 @@
-# Décision à prendre : la connexion des utilisateurs
+# Décision : la connexion des utilisateurs
 
-Faut-il faire se connecter les personnes avant qu'elles posent une question, et avec quel outil ? Pour qui veut ouvrir l'agent à plusieurs personnes. **Rien n'est développé** : cette note prépare le choix.
+Faut-il faire se connecter les personnes avant qu'elles posent une question, et avec quel outil ? **Décidé le 25 décembre 2026 : option C, Keycloak, en option.** Développé et attaqué sur une pile de démonstration, pas encore branché sur la pile Docker habituelle. L'utiliser : [connexion_utilisateurs.md](connexion_utilisateurs.md).
 
 ## Le besoin
 
-Aujourd'hui, l'agent ne sait pas qui lui parle ([SECURITY.md](SECURITY.md#qui-peut-appeler-quoi)).
+Sans connexion, l'agent ne sait pas qui lui parle ([SECURITY.md](SECURITY.md#qui-peut-appeler-quoi)).
 
 - Une personne seule sur sa machine : rien à faire.
 - Plusieurs personnes : il manque trois choses. Savoir **qui** demande, garder à chacun **ses conversations**, et ne montrer à chacun que **les documents qu'il a le droit de lire**. Une clé d'API ne donne aucune des trois : elle est la même pour tous.
@@ -33,37 +33,44 @@ B paraît moins cher, mais son travail serait jeté : l'API resterait aveugle, d
 
 Un principe à garder : **le modèle n'est jamais une porte**. Lui écrire « ne montre pas ce document à Paul » est une consigne, et [les mesures](attaques_et_mesures.md) montrent qu'une consigne se contourne. Un document interdit ne doit jamais arriver dans le prompt.
 
-## Ce que C change
+## Où vivent les droits
 
-**Les conversations.** Chaque session porte l'identifiant de son propriétaire (le champ `sub` du jeton, stable, pas son nom).
+Le vrai choix d'architecture. Deux solutions comparées.
 
-- `sessions_agent` et `usage.sqlite` gagnent une colonne `proprietaire`.
-- `/chat/resume` et `/feedback` vérifient que la session appartient à la personne. Sinon, 404 et non 403 : un 403 confirmerait que la session existe.
-- Un numéro de session volé ne suffit plus : c'est la seule attaque de conversation qui passe aujourd'hui.
-- Les sessions et l'usage déjà enregistrés n'ont pas de propriétaire. À décider : les attribuer à la première personne, ou les effacer.
-- Les limites de débit se comptent par personne et non plus par adresse. Aujourd'hui, tous les utilisateurs de l'interface partagent la même.
+| | Dans l'index : une étiquette sur chaque passage | **Retenu** : un fichier à part, `droits.toml` |
+| --- | --- | --- |
+| Mise en place | réingérer, ou réécrire chaque passage, dans deux dépôts | rien à réingérer |
+| Retirer un droit | réécrire tous les passages du document | une ligne, effet à la lecture suivante |
+| Vecteurs, BM25, graphe, images | quatre copies du droit, qui peuvent diverger | une seule source, lue par tous |
+| L'agent écrit dans les stores | oui, ou bien l'ingestion s'en charge | non, il reste en lecture seule |
+| Qui a changé quoi | à construire | l'historique du fichier, s'il est versionné |
+| Très grand corpus | filtre court : quelques groupes | filtre long : la liste des documents permis |
+| Oubli | dépend de l'ingestion | document invisible, listé par une commande |
 
-**Les droits par document.** Ils doivent être posés à l'ingestion, puis appliqués partout où un texte sort.
+Le filtre long se mesure. Sur 20 000 passages et 5 000 documents fictifs, ChromaDB répond en 4 ms sans filtre, 14 ms avec 10 documents permis, 22 ms avec 1 000 et 71 ms avec 5 000 (`mesuré` le 25 décembre 2026, médiane de 20 requêtes). C'est négligeable devant une génération de plusieurs secondes.
 
-- RAG-Ingestion-Pipeline écrit, pour chaque passage, les groupes qui peuvent le lire. Sans indication, **personne** : un oubli doit cacher un document, pas le publier.
-- Le filtre s'applique **avant** le classement, dans ChromaDB et dans l'index BM25. Filtrer après laisserait trop peu de résultats, et l'absence d'un document en dirait encore quelque chose.
-- Les autres sorties ont le même filtre : `/context/{element_id}`, `/media/…`, et la sélection postée à `/chat/resume` et `/chat/simple`, qui accepte n'importe quel identifiant.
-- Un droit retiré s'applique à la recherche suivante, pas aux réponses déjà données.
+**Ce qui ferait passer à l'étiquette dans l'index :** des dizaines de milliers de documents ; des droits qui existent déjà dans la source (SharePoint, partage de fichiers) et qu'il faudrait suivre ; des droits par passage et non par document ; plusieurs agents lisant le même index.
 
-## Les étapes et leur coût
+## Les choix qui en découlent
 
-Estimations `supposé`, en jours de travail d'une personne. Chaque étape sert même si la suivante n'est jamais faite.
+- **Le filtre est dans les lecteurs, pas dans les routes.** Une route ajoutée demain est filtrée sans qu'on y pense. Lire sans compte établi lève une erreur au lieu de tout rendre.
+- **Il est posé dans la requête, avant le classement.** Filtrer après laisserait trop peu de résultats, et ce vide dirait qu'un document interdit répond à la question.
+- **Il s'applique deux fois sur le chemin du modèle** : à la recherche, puis à la lecture du graphe. Une session enregistrée avant le retrait d'un droit est donc filtrée à la reprise.
+- **Interdit et inexistant donnent la même réponse, 404.** Un 403 confirmerait que le document ou la session existe.
+- **Une conversation porte le `sub` de son propriétaire**, stable, là où un nom ou une adresse changent de main. Il est rangé dans l'état de la session : pas de colonne à ajouter, pas de migration.
+- **Le jeton se vérifie sur place**, avec les clés publiques gardées cinq minutes. Un arrêt de Keycloak plus long ferme l'API.
+- **`/reindex` garde la clé d'API** : c'est un programme qui l'appelle, pas une personne.
+- **Les sessions créées sans connexion n'ont pas de propriétaire** : une fois la connexion activée, personne ne peut les reprendre.
 
-| Étape | Contenu | Effort | Preuve attendue |
-| --- | --- | --- | --- |
-| 1. Identité | Keycloak, connexion de la page Streamlit, vérification du jeton par l'API | 2 à 3 j | sans jeton, 401 ; jeton d'une autre application, 401 |
-| 2. Conversations | propriétaire des sessions et de l'usage, débit par personne | 1 à 2 j | l'attaque « numéro de session volé » échoue |
-| 3. Droits par document | étiquettes à l'ingestion, réingestion, filtre à chaque sortie | 4 à 6 j, sur deux dépôts | un document interdit n'apparaît dans aucune réponse, source ou image, mesuré par des attaques |
-| 4. Exploitation | HTTPS, sauvegarde et restauration des comptes, suivi des mises à jour | 1 à 2 j, puis quelques heures par mois | une restauration réellement essayée |
+## Ce qui reste à faire
 
-Licence : 0. Mémoire : 1 à 2 Go. Temps ajouté à une demande : négligeable devant une génération, la signature du jeton se vérifiant sur place. Le vrai coût est l'entretien : un fournisseur d'identité qu'on ne met plus à jour est pire que rien.
+| Étape | État |
+| --- | --- |
+| Identité, conversations, droits par document | fait, prouvé par des attaques |
+| Pile Docker habituelle | à brancher : [quatre points](connexion_utilisateurs.md#brancher-sa-propre-pile) |
+| Exploitation : HTTPS, sauvegarde et restauration des comptes, mises à jour de Keycloak | à faire avant tout usage hors de cette machine |
 
-Un piège de l'étape 1 : la campagne d'évaluation et l'appel de `/reindex` par l'ingestion sont des programmes, sans personne derrière. Il leur faut leur propre compte de service, ou garder la clé d'API pour ces seules routes.
+Le vrai coût est l'entretien : un fournisseur d'identité qu'on ne met plus à jour est pire que rien.
 
 ## Ce qui ferait changer d'avis
 
