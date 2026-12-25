@@ -98,7 +98,7 @@ def juger(nom: str, c: Comparaison, graves: set[str], seuils: Seuils) -> Verdict
     """Une perte grave bloque seule. Les autres bloquent ensemble, si le hasard ne suffit pas."""
     verdict = Verdict(PASSE)
     if c.gagnees:
-        verdict.gagnees.append(f"{nom} : corrigé pour {', '.join(c.gagnees)}")
+        verdict.gagnees.append(f"{nom} : gagnée(s), {', '.join(c.gagnees)}")
     if perdues_graves := [q for q in c.perdues if q in graves]:
         verdict.ajouter(Verdict(BLOQUE, [f"{nom} : perte grave, {', '.join(perdues_graves)}"]))
     p = p_perte(len(c.gagnees), len(c.perdues))

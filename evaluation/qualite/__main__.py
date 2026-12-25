@@ -192,7 +192,7 @@ def juger_la_recherche(
     comparaison = decision.comparer(
         ref["recherche"], {i: c["ok"] for i, c in constats.items()}
     )
-    return decision.juger("Information absente du contexte", comparaison, graves, seuils)
+    return decision.juger("Information transmise au modèle", comparaison, graves, seuils)
 
 
 def juger_les_reponses(
@@ -208,8 +208,8 @@ def juger_les_reponses(
     essais = mesure.reponses(essai.posees, attendus, seuils, agent.connecter)
     verdict = Verdict(PASSE)
     for critere, nom, graves in (
-        ("juste", "Réponse fausse, inventée ou interdite", essai.graves),
-        ("cite", "Source attendue non citée", set()),
+        ("juste", "Réponse juste", essai.graves),
+        ("cite", "Bonne source citée", set()),
     ):
         obtenus = {
             i: bool(mesure.valeur(e, critere, attendus[critere].get(i), seuils))

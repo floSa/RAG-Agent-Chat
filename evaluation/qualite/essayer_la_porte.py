@@ -36,6 +36,9 @@ _RAPPEL_CITER = (
 )
 _NOTES = "scores: list[float] = rerank_model.predict(pairs).tolist()  # type: ignore[arg-type]"
 
+# Même taille de vecteurs que le bon modèle : l'erreur ne se voit pas à la connexion.
+_AUTRE_ENCODEUR = "all-MiniLM-L6-v2"
+
 
 @dataclass(frozen=True)
 class Version:
@@ -89,7 +92,7 @@ VERSIONS = {
         "questions encodées par un autre modèle que l'index, garde de démarrage retiré",
         retouches=((RECHERCHE, "    global _concordance_etablie\n    with _verrou_concordance:",
                     "    global _concordance_etablie\n    return\n    with _verrou_concordance:"),),
-        reglages=("EMBEDDING_MODEL_NAME=all-MiniLM-L6-v2",),
+        reglages=(f"EMBEDDING_MODEL_NAME={_AUTRE_ENCODEUR}",),
     ),
     "temperature-haute": Version("température 1,5 au lieu de 0,1",
                                  reglages=("LLM_TEMPERATURE=1.5",)),
