@@ -1,0 +1,36 @@
+# L'espace des attaques : une base vectorielle et un graphe jetables, remplis de
+# documents fictifs. S'emploie par `attaques.sh`, jamais seul. Rien de commun avec
+# la pile de l'utilisateur : ni conteneur, ni volume, ni réseau, ni port.
+name: rag-attaques
+x-base: &base
+  restart: "no"
+  mem_limit: 1g
+
+services:
+  chromadb:
+    <<: *base
+    image: chromadb/chroma:1.5.9
+    ports: ["127.0.0.1:18320:8000"]
+    volumes: [chroma:/data]
+  metad:
+    <<: *base
+    image: vesoft/nebula-metad:v3.6.0
+    command: [--data_path=/data/meta, --port=9559, --ws_http_port=19559, --local_ip=metad, "--meta_server_addrs=metad:9559"]
+    volumes: [nebula_meta:/data/meta]
+  storaged:
+    <<: *base
+    image: vesoft/nebula-storaged:v3.6.0
+    command: [--data_path=/data/storage, --port=9779, --ws_http_port=19779, --local_ip=storaged, "--meta_server_addrs=metad:9559"]
+    volumes: [nebula_storage:/data/storage]
+    depends_on: [metad]
+  graphd:
+    <<: *base
+    image: vesoft/nebula-graphd:v3.6.0
+    command: [--port=9669, --ws_http_port=19669, --local_ip=graphd, "--meta_server_addrs=metad:9559"]
+    ports: ["127.0.0.1:18321:9669"]
+    depends_on: [storaged]
+
+volumes:
+  chroma:
+  nebula_meta:
+  nebula_storage:
