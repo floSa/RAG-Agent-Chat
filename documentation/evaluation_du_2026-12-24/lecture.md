@@ -1,5 +1,7 @@
 # Première évaluation de l'agent, 24 décembre 2026
 
+> Refaite le lendemain avec un juge différent et un outil de notation corrigé : [bilan du 25 décembre](../evaluation_du_2026-12-25/bilan.md).
+
 Une petite évaluation, pour vérifier que la chaîne entière marche et apprendre à lire son rapport. **Elle ne dit pas si l'agent est bon** : 35 questions sur un corpus fictif de 17 documents, et un juge non validé.
 
 | | A : réglages habituels de recherche | B : recherche volontairement réduite |

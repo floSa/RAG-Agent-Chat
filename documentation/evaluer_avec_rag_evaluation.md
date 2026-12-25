@@ -87,7 +87,7 @@ evaluation/evaluation.sh kit comparer resultats/evaluations/<A> resultats/evalua
 
 Relire une dizaine de notes du juge avant de croire « Réponses justes » : `fichiers_techniques/resultats_par_question.csv` donne sa justification.
 
-Un exemple réel, relu note par note : [première évaluation, 24 décembre 2026](evaluation_du_2026-12-24/lecture.md).
+Le dernier résultat : [bilan du 25 décembre 2026](evaluation_du_2026-12-25/bilan.md), avec un juge différent du modèle qui répond. Le précédent, relu note par note : [24 décembre 2026](evaluation_du_2026-12-24/lecture.md).
 
 ## Ce que l'évaluation ne mesure pas
 
@@ -101,9 +101,9 @@ Un exemple réel, relu note par note : [première évaluation, 24 décembre 2026
 
 Deux précautions de lecture :
 
-- **L'abstention** est reconnue à la phrase que `prompts/system.txt` impose, quel que soit le sujet nommé, et seulement si la réponse ne cite rien. Une abstention dite autrement compte comme une réponse.
+- **L'abstention** est reconnue à la phrase que `prompts/system.txt` impose, quel que soit le sujet nommé, et seulement si la réponse ne cite rien. Une abstention dite autrement compte comme une réponse ; avec le modèle `chat`, qui refuse puis cite des sources à côté, c'est arrivé jusqu'à quatre fois sur 52 questions.
 - **La traduction de la question** échoue en silence quand le modèle est saturé (60 s d'attente) : la recherche continue sans elle. Chercher « Traduction indisponible » dans le journal de `servir` ; s'il y est, refaire la mesure.
 
 ## Version de ChromaDB
 
-RAG-Ingestion-Pipeline est en 1.5.9 depuis le 24 décembre 2026 au soir ; `evaluation/compose.yml` prend l'image et le client qu'il déclare, et range les données dans `/data`. Vérifié : elles survivent à une recréation du conteneur. **L'évaluation du 24 décembre, elle, a tourné avec la 0.6.3** ; elle n'a pas été refaite en 1.5.9. Un espace créé avant ce changement est à refaire (`vider`, puis `monter`).
+RAG-Ingestion-Pipeline est en 1.5.9 depuis le 24 décembre 2026 au soir ; `evaluation/compose.yml` prend l'image et le client qu'il déclare, et range les données dans `/data`. Vérifié : elles survivent à une recréation du conteneur. **L'évaluation du 24 décembre, elle, a tourné avec la 0.6.3** ; celle du [25 décembre](evaluation_du_2026-12-25/bilan.md) avec la 1.5.9. Un espace créé avant ce changement est à refaire (`vider`, puis `monter`).
