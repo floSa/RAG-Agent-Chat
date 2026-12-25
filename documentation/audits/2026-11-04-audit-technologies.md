@@ -55,7 +55,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | chromadb | Client vectoriel | 1.5.9 (2026-05-05) | RALENTI (183 j) | Apache-2.0 | ⚠️ 5 CVE sans correctif |
 | sentence-transformers | Embeddings, reranker | 5.6.1 → 6.2.0 | ACTIF | Apache-2.0 | ✅ |
 | **nebula3-python** | Client graphe | 3.8.3 (2024-10-22) | **ABANDONNÉ** | Apache-2.0 | ⚠️ |
-| minio (SDK) | Client S3 | 7.2.20 (2025-11) | RALENTI | Apache-2.0 | ✅ |
+| SDK de l'ancien stockage objet | Client S3 | 7.2.20 (2025-11) | RALENTI | Apache-2.0 | ✅ |
 | **rank-bm25** | BM25 en mémoire | 0.2.2 (2022-02-16) | **ABANDONNÉ** | Apache-2.0 | ⚠️ |
 | jinja2 | Gabarits de prompts | 3.1.6 (2025-03) | Mature, sans release récente | BSD | ✅ |
 | httpx | HTTP | 0.28.1 (2024-12) | Sans release récente, dépôt actif | BSD-3-Clause | ✅ |
@@ -76,7 +76,7 @@ Un paquet abandonné mais permissif reste utilisable en code fermé : le risque 
 | nvidia-cudnn-cu13, nvidia-nccl-cu13 | Non déclarée sur PyPI | ⚖️ À confirmer |
 | nvidia-cufile, nvshmem, cusparselt | NVIDIA propriétaire | ⚖️ Non vérifiés. Éviter via le build CPU. |
 | certifi, tqdm, orjson | MPL-2.0 | ✅ non modifiés |
-| pycryptodome | BSD-2 AND Unlicense AND MIT | ✅ (tiré par minio) |
+| pycryptodome | BSD-2 AND Unlicense AND MIT | ✅ (tiré par le SDK de l'ancien stockage objet) |
 | pillow, gitpython, pydeck, pandas, pyarrow, altair | MIT-CMU, BSD, Apache | Tirés par streamlit, inutiles dans l'image agent, portent les CVE |
 
 **Assets du front :** aucun JS, CSS ni CDN propre à l'appli. Le wheel streamlit embarque Source Sans/Code (OFL-1.1) et Material Symbols (Apache-2.0). Polices KaTeX : licence non vérifiée.
@@ -129,7 +129,7 @@ Un seul LLM sert la génération, la réécriture de requête et la traduction. 
 | postgres:15-alpine | 15 | 15.19 | Support jusqu'au 2027-11-11 | PostgreSQL License | Prévoir 17 ou 18 |
 | vllm/vllm-openai | v0.29.0 | v0.32.0 (2026-10-18) | ACTIF | Apache-2.0 | ⚖️ Base `nvidia/cuda` : NVIDIA Deep Learning Container License |
 | ollama/ollama | `latest` | 0.40.14 | ACTIF | MIT | Figer le tag |
-| MinIO serveur | remplacé par SeaweedFS | archivé 2026-04-24 | — | AGPL-3.0 | Retrait justifié |
+| Serveur de l'ancien stockage objet | remplacé par SeaweedFS | archivé 2026-04-24 | — | AGPL-3.0 | Retrait justifié |
 
 **Licence du conteneur NVIDIA (vLLM) :** elle autorise le déploiement pour offrir un service à des tiers sans distribuer le conteneur. Elle interdit de distribuer le conteneur seul et de le sous-licencier. Mon évaluation : livrer l'image vLLM telle quelle est interdit ; elle n'est licite que dans une offre qui lui ajoute une fonction substantielle, ou si le client la télécharge lui-même ⚖️.
 
