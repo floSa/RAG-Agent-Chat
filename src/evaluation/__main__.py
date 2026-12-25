@@ -27,6 +27,8 @@ def application() -> FastAPI:
     if not settings.api_key:
         sys.exit("API_KEY est vide : la porte d'évaluation ne s'ouvre pas sans clé d'accès.")
     settings.usage_capture = False
+    # `/ingerer` reçoit des documents entiers : la limite de taille est celle du chat.
+    settings.max_body_bytes = 0
 
     from src.api.main import app
     from src.evaluation.endpoints import routeur

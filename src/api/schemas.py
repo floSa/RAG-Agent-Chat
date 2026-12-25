@@ -38,6 +38,11 @@ MAX_HISTORY_MESSAGES = 6
 MAX_HISTORY_PAYLOAD = 50
 
 
+# Sources qu'une demande peut choisir. L'interface en propose RERANK_TOP_K (10) ; sans
+# borne, chaque identifiant de plus coûtait une dizaine de requêtes au graphe.
+MAX_SELECTION = 100
+
+
 def _raccourcir(contenu: Any) -> Any:
     return contenu[:MAX_MESSAGE_CHARS] if isinstance(contenu, str) else contenu
 
@@ -147,12 +152,12 @@ class SourcesResponse(BaseModel):
 
 
 class SourceSelectionRequest(BaseModel):
-    thread_id: str
+    thread_id: str = Field(..., min_length=1, max_length=64)
     # Ignoré : la question vit dans l'état checkpointé sous `thread_id`. Le
     # champ reste accepté pour ne pas casser les clients existants, mais il ne
     # décrit aucun contrat — le renseigner ne change rien à la réponse.
     question: str = ""
-    selected_element_ids: list[ElementId] = Field(..., min_length=1)
+    selected_element_ids: list[ElementId] = Field(..., min_length=1, max_length=MAX_SELECTION)
     stream: bool = True
 
 
@@ -207,7 +212,9 @@ class SectionContext(BaseModel):
 
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
-    selected_element_ids: list[ElementId] = Field(default_factory=list)
+    selected_element_ids: list[ElementId] = Field(
+        default_factory=list, max_length=MAX_SELECTION
+    )
     chat_history: list[Message] = Field(
         default_factory=list, max_length=MAX_HISTORY_PAYLOAD
     )

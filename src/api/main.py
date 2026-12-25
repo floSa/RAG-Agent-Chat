@@ -57,6 +57,7 @@ from src.agent.usage import initialiser as usage_initialiser
 from src.agent.usage import record_completion, record_feedback, record_start
 from src.agent.usage import stats as usage_stats
 from src.api.identite_du_code import identite_du_code
+from src.api.limites import LimitesParClient
 from src.api.schemas import (
     MAX_HISTORY_MESSAGES,
     AnswerRequest,
@@ -342,6 +343,10 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+# Ajouté AVANT CORS, donc exécuté après lui : un refus porte ainsi les en-têtes CORS,
+# et l'interface d'une origine déclarée peut en lire le motif.
+app.add_middleware(LimitesParClient)
 
 # Origines explicites plutôt que « * » : sans cela, n'importe quelle page web
 # ouverte dans le navigateur de l'utilisateur peut interroger l'API — et, tant
@@ -1488,7 +1493,11 @@ def context(element_id: str = Path(pattern=r"^[a-f0-9]{10}$")) -> dict[str, Any]
         # journalise pas une HTTPException, donc un 500 sur cette route ne
         # laissait aucune trace serveur. La cause est tracée avant de répondre.
         logger.exception("Reconstruction impossible pour %s, réponse en 500.", element_id)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        # Le détail reste au journal : il peut nommer un hôte ou une requête interne.
+        raise HTTPException(
+            status_code=500,
+            detail="Impossible de reconstruire ce passage. Consultez /health.",
+        ) from exc
 
 
 # ─── Chat (génération directe, sans LangGraph) ────────────────────────────────

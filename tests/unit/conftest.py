@@ -180,3 +180,18 @@ def _aucune_sonde_en_vol_ne_franchit_la_fin_d_un_test():
         "qui ne tombera que sur une machine plus lente que celle-ci. Débloque "
         "ce que la sonde attend avant de sortir du test"
     )
+
+
+@pytest.fixture(autouse=True)
+def _aucune_limite_de_debit_entre_les_tests(monkeypatch) -> None:
+    """Tous les tests partagent un seul « client » : leurs demandes s'additionneraient.
+
+    Un test échouerait alors selon ce qui a tourné avant lui. Les limites, elles, sont
+    éprouvées dans `test_protections.py`, qui les remet. `max_body_bytes` est inscrit
+    pour être restauré : la porte d'évaluation le change en s'ouvrant.
+    """
+    from src.agent.settings import settings
+
+    monkeypatch.setattr(settings, "rate_limit_answers", 0)
+    monkeypatch.setattr(settings, "rate_limit_requests", 0)
+    monkeypatch.setattr(settings, "max_body_bytes", settings.max_body_bytes)
