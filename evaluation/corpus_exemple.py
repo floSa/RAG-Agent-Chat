@@ -1,6 +1,7 @@
 """Un petit corpus fictif, tiré du corpus d'exemple de RAG-Evaluation.
 
-    evaluation/evaluation.sh corpus
+    evaluation/evaluation.sh corpus            17 documents, 35 questions
+    evaluation/evaluation.sh corpus complet    tous les documents sauf les scans, 52 questions
 
 Ce corpus porte sur une entreprise inventée, et ses annotations ont été
 vérifiées dans son dépôt : on en prend une partie plutôt que d'en écrire un
@@ -11,6 +12,7 @@ dossier.
 
 import json
 import shutil
+import sys
 from pathlib import Path
 
 from kit import contrat
@@ -25,17 +27,22 @@ DOCUMENTS = [
 SANS_REPONSE = ["Q-047", "Q-049", "Q-050", "Q-053", "Q-054"]
 
 
-def main() -> None:
+def main(complet: bool = False) -> None:
     config = charger_config()
     exemple = Path("../service-evaluation-exemple").resolve()
     source = max((exemple / "resultats" / "corpus").glob("*/corpus.json")).parent
     corpus = contrat.charger_corpus(source)
-    gardes = set(DOCUMENTS)
+    refs = [
+        d["reference_source"] for d in corpus["documents"] if d["format"] != "pdf_scanne"
+    ] if complet else DOCUMENTS
+    gardes = set(refs)
 
     par_question: dict[str, set[str]] = {}
     for p in corpus["passages"]:
         par_question.setdefault(p["question_id"], set()).add(p["reference_source"])
-    choisies = {q for q, refs in par_question.items() if refs <= gardes} | set(SANS_REPONSE)
+    choisies = {q for q, ou in par_question.items() if ou <= gardes} | set(SANS_REPONSE)
+    if complet:
+        choisies |= {q["question_id"] for q in corpus["questions"]} - par_question.keys()
     # Une question de suite, ou une variante, suppose celle dont elle dépend.
     questions = [
         q
@@ -47,7 +54,7 @@ def main() -> None:
 
     dossier = Path(config["chemins"]["corpus_documentaire"])
     dossier.mkdir(parents=True, exist_ok=True)
-    for ref in DOCUMENTS:
+    for ref in refs:
         pdf = f"{ref}.pdf"
         shutil.copy(exemple / "corpus_annote" / "corpus_documentaire" / pdf, dossier / pdf)
     sortie = dossier.parent / "corpus.json"
@@ -69,9 +76,9 @@ def main() -> None:
         encoding="utf-8",
     )
     reservees = sum(q["reservee_decision"] for q in questions)
-    print(f"{sortie} : {len(DOCUMENTS)} documents, {len(questions)} questions, "
+    print(f"{sortie} : {len(refs)} documents, {len(questions)} questions, "
           f"dont {reservees} réservées.")
 
 
 if __name__ == "__main__":
-    main()
+    main(complet="complet" in sys.argv[1:])

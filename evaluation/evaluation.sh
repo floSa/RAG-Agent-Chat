@@ -4,7 +4,7 @@
 #   evaluation.sh monter              démarre l'espace d'évaluation (stores, extraction)
 #   evaluation.sh servir [VAR=valeur…]  lance l'agent et sa porte sur 127.0.0.1 ; les
 #                                     réglages donnés s'appliquent à cette configuration
-#   evaluation.sh corpus              prépare un petit corpus fictif dans le dossier du kit
+#   evaluation.sh corpus [complet]    prépare un corpus fictif dans le dossier du kit
 #   evaluation.sh kit <commande…>     lance « kit » de RAG-Evaluation avec la clé d'accès
 #   evaluation.sh vider               supprime l'espace d'évaluation, et lui seul
 set -euo pipefail
@@ -93,8 +93,9 @@ case "${1:-}" in
         PORTE_CLE=$(lire API_KEY) exec uv run python "$ICI/kit_avec_cle.py" "$@"
         ;;
     corpus)
+        shift
         cd "$(lire KIT_DIR)"
-        exec uv run python "$ICI/corpus_exemple.py"
+        exec uv run python "$ICI/corpus_exemple.py" "$@"
         ;;
     dc) shift; dc "$@" ;;
     vider)
