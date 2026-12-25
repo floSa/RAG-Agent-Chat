@@ -104,6 +104,8 @@ LABEL rag-agent-chat.code.arbre=${CODE_ARBRE}
 
 ENV PATH=/root/.local/bin:$PATH
 ENV PYTHONPATH=/app
+# onnxruntime envoie par defaut des mesures d'usage a Microsoft.
+ENV ORT_DISABLE_TELEMETRY=1
 
 EXPOSE 8000
 
