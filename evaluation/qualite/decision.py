@@ -38,11 +38,13 @@ class Verdict:
     etat: str
     raisons: list[str] = field(default_factory=list)
     a_regarder: list[str] = field(default_factory=list)
+    gagnees: list[str] = field(default_factory=list)
 
     def ajouter(self, autre: "Verdict") -> None:
         self.etat = max(self.etat, autre.etat, key=_ORDRE.index)
         self.raisons += autre.raisons
         self.a_regarder += autre.a_regarder
+        self.gagnees += autre.gagnees
 
 
 def p_perte(gagnees: int, perdues: int) -> float:
@@ -95,6 +97,8 @@ def comparer(
 def juger(nom: str, c: Comparaison, graves: set[str], seuils: Seuils) -> Verdict:
     """Une perte grave bloque seule. Les autres bloquent ensemble, si le hasard ne suffit pas."""
     verdict = Verdict(PASSE)
+    if c.gagnees:
+        verdict.gagnees.append(f"{nom} : corrigé pour {', '.join(c.gagnees)}")
     if perdues_graves := [q for q in c.perdues if q in graves]:
         verdict.ajouter(Verdict(BLOQUE, [f"{nom} : perte grave, {', '.join(perdues_graves)}"]))
     p = p_perte(len(c.gagnees), len(c.perdues))

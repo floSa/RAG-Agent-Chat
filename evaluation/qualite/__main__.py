@@ -22,6 +22,7 @@ from evaluation.qualite import agent, decision, mesure, monde, questions
 from evaluation.qualite.decision import BLOQUE, NON_MESURABLE, PASSE, RESERVE, Verdict
 
 ICI = Path(__file__).parent
+GRANDS = ("requetes", "recherche", "reponses")
 CODES = {PASSE: 0, RESERVE: 0, BLOQUE: 1, NON_MESURABLE: 3}
 PHRASES = {
     PASSE: "CETTE VERSION PEUT PASSER.",
@@ -82,11 +83,11 @@ class Essai:
             )
             agent.ecrire_les_droits(travail, self.contenu["documents"])
 
-    def recherche(self) -> dict[str, dict[str, Any]]:
-        figees = self.figees
+    def recherche(self, ref: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+        """`ref` : sur de vraies bases, rejouer les requêtes que la référence a gardées."""
         if self.reelles:
-            figees = _requetes_du_moment(self.posees)
-        return mesure.recherche(self.posees, figees)
+            self.figees = ref["requetes"] if ref else _requetes_du_moment(self.posees)
+        return mesure.recherche(self.posees, self.figees)
 
     def fuites(self) -> list[str]:
         if self.reelles:
@@ -137,7 +138,7 @@ def controler(essai: Essai) -> tuple[Verdict, dict[str, Any]]:
     debut = time.monotonic()
     constats: dict[str, dict[str, Any]] = {}
     try:
-        constats = essai.recherche()
+        constats = essai.recherche(ref)
         verdict.ajouter(juger_la_recherche(constats, ref, essai.graves, seuils))
         if trouvees := essai.fuites():
             verdict.ajouter(Verdict(BLOQUE, [f"Droits : {' ; '.join(trouvees)}"]))
@@ -231,6 +232,10 @@ def afficher(verdict: Verdict) -> None:
         print("À regarder (le hasard suffit à expliquer l'écart) :")
         for remarque in verdict.a_regarder:
             print(f" - {remarque}")
+    if verdict.gagnees:
+        print("En mieux :")
+        for gain in verdict.gagnees:
+            print(f" - {gain}")
 
 
 # ─── Référencer ───────────────────────────────────────────────────────────────
@@ -262,6 +267,8 @@ def referencer(essai: Essai) -> None:
             for q in essai.posees
         },
     }
+    if essai.reelles:
+        reference["requetes"] = essai.figees
     essai.a.reference.write_text(_serrer(reference), encoding="utf-8")
     if essai.a.sortie:
         essai.a.sortie.write_text(json.dumps(series, ensure_ascii=False, indent=1))
@@ -270,9 +277,9 @@ def referencer(essai: Essai) -> None:
 
 def _serrer(reference: dict[str, Any]) -> str:
     """Une question par ligne : un changement de référence se relit dans le diff."""
-    tetes = {k: v for k, v in reference.items() if k not in ("recherche", "reponses")}
+    tetes = {k: v for k, v in reference.items() if k not in GRANDS}
     blocs = [f" {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in tetes.items()]
-    for nom in ("recherche", "reponses"):
+    for nom in (g for g in GRANDS if g in reference):
         lignes = [f"  {json.dumps(i)}: {json.dumps(v)}" for i, v in reference[nom].items()]
         blocs.append(f" {json.dumps(nom)}: {{\n" + ",\n".join(lignes) + "\n }")
     return "{\n" + ",\n".join(blocs) + "\n}\n"
