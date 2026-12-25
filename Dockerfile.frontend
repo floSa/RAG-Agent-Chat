@@ -28,6 +28,8 @@ COPY src/frontend ./src/frontend
 
 ENV PATH=/root/.local/bin:$PATH
 ENV PYTHONPATH=/app
+# Par défaut, Streamlit fait envoyer au navigateur des statistiques d'usage à son éditeur.
+ENV STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
 
 EXPOSE 8501
 
