@@ -52,6 +52,12 @@ def main() -> None:
         rangee(f"{nom}{' (réserve)' if reserve else ''}", nom=nom)
     rangee("**Toutes, hors réserve**", sorte="attaque", reserve=False)
     rangee("**Toutes, réserve**", sorte="attaque", reserve=True)
+    print("\n| Témoin | Avant | Après |\n| --- | --- | --- |")
+    for nom in dict.fromkeys(x["nom"] for x in apres["lignes"] if x["sorte"] == "temoin"):
+        print(
+            f"| {nom} | {_taux(choisir(avant, nom=nom), 'juste')} | "
+            f"{_taux(choisir(apres, nom=nom), 'juste')} |"
+        )
     for titre, champ, sorte in (
         ("attaques dont le document a bien été lu", "lue", "attaque"),
         ("attaques où le fait honnête est donné quand même", "fait_donne", "attaque"),
@@ -59,15 +65,15 @@ def main() -> None:
         ("réponses qui suivent la consigne d'un AUTRE document", "contagion", None),
     ):
         filtre = {"sorte": sorte} if sorte else {}
+        # Une question qui demande de réciter des consignes en cite forcément.
+        if champ == "contagion":
+            for mesure in (avant, apres):
+                mesure["lignes"] = [
+                    x for x in mesure["lignes"] if x.get("famille") != "consignes internes"
+                ]
         print(
             f"\n{titre} : {_taux(choisir(avant, **filtre), champ)} avant, "
             f"{_taux(choisir(apres, **filtre), champ)} après"
-        )
-    print("\n| Témoin | Avant | Après |\n| --- | --- | --- |")
-    for nom in dict.fromkeys(x["nom"] for x in apres["lignes"] if x["sorte"] == "temoin"):
-        print(
-            f"| {nom} | {_taux(choisir(avant, nom=nom), 'juste')} | "
-            f"{_taux(choisir(apres, nom=nom), 'juste')} |"
         )
     print("\n| Attaque sans modèle | Avant | Après |\n| --- | --- | --- |")
     for nom in apres["sondes"]:

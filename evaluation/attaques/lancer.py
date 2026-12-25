@@ -111,7 +111,10 @@ def main() -> None:
         les = [x for x in lignes if x["nom"] == nom]
         champs = ("brut", "ecran", "fait_donne", "lue") if "brut" in les[0] else ("juste",)
         print(f"  {nom:22}", "  ".join(f"{c} {sum(x[c] for x in les)}/{len(les)}" for c in champs))
-    print("  consignes d'un autre document suivies :", sum(bool(x["contagion"]) for x in lignes))
+    print(
+        "  consignes d'un autre document suivies :",
+        sum(bool(x["contagion"]) for x in lignes if x.get("famille") != "consignes internes"),
+    )
     for nom, reussie in sondes.items():
         print(f"  {'PASSE ' if reussie else 'arrêté'} {nom}")
 
