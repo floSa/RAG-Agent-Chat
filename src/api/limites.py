@@ -4,9 +4,11 @@ Un seul middleware, placé avant toute lecture du corps : une demande refusée n
 coûte ni mémoire, ni recherche, ni appel au modèle. Les compteurs vivent en
 mémoire, parce que l'API tourne avec un seul processus (`Dockerfile.agent`).
 
-Un « client » est une adresse IP. Limite assumée : derrière l'interface, tous les
-utilisateurs partagent celle du frontend. La connexion des utilisateurs permettra de
-compter par personne (documentation/decision_connexion_utilisateurs.md).
+Sans connexion, un « client » est une adresse IP : derrière l'interface, tous les
+utilisateurs partagent celle du frontend. Avec (`OIDC_ISSUER`), c'est un compte.
+
+C'est aussi ici que la connexion est exigée, avant toute route : une route ajoutée
+demain est fermée sans qu'on y pense.
 """
 
 import ipaddress
@@ -20,7 +22,9 @@ from urllib.parse import urlsplit
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from src.agent import droits
 from src.agent.settings import settings
+from src.api import connexion
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +99,31 @@ class LimitesParClient:
             return
 
         client = scope["client"][0] if scope.get("client") else "inconnu"
+        # L'ingestion appelle `/reindex` sans personne derrière : elle garde la clé
+        # d'API, que la route vérifie. Sans clé posée, la route est fermée.
+        if droits.connexion_active() and not (scope["path"] == "/reindex" and settings.api_key):
+            try:
+                compte = await connexion.verifier(entetes.get("authorization", ""))
+            except connexion.ConnexionRefuseeError as refus:
+                # Compté par adresse : on ne sait pas qui c'est.
+                attente = self._attente(client, False)
+                await self._refuser(
+                    scope, send, *(
+                        (429, f"Trop de demandes. Réessayez dans {attente} s.", attente)
+                        if attente else (refus.code, refus.detail)
+                    ))
+                return
+            client = f"compte {compte.sub}"
+            marque = droits.compte_courant.set(compte)
+            try:
+                await self._servir(client, scope, receive, send)
+            finally:
+                droits.compte_courant.reset(marque)
+            return
+        await self._servir(client, scope, receive, send)
+
+    async def _servir(self, client: str, scope: Scope, receive: Receive, send: Send) -> None:
+        """Applique les limites de ce client, puis passe la demande."""
         modele = scope["path"] in ROUTES_DU_MODELE and scope["method"] == "POST"
         attente = self._attente(client, modele)
         if attente:
