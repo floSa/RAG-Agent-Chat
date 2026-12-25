@@ -64,6 +64,8 @@ _SIBLING_CANDIDATES = 5
 # Marge sous la limite de troncature en deçà de laquelle on ne soupçonne pas de
 # coupure : un texte nettement plus court que la limite est forcément entier.
 _TRUNCATION_MARGIN = 50
+# Ce qui aligne un tableau markdown sans rien dire : blancs, barres, filets.
+_MISE_EN_PAGE = re.compile(r"[\s|\-]+")
 
 # Identifiant d'élément : hash sha256[:10] produit par l'ingestion. C'est le
 # SEUL format qu'un appelant extérieur peut fournir, et il est validé
@@ -961,6 +963,11 @@ def _to_elements(rows: list[dict[str, Any]]) -> list[SectionElement]:
     ]
 
 
+def _sans_mise_en_page(texte: str) -> int:
+    """Nombre de caractères utiles : ni blancs, ni filets de tableau."""
+    return len(_MISE_EN_PAGE.sub("", texte))
+
+
 def _restore_full_text(elements: list[SectionElement]) -> int:
     """Remplace le texte tronqué du graphe par le texte intégral de l'index.
 
@@ -988,8 +995,11 @@ def _restore_full_text(elements: list[SectionElement]) -> int:
     rallonges = 0
     for elem in elements:
         complet = textes.get(elem.node_id)
-        # Strictement plus long : l'index ne doit jamais raccourcir un texte.
-        if complet and len(complet) > len(elem.text):
+        # L'index ne doit jamais raccourcir un texte. Ce qui se compare est le
+        # CONTENU, pas la longueur : le graphe porte un tableau en markdown aligné
+        # par des espaces, l'index le porte compact. Un tableau large, coupé à la
+        # troisième ligne, restait « plus long » que sa version entière.
+        if complet and _sans_mise_en_page(complet) > _sans_mise_en_page(elem.text):
             elem.text = complet
             rallonges += 1
     return rallonges

@@ -5,7 +5,7 @@ caractères, le corpus complet vivant dans ChromaDB. Un tableau exporté par
 Docling dépasse souvent cette limite et arrivait amputé au LLM.
 """
 
-from src.agent import retriever
+from src.agent import graph_context, retriever
 from src.agent.retriever import _join_overlapping, full_texts
 
 # ─── Recollage des fenêtres recouvrantes ──────────────────────────────────────
@@ -104,3 +104,31 @@ def test_element_absent_de_l_index_est_omis(monkeypatch) -> None:
     monkeypatch.setattr(retriever, "_get_chroma_collection", lambda: _collection([], []))
 
     assert full_texts(["abcdef0123"]) == {}
+
+
+# ─── Remplacement du texte coupé du graphe ────────────────────────────────────
+
+def _restaurer(monkeypatch, texte_du_graphe: str, texte_de_l_index: str) -> str:
+    element = graph_context.SectionElement(
+        node_id="abcdef0123", label="table", text=texte_du_graphe, sequence=0
+    )
+    monkeypatch.setattr(
+        graph_context, "full_texts", lambda ids: {"abcdef0123": texte_de_l_index}
+    )
+    graph_context._restore_full_text([element])
+    return element.text
+
+
+def test_un_tableau_large_coupe_est_remplace_par_sa_version_compacte(monkeypatch) -> None:
+    """Le markdown aligné coupé à 2000 caractères est surtout fait d'espaces."""
+    lignes = [f"| Champ {i} | valeur {i}{' ' * 300} |" for i in range(20)]
+    coupe = "\n".join(lignes)[:2000]
+    entier = " ".join(f"Champ {i}, 1 = valeur {i}." for i in range(20))
+    assert len(entier) < len(coupe)
+
+    assert _restaurer(monkeypatch, coupe, entier) == entier
+
+
+def test_l_index_incomplet_ne_raccourcit_pas_le_texte_du_graphe(monkeypatch) -> None:
+    texte = "mot " * 500
+    assert _restaurer(monkeypatch, texte, "mot " * 100) == texte
