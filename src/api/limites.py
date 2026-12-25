@@ -100,8 +100,13 @@ class LimitesParClient:
 
         client = scope["client"][0] if scope.get("client") else "inconnu"
         # L'ingestion appelle `/reindex` sans personne derrière : elle garde la clé
-        # d'API, que la route vérifie. Sans clé posée, la route est fermée.
-        if droits.connexion_active() and not (scope["path"] == "/reindex" and settings.api_key):
+        # d'API, que la route vérifie. Sans clé posée, la route est fermée : un compte
+        # n'a pas à relancer la construction de l'index.
+        programme = scope["path"] == "/reindex"
+        if droits.connexion_active() and programme and not settings.api_key:
+            await self._refuser(scope, send, 403, "Réservé aux programmes : API_KEY est vide.")
+            return
+        if droits.connexion_active() and not programme:
             try:
                 compte = await connexion.verifier(entetes.get("authorization", ""))
             except connexion.ConnexionRefuseeError as refus:

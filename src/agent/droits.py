@@ -125,3 +125,26 @@ def clause_chroma(permis: frozenset[str]) -> dict[str, Any]:
 def permis(source_path: str) -> bool:
     lisibles = documents_permis()
     return lisibles is None or source_path in lisibles
+
+
+# ─── Le contrôle : `python -m src.agent.droits` ───────────────────────────────
+
+
+def _controler() -> None:
+    """Compare l'index et le fichier : un document oublié est invisible, donc muet."""
+    from src.agent.retriever import _charger_corpus
+
+    presents = set(_charger_corpus()[2]) - {""}
+    declares = registre()
+    print(f"{len(presents)} document(s) dans l'index, {len(declares)} dans {settings.droits_fichier}")
+    for chemin in sorted(presents - declares.keys()):
+        print(f"  sans droit, lu par personne : {chemin}")
+    for chemin in sorted(declares.keys() - presents):
+        print(f"  déclaré, mais absent de l'index : {chemin}")
+    cles = [cle_du_document(c) for c in presents]
+    for chemin in sorted(c for c in presents if cles.count(cle_du_document(c)) > 1):
+        print(f"  même nom à l'extension près, à renommer : {chemin}")
+
+
+if __name__ == "__main__":
+    _controler()
