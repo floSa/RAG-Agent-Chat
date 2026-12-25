@@ -10,7 +10,6 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from types import SimpleNamespace
 
 import httpx
 import numpy as np
@@ -533,8 +532,7 @@ def test_l_image_d_un_pdf_au_nom_ordinaire_est_servie(client, monkeypatch, pdf) 
     class S3:
         def get_object(self, _bucket, nom):
             assert nom == cle
-            rien = lambda: None  # noqa: E731
-            return SimpleNamespace(read=lambda: b"PNG", close=rien, release_conn=rien)
+            return b"PNG"
 
     monkeypatch.setattr(stockage_objet, "_get_client_s3", S3)
     monkeypatch.setattr(stockage_objet, "is_allowed", lambda nom: nom == cle)

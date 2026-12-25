@@ -110,17 +110,9 @@ def test_objet_non_reference_par_le_graphe_refuse(monkeypatch) -> None:
 
 
 def test_objet_reference_est_servi(monkeypatch) -> None:
-    class Response:
-        def read(self) -> bytes:
-            return b"PNG"
-
-        def close(self) -> None: ...
-
-        def release_conn(self) -> None: ...
-
     class Client:
         def get_object(self, _bucket, _name):
-            return Response()
+            return b"PNG"
 
     monkeypatch.setattr(stockage_objet.settings, "restrict_media_to_graph", True)
     monkeypatch.setattr(stockage_objet, "is_allowed", lambda _n: True)

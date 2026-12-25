@@ -25,7 +25,7 @@ sentence-transformers==5.6.1
 nebula3-python==3.8.3
 
 # --- Object Storage ---
-minio==7.2.20
+boto3==1.45.8
 
 # --- Templating ---
 jinja2==3.1.6

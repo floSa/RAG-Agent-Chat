@@ -10,7 +10,7 @@ Les trois niveaux de test du dépôt, ce que chaque fichier garde, et ce que rie
 
 La porte qualité est `make lint && make test`, dans l'environnement décrit au §2.2 du [journal](pilotage_du_chantier.md) ; la marche à suivre est dans le [README](../README.md#porte-qualité).
 
-## Unitaire — 1388 tests, aucune dépendance
+## Unitaire — 1390 tests, aucune dépendance
 
 Tout est simulé : ni ChromaDB, ni NebulaGraph, ni serveur d'inférence. C'est ce qui tourne en intégration continue.
 
@@ -20,8 +20,8 @@ Le compte se remesure ainsi, la somme par fichier devant égaler le total que `p
 pytest tests/unit/ --collect-only -q | awk -F': ' '/^tests\/unit\/.*: [0-9]+$/ {s+=$2} END {print s}'
 ```
 
-> `mesuré` le 24 décembre 2026 par ENDPOINTS-EVALUATION : **1388** tests sur **66** fichiers, et les deux comptes de la recette concordent.
-> *(FIABILITE-AGENT relevait **1361** sur **65** fichiers le 24 décembre à 19:55 UTC ; les **27** de plus sont **27** dans le fichier neuf `test_evaluation.py`.)*
+> `mesuré` le 25 décembre 2026 par STOCKAGE-S3 : **1390** tests sur **66** fichiers, et les deux comptes de la recette concordent.
+> *(ENDPOINTS-EVALUATION relevait **1388** sur **66** fichiers le 24 décembre 2026 ; les **2** de plus sont **2** dans `test_stockage_objet.py`, le client S3 contre un serveur HTTP local.)*
 
 Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé **520** tests sur **36** fichiers, le 4 septembre 2026, quand le dépôt en portait 539 sur 37 (§4.13 du registre). Il est donc gardé : `tests/unit/test_coherence_depot.py` confronte le titre de cette section, la note ci-dessus et sa parenthèse à ce que `pytest` collecte, et exige que la note soit la seule phrase de sa forme qui porte `mesuré`. Ajouter un test, c'est mettre à jour les trois, avec le relevé précédent comme antécédent. La chaîne des relevés antérieurs est au [journal](pilotage_du_chantier.md), une ligne par lot. Recollecté pour cette page le 27 septembre 2026 à 06:36 UTC : même total, même nombre de fichiers.
 
@@ -90,10 +90,10 @@ Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé *
 | `test_securite.py` | Traversée de chemin, échappement nGQL, comparaison de clé à temps constant |
 | `test_sens_des_metriques.py` | Le sens de lecture d'une métrique dans `--compare` |
 | `test_session_perimee_apres_purge.py` | La session NebulaGraph rendue aveugle par une purge du graphe |
-| `test_stockage_objet.py` | La conversion entre URL d'objet, clé et chemin `/media` |
+| `test_stockage_objet.py` | La conversion entre URL d'objet, clé et chemin `/media`, et ce que le client S3 envoie réellement |
 | `test_tool_calling.py` | La détection d'une demande de recherche supplémentaire par le modèle |
 | `test_verification_des_ancrages.py` | La sonde qui prouve qu'un jeu de questions désigne quelque chose |
-| `test_zero_trace_du_nom_retire.py` | Le nom de l'ancien stockage objet ne revient nulle part hors des sites tolérés |
+| `test_zero_trace_du_nom_retire.py` | Le nom de l'ancien stockage objet ne revient nulle part hors de la table de migration |
 
 ### Les règles de ces tests
 

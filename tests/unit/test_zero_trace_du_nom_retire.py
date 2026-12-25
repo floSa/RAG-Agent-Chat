@@ -10,14 +10,10 @@ Une décision de ce genre ne tient que si quelque chose rougit le jour où le no
 revient, par un copier-coller, un commentaire, une URL d'exemple.
 
 CE QU'ELLE MESURE. Exactement ce que la décision énonce : `git grep -i` du nom
-sur les fichiers SUIVIS, arbre de travail compris. Chaque ligne rendue doit être
-l'un des sites tolérés, et ils sont trois :
+sur les fichiers SUIVIS, arbre de travail compris. Le client S3 est `boto3`
+depuis le 25 décembre 2026 : ni le paquet ni son import ne sont plus tolérés. Un
+seul site l'est encore :
 
-- le NOM DU PAQUET de la bibliothèque cliente S3, qui porte ce nom et qu'on ne
-  renomme pas : `requirements.txt`, `pyproject.toml`, `uv.lock` ;
-- son IMPORT, à UN SEUL site du code, `src/agent/stockage_objet.py`, qui le
-  rebaptise aussitôt `ClientS3` — c'est ce qui garde le nom hors de tout le reste
-  du module ;
 - la ZONE DE MIGRATION du registre, entre deux balises : la table « ancien nom →
   nouveau nom » des variables d'environnement, dont le déploiement a besoin au
   caractère près. Le lot 28 a fait de même pour les clés du moteur
@@ -30,7 +26,6 @@ site de tout le dépôt qui l'assemble : les autres gardes l'importent d'ici.
 
 from __future__ import annotations
 
-import re
 import subprocess
 from pathlib import Path
 
@@ -39,38 +34,8 @@ _RACINE = Path(__file__).resolve().parents[2]
 # ─── LE NOM, ASSEMBLÉ EN DEUX MORCEAUX ────────────────────────────────────────
 NOM_RETIRE = "min" + "io"
 
-# ─── LES SITES TOLÉRÉS ────────────────────────────────────────────────────────
+# ─── LE SITE TOLÉRÉ ───────────────────────────────────────────────────────────
 #
-# Chaque tolérance est une LIGNE ENTIÈRE, par fichier : une ligne tolérée qui se
-# met à porter le nom une seconde fois, dans un commentaire, ne l'est plus.
-_PAQUET = re.escape(NOM_RETIRE)
-_VERSION = r"[0-9][0-9A-Za-z.]*"
-TOLERANCES: dict[str, tuple[re.Pattern[str], ...]] = {
-    "requirements.txt": (re.compile(rf"{_PAQUET}=={_VERSION}"),),
-    "pyproject.toml": (
-        # La dépendance, puis le module que mypy tient pour non typé.
-        re.compile(rf'    "{_PAQUET}=={_VERSION}",'),
-        re.compile(rf'    "{_PAQUET}\.\*",'),
-    ),
-    "uv.lock": (
-        re.compile(rf'name = "{_PAQUET}"'),
-        re.compile(
-            rf'sdist = \{{ url = "https://files\.pythonhosted\.org/packages/[0-9a-f/]+/'
-            rf'{_PAQUET}-{_VERSION}\.tar\.gz", hash = "sha256:[0-9a-f]{{64}}", .*\}}'
-        ),
-        re.compile(
-            rf'    \{{ url = "https://files\.pythonhosted\.org/packages/[0-9a-f/]+/'
-            rf'{_PAQUET}-{_VERSION}-py3-none-any\.whl", hash = "sha256:[0-9a-f]{{64}}", .*\}},'
-        ),
-        re.compile(rf'    \{{ name = "{_PAQUET}" \}},'),
-        re.compile(rf'    \{{ name = "{_PAQUET}", specifier = "=={_VERSION}" \}},'),
-    ),
-}
-
-# L'import, et c'est le SEUL site du code où le nom paraît.
-SITE_D_IMPORT = "src/agent/stockage_objet.py"
-LIGNE_D_IMPORT = f"from {NOM_RETIRE} import {NOM_RETIRE.capitalize()} as ClientS3"
-
 # La zone de migration : un seul fichier, une seule paire de balises, bornée.
 FICHIER_DE_MIGRATION = "documentation/axes_amelioration.md"
 BALISE_DEBUT = "migration-du-lot-43:" + "début"
@@ -128,10 +93,6 @@ def sites_non_toleres(
     """
     fautives: list[str] = []
     for chemin, numero, texte in lignes:
-        if any(motif.fullmatch(texte) for motif in TOLERANCES.get(chemin, ())):
-            continue
-        if chemin == SITE_D_IMPORT and texte == LIGNE_D_IMPORT:
-            continue
         if chemin == FICHIER_DE_MIGRATION and any(
             debut <= numero <= fin for debut, fin in zones.get(chemin, [])
         ):
@@ -165,18 +126,10 @@ def test_le_nom_retire_ne_revient_nulle_part_hors_des_sites_toleres() -> None:
 def test_controle_positif_chaque_site_tolere_est_bien_rendu_par_le_grep() -> None:
     """Sans ce contrôle, un grep qui ne voit rien rendrait la garde verte.
 
-    Chacun des trois sites tolérés doit être RENDU par le vrai `git grep` : le
-    paquet dans chacun de ses trois fichiers, l'import, et la zone. Si l'un
-    manque, c'est que le grep ne mesure plus ce qu'on croit — ou qu'une
-    tolérance est devenue sans objet, et elle doit alors sortir de ce module.
+    La zone de migration doit être RENDUE par le vrai `git grep`. Sinon, c'est
+    que le grep ne mesure plus ce qu'on croit.
     """
     lignes = _git_grep()
-    fichiers = {chemin for chemin, _n, _t in lignes}
-    for chemin in TOLERANCES:
-        assert chemin in fichiers, f"le grep ne rend plus rien de {chemin}"
-    assert (SITE_D_IMPORT, LIGNE_D_IMPORT) in {(c, t) for c, _n, t in lignes}, (
-        "l'import unique de la bibliothèque cliente n'est plus rendu par le grep"
-    )
     (debut, fin), = _zones_du_depot()[FICHIER_DE_MIGRATION]
     dans_la_zone = [n for c, n, _t in lignes if c == FICHIER_DE_MIGRATION and debut <= n <= fin]
     assert dans_la_zone, "la zone de migration ne porte plus aucun ancien nom"
@@ -192,20 +145,13 @@ def test_controle_positif_la_garde_rougit_sur_chaque_forme_hors_tolerance() -> N
         ("src/agent/lexical.py", 9, f'    x = meta.get("{NOM_RETIRE}_url")'),
         # Une ancienne variable, dans la configuration.
         (".env.example", 4, f"{NOM_RETIRE.upper()}_ENDPOINT=seaweedfs:8333"),
-        # Un SECOND import, ailleurs que sur le site unique.
-        ("src/api/main.py", 1, LIGNE_D_IMPORT),
-        # L'import unique, mais qui garde le nom de la classe.
-        (SITE_D_IMPORT, 6, f"from {NOM_RETIRE} import {NOM_RETIRE.capitalize()}"),
-        # La ligne du paquet, suivie d'un commentaire qui renomme le produit.
-        ("requirements.txt", 28, f"{NOM_RETIRE}==7.2.20  # le client {majuscules}"),
-        # Le paquet toléré, mais dans un fichier qui n'est pas le sien.
-        ("Makefile", 2, f"{NOM_RETIRE}==7.2.20"),
+        # L'ancien client, de retour dans le code ou dans les dépendances.
+        ("src/agent/stockage_objet.py", 6, f"from {NOM_RETIRE} import {NOM_RETIRE.capitalize()}"),
+        ("requirements.txt", 28, f"{NOM_RETIRE}==7.2.20"),
         # Le registre, HORS de sa zone.
         (FICHIER_DE_MIGRATION, 1, f"{majuscules.upper()}_BUCKET"),
     ]
     toleree = [
-        ("requirements.txt", 28, f"{NOM_RETIRE}==7.2.20"),
-        (SITE_D_IMPORT, 6, LIGNE_D_IMPORT),
         (FICHIER_DE_MIGRATION, 11, f"| `{NOM_RETIRE.upper()}_BUCKET` | `S3_BUCKET` |"),
     ]
     zones = {FICHIER_DE_MIGRATION: [(10, 12)]}

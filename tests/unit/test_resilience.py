@@ -108,14 +108,6 @@ def test_stockage_objet_recree_le_client_et_retente(monkeypatch) -> None:
     # L'autorisation par le graphe est testée ailleurs : ici on isole la
     # réouverture de connexion.
     monkeypatch.setattr(stockage_objet, "is_allowed", lambda _n: True)
-    class Response:
-        def read(self) -> bytes:
-            return b"PNG"
-
-        def close(self) -> None: ...
-
-        def release_conn(self) -> None: ...
-
     state = {"calls": 0}
 
     class Client:
@@ -123,7 +115,7 @@ def test_stockage_objet_recree_le_client_et_retente(monkeypatch) -> None:
             state["calls"] += 1
             if state["calls"] == 1:
                 raise ConnectionError("le stockage objet a redémarré")
-            return Response()
+            return b"PNG"
 
     cleared = []
     monkeypatch.setattr(stockage_objet, "_get_client_s3", Client)

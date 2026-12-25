@@ -13673,14 +13673,20 @@ les anciennes variables, et la garde du §4.83 la tolère, elle seule.
 | Ancien nom (`.env` d'avant le lot 43) | Nouveau nom | Valeur |
 |---|---|---|
 | `MINIO_ENDPOINT` | `S3_ENDPOINT` | inchangée |
-| `MINIO_ROOT_USER` | `S3_ACCESS_KEY` | inchangée (jeu lecture seule du pipeline) |
-| `MINIO_ROOT_PASSWORD` | `S3_SECRET_KEY` | inchangée (jeu lecture seule du pipeline) |
+| `MINIO_ROOT_USER` | `S3_ACCESS_KEY` | inchangée (jeu lecture seule du pipeline) sauf clés renouvelées : voir la note |
+| `MINIO_ROOT_PASSWORD` | `S3_SECRET_KEY` | inchangée (jeu lecture seule du pipeline) sauf clés renouvelées : voir la note |
 | `MINIO_BUCKET` | `S3_BUCKET` | inchangée |
 | `MINIO_SECURE` | `S3_SECURE` | inchangée |
 
 Geste, dans le clone principal, sans afficher aucune valeur, puis contrôle (`0` attendu) :
 `sed -i -e 's/^MINIO_ENDPOINT=/S3_ENDPOINT=/' -e 's/^MINIO_ROOT_USER=/S3_ACCESS_KEY=/' -e 's/^MINIO_ROOT_PASSWORD=/S3_SECRET_KEY=/' -e 's/^MINIO_BUCKET=/S3_BUCKET=/' -e 's/^MINIO_SECURE=/S3_SECURE=/' .env && grep -c '^MINIO_' .env`
 <!-- migration-du-lot-43:fin -->
+
+**Note du 25 décembre 2026.** Si les clés du pipeline ont été renouvelées depuis,
+renommer ne suffit pas : `S3_ACCESS_KEY` et `S3_SECRET_KEY` reçoivent les valeurs
+de `SEAWEEDFS_RO_ACCESS_KEY` et `SEAWEEDFS_RO_SECRET_KEY` de son `.env`. Le client
+S3 est désormais `boto3` : l'exception accordée plus haut au nom du paquet et à
+son import n'existe plus, et la garde ne tolère que la table ci-dessus.
 
 **CE QUE LE LOT CHANGE.** Quatre commits sur `688521e`. `4314106` : le repli
 sur `<ancien champ de l'URL>` sort des trois sites de lecture du store
