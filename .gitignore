@@ -82,3 +82,7 @@ evaluation/espace/
 # Espace des attaques : clé d'essai, base jetable
 evaluation/attaques/.env
 evaluation/attaques/espace/
+
+# Démo de la connexion : mots de passe tirés au hasard, sessions, journaux
+demo_connexion/.env
+demo_connexion/espace/

@@ -121,16 +121,20 @@ class GrapheDouble:
             conditions.append(cond.group(2))
         colonnes = []
         for morceau in retour.split(","):
+            if morceau.strip() == "id(n) AS element_id":
+                continue
             col = _COLONNE_MATCH.match(morceau.strip())
             assert col and col.group(1) == tag, f"colonne non modélisée : {morceau!r}"
             colonnes.append((col.group(2), col.group(3)))
         lignes = []
-        for noeud in self.noeuds.values():
+        for vid, noeud in self.noeuds.items():
             if noeud["tag"] != tag:
                 continue
             props = noeud["props"]
             if any(_vrai(props.get(p)) for p in conditions):
-                lignes.append({alias: props.get(p) for p, alias in colonnes})
+                lignes.append(
+                    {"element_id": vid} | {alias: props.get(p) for p, alias in colonnes}
+                )
         return lignes
 
     def _enfants(self, parent: str, yield_: str) -> list[dict[str, Any]]:

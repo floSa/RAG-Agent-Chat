@@ -13,6 +13,7 @@ RUN apt-get update \
 # exactement le vieillissement silencieux que décrit documentation/SECURITY.md.
 RUN pip install --no-cache-dir --user \
     streamlit==1.60.0 \
+    Authlib==1.10.0 \
     starlette==1.7.0 \
     httpx==0.28.1 \
     pydantic==2.13.4

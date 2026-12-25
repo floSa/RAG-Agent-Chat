@@ -1,0 +1,16 @@
+# Quels groupes lisent quel document. Un document absent d'ici n'est lu par personne.
+# Le chemin est le `source_path` de l'ingestion ; les groupes sont ceux de Keycloak,
+# avec leur barre. Enregistrer suffit : la recherche suivante en tient compte.
+[documents]
+"Guide batterie B12.pdf" = ["/tous"]
+"Contrat entretien Sérénité.pdf" = ["/tous"]
+"Accord télétravail.pdf" = ["/tous"]
+"Procédure de remboursement.pdf" = ["/tous"]
+"Notes de version Planif 7.pdf" = ["/tous"]
+"Sensibilisation aux messages piégés.pdf" = ["/tous"]
+"API stock.md" = ["/atelier"]
+"Prototype B13.pdf" = ["/atelier"]
+"Compte rendu piégé.pdf" = ["/tous"]
+"Recrutement mécanicien.pdf" = ["/rh"]
+"Grille des salaires.pdf" = ["/rh"]
+# « Note oubliée.pdf » manque volontairement : personne ne doit la voir.

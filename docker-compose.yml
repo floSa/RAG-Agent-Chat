@@ -151,6 +151,8 @@ services:
       API_URL: http://agent-api:8000
       # La même clé que l'API, lue dans le même `.env` ; vide = pas de clé.
       API_KEY: ${API_KEY:-}
+      # Vide = pas de connexion. Renseigné, la page demande un compte.
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
     depends_on:
       agent-api:
         condition: service_healthy

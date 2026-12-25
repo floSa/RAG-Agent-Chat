@@ -22,7 +22,7 @@ from langchain_core.runnables import RunnableConfig
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import Receive, Scope, Send
 
-from src.agent import sessions, stockage_objet
+from src.agent import droits, sessions, stockage_objet
 from src.agent.chronometrie import decomposer
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.graph import (
@@ -34,8 +34,8 @@ from src.agent.graph import (
     element_ids_presents,
     resolve_citations,
 )
+from src.agent.graph_context import ElementIntrouvableError, reconstruct_section
 from src.agent.graph_context import ping as nebula_ping
-from src.agent.graph_context import reconstruct_section
 from src.agent.llm import PromptFit, PromptMeasure, generate_stream
 from src.agent.retriever import (
     EmbeddingModelMismatchError,
@@ -404,6 +404,15 @@ async def _service_indisponible(_request: Request, exc: Exception) -> JSONRespon
     """503 : un service dont l'API dépend ne répond pas, le code est intact."""
     logger.error("Appel à un service en échec : %r", exc)
     return JSONResponse(status_code=503, content={"detail": _message_de_panne(exc)})
+
+
+@app.exception_handler(droits.DroitsIllisiblesError)
+async def _droits_illisibles(_request: Request, exc: Exception) -> JSONResponse:
+    """503 : sans le fichier des droits, rien n'est rendu, à personne."""
+    logger.error("Droits illisibles, aucune lecture servie — %s", exc)
+    return JSONResponse(
+        status_code=503, content={"detail": "Les droits d'accès sont illisibles. Voir le journal."}
+    )
 
 
 @app.exception_handler(SourcesIllisiblesError)
@@ -1487,6 +1496,10 @@ def context(element_id: str = Path(pattern=r"^[a-f0-9]{10}$")) -> dict[str, Any]
     try:
         ctx = reconstruct_section(element_id)
         return ctx.model_dump()
+    except ElementIntrouvableError as exc:
+        raise HTTPException(status_code=404, detail="Passage introuvable.") from exc
+    except droits.DroitsIllisiblesError:
+        raise
     except Exception as exc:
         # Absorption LARGE et assumée — la reconstruction traverse Nebula, Chroma
         # et le parsing de leurs réponses — mais elle était MUETTE : FastAPI ne
@@ -1725,6 +1738,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
     d'attribuer la faute.
     """
     initial_state: AgentState = {
+        "proprietaire": droits.proprietaire(),
         "question": req.question,
         "chat_history": req.chat_history[-MAX_HISTORY_MESSAGES:],
         "retrieved_chunks": [],
@@ -1889,6 +1903,7 @@ async def chat_start(req: SearchRequest) -> dict[str, Any]:
     config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
 
     initial_state: AgentState = {
+        "proprietaire": droits.proprietaire(),
         "question": req.question,
         # Multi-turn : derniers échanges seulement, pour borner le contexte
         "chat_history": req.chat_history[-MAX_HISTORY_MESSAGES:],
@@ -2006,6 +2021,15 @@ def _etat_de_reprise(etat: dict[str, Any], selection: list[str]) -> dict[str, An
     }
 
 
+def _exiger_la_propriete(etat: dict[str, Any]) -> None:
+    """404 si la session n'existe pas, ou n'est pas à la personne : la même réponse."""
+    if not etat or etat.get("proprietaire", "") != droits.proprietaire():
+        raise HTTPException(
+            status_code=404,
+            detail="Session introuvable ou expirée. Relancez /chat/start.",
+        )
+
+
 # Les sessions dont une réponse est en cours. En mémoire du processus : l'API
 # tourne avec un seul worker (`Dockerfile.agent`).
 _reprises_en_cours: set[str] = set()
@@ -2029,6 +2053,10 @@ async def chat_resume(req: SourceSelectionRequest) -> EventSourceResponse | Chat
 
     Un double clic lançait deux générations sur le même état.
     """
+    if droits.connexion_active():
+        # Avant le 409 : dire « en cours » de la session d'un autre la confirmerait.
+        etat = await interactive_graph().aget_state({"configurable": {"thread_id": req.thread_id}})
+        _exiger_la_propriete(etat.values)
     if req.thread_id in _reprises_en_cours:
         raise HTTPException(
             status_code=409, detail="Une réponse est déjà en cours pour cette session."
@@ -2054,11 +2082,7 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
     config: RunnableConfig = {"configurable": {"thread_id": req.thread_id}}
 
     snapshot = await interactive_graph().aget_state(config)
-    if not snapshot.values:
-        raise HTTPException(
-            status_code=404,
-            detail="Session introuvable ou expirée. Relancez /chat/start.",
-        )
+    _exiger_la_propriete(snapshot.values)
 
     # Injecter la sélection dans l'état persisté, puis reprendre juste après le
     # choix des sources (input None = resume, pas un nouveau run). `as_node` le

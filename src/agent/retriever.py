@@ -10,6 +10,7 @@ import chromadb
 import torch
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
+from src.agent import droits
 from src.agent.chronometrie import Chrono
 from src.agent.lexical import LexicalIndex, chunk_from_record, fuse
 from src.agent.settings import settings
@@ -1115,7 +1116,7 @@ _verrou_reconstruction = threading.Lock()
 _verrou_reindexation = threading.Lock()
 
 
-def _charger_corpus() -> tuple[list[str], list[str]]:
+def _charger_corpus() -> tuple[list[str], list[str], list[str]]:
     """Lit tous les textes de la collection, par lots.
 
     C'est la partie coûteuse, linéaire dans la taille du corpus : tout le corpus
@@ -1136,15 +1137,25 @@ def _charger_corpus() -> tuple[list[str], list[str]]:
     total = collection.count()
     chunk_ids: list[str] = []
     documents: list[str] = []
+    sources: list[str] = []
+    # Le document de chaque chunk ne sert qu'à appliquer les droits.
+    champs = ["documents", "metadatas"] if droits.connexion_active() else ["documents"]
 
     offset = 0
     while offset < total:
-        lot = collection.get(limit=_LEXICAL_PAGE, offset=offset, include=["documents"])
-        chunk_ids.extend(lot.get("ids") or [])
+        lot = collection.get(
+            limit=_LEXICAL_PAGE,
+            offset=offset,
+            include=champs,  # type: ignore[arg-type]
+        )
+        ids = lot.get("ids") or []
+        chunk_ids.extend(ids)
         documents.extend(lot.get("documents") or [])
+        metas = lot.get("metadatas") or [{}] * len(ids)
+        sources.extend(str((meta or {}).get("source_path") or "") for meta in metas)
         offset += _LEXICAL_PAGE
 
-    return chunk_ids, documents
+    return chunk_ids, documents, sources
 
 
 def _taille_collection() -> int | None:
@@ -1264,6 +1275,7 @@ def _planifier_reconstruction() -> None:
 
 def _lexical_search(question: str, k: int) -> list[ChunkResult]:
     """Recherche BM25, résolue en ChunkResult via ChromaDB."""
+    permis = droits.documents_permis()
     if not _lexical_index.ready:
         try:
             _lexical_index.ensure(_charger_corpus)
@@ -1277,12 +1289,18 @@ def _lexical_search(question: str, k: int) -> list[ChunkResult]:
     elif lexical_stale():
         _planifier_reconstruction()
 
-    hits = _lexical_index.search(question, k)
+    hits = _lexical_index.search(question, k, permis)
     if not hits:
         return []
 
     ids = [chunk_id for chunk_id, _ in hits]
-    records = _get_chroma_collection().get(ids=ids, include=["documents", "metadatas"])
+    # Le droit est relu sur la métadonnée du moment : l'index lexical peut être en retard.
+    filtre = {} if permis is None else {"where": droits.clause_chroma(permis)}
+    records = _get_chroma_collection().get(
+        ids=ids,
+        include=["documents", "metadatas"],
+        **filtre,  # type: ignore[arg-type]
+    )
     par_id: dict[str, tuple[str, dict[str, Any]]] = {
         str(rid): (str(doc), dict(meta))
         for rid, doc, meta in zip(
@@ -1320,10 +1338,16 @@ def full_texts(element_ids: list[str]) -> dict[str, str]:
     """
     if not element_ids:
         return {}
+    demandes: dict[str, Any] = {"element_id": {"$in": list(set(element_ids))}}
+    permis = droits.documents_permis()
+    if permis is not None:
+        if not permis:
+            return {}
+        demandes = {"$and": [demandes, droits.clause_chroma(permis)]}
 
     try:
         records = _get_chroma_collection().get(
-            where={"element_id": {"$in": list(set(element_ids))}},  # type: ignore[dict-item]
+            where=demandes,
             include=["documents", "metadatas"],
         )
     except Exception:
@@ -1467,6 +1491,12 @@ def _dense_search(question: str, k: int) -> list[ChunkResult]:
     démarrage ; il passe par celui-ci.
     """
     verifier_modele_embedding()
+    permis = droits.documents_permis()
+    if permis is not None and not permis:
+        return []
+    # Dans la requête et non sur son résultat : filtrer après rendrait trop peu de
+    # passages, et ce vide dirait qu'un document interdit répond à la question.
+    filtre = {} if permis is None else {"where": droits.clause_chroma(permis)}
     collection = _get_chroma_collection()
 
     # LE CHARGEMENT EST SOUS LA BORNE, ET PAS SEULEMENT LE CALCUL — B-1 de
@@ -1525,6 +1555,7 @@ def _dense_search(question: str, k: int) -> list[ChunkResult]:
             query_embeddings=[query_embedding],  # type: ignore[arg-type]
             n_results=k,
             include=["documents", "metadatas", "distances"],
+            **filtre,  # type: ignore[arg-type]
         ))
 
     try:

@@ -1,0 +1,54 @@
+{
+  "realm": "atelier-boreal",
+  "enabled": true,
+  "displayName": "Atelier Boréal (démonstration)",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "accessTokenLifespan": 900,
+  "groups": [{"name": "tous"}, {"name": "rh"}, {"name": "atelier"}],
+  "defaultGroups": ["/tous"],
+  "users": [
+    {
+      "username": "camille", "enabled": true, "email": "camille@boreal.example", "emailVerified": true,
+      "firstName": "Camille", "lastName": "Martin", "groups": ["/tous", "/rh"],
+      "credentials": [{"type": "password", "value": "${CAMILLE_MOT_DE_PASSE}", "temporary": false}]
+    },
+    {
+      "username": "noah", "enabled": true, "email": "noah@boreal.example", "emailVerified": true,
+      "firstName": "Noah", "lastName": "Petit", "groups": ["/tous", "/atelier"],
+      "credentials": [{"type": "password", "value": "${NOAH_MOT_DE_PASSE}", "temporary": false}]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "rag-interface",
+      "name": "RAG Agent Chat",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["http://127.0.0.1:18345/oauth2callback"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:18345/oauth2callback"
+      },
+      "protocolMappers": [
+        {
+          "name": "destinataire", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.custom.audience": "rag-agent-api", "access.token.claim": "true", "id.token.claim": "false"}
+        },
+        {
+          "name": "groupes", "protocol": "openid-connect", "protocolMapper": "oidc-group-membership-mapper",
+          "config": {"claim.name": "groups", "full.path": "true", "access.token.claim": "true", "id.token.claim": "false", "userinfo.token.claim": "false"}
+        }
+      ]
+    }
+  ]
+}

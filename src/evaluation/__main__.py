@@ -24,6 +24,9 @@ def application() -> FastAPI:
     os.environ["USAGE_CAPTURE"] = "false"
     from src.agent.settings import settings
 
+    if settings.oidc_issuer:
+        sys.exit("OIDC_ISSUER est renseigné : l'évaluation se mène sans connexion, sur une "
+                 "copie des réglages où il est vide. Elle lit alors TOUS les documents.")
     if not settings.api_key:
         sys.exit("API_KEY est vide : la porte d'évaluation ne s'ouvre pas sans clé d'accès.")
     settings.usage_capture = False

@@ -11,6 +11,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, StateGraph
 
+from src.agent import droits
 from src.agent.chronometrie import Chrono, cumuler
 from src.agent.confiance import neutraliser
 from src.agent.graph_context import reconstruct_section
@@ -232,7 +233,11 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
     """
     is_iteration = state.get("search_count", 0) > 1
     top_k = state.get("max_sources") or settings.auto_select_top_k
-    ranking = state.get("reranked_chunks") or []
+    # Le classement vient de l'état enregistré : un droit a pu être retiré depuis. Et ses
+    # passages servent de repli plus bas, sans repasser par le graphe.
+    ranking = [
+        c for c in state.get("reranked_chunks") or [] if droits.permis(c.source_path)
+    ]
 
     if is_iteration:
         element_ids = [c.element_id for c in ranking[:top_k]]

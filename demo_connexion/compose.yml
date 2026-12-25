@@ -1,0 +1,90 @@
+# L'espace de la démo : Keycloak, sa base, et des stores jetables. S'emploie par
+# `demo.sh`, jamais seul. Rien de commun avec la pile habituelle : ni conteneur, ni
+# volume, ni réseau, ni port. Tout n'est publié que sur 127.0.0.1.
+name: essai-connexion
+x-base: &base
+  restart: "no"
+  mem_limit: 1g
+
+services:
+  keycloak:
+    <<: *base
+    image: quay.io/keycloak/keycloak:26.7.5
+    # `start` et une vraie base, jamais `start-dev` : manuel Keycloak, chapitre 08.
+    command: start --import-realm
+    ports: ["127.0.0.1:18340:8080"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KC_HOSTNAME: http://127.0.0.1:18340
+      # Acceptable ici seulement : le port ne sort pas de la machine.
+      KC_HTTP_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${ADMIN_MOT_DE_PASSE}
+      # Lus par realm.json, au premier démarrage seulement.
+      CAMILLE_MOT_DE_PASSE: ${CAMILLE_MOT_DE_PASSE}
+      NOAH_MOT_DE_PASSE: ${NOAH_MOT_DE_PASSE}
+      CLIENT_SECRET: ${CLIENT_SECRET}
+    volumes: ["./realm.json:/opt/keycloak/data/import/realm.json:ro"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  postgres:
+    <<: *base
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD}
+    volumes: [keycloak:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD, pg_isready, -U, keycloak, -d, keycloak]
+      interval: 3s
+      retries: 20
+
+  chromadb:
+    <<: *base
+    image: chromadb/chroma:1.5.9
+    ports: ["127.0.0.1:18341:8000"]
+    volumes: [chroma:/data]
+  metad:
+    <<: *base
+    image: vesoft/nebula-metad:v3.6.0
+    command: [--data_path=/data/meta, --port=9559, --ws_http_port=19559, --local_ip=metad, "--meta_server_addrs=metad:9559"]
+    volumes: [nebula_meta:/data/meta]
+  storaged:
+    <<: *base
+    image: vesoft/nebula-storaged:v3.6.0
+    command: [--data_path=/data/storage, --port=9779, --ws_http_port=19779, --local_ip=storaged, "--meta_server_addrs=metad:9559"]
+    volumes: [nebula_storage:/data/storage]
+    depends_on: [metad]
+  graphd:
+    <<: *base
+    image: vesoft/nebula-graphd:v3.6.0
+    command: [--port=9669, --ws_http_port=19669, --local_ip=graphd, "--meta_server_addrs=metad:9559"]
+    ports: ["127.0.0.1:18342:9669"]
+    depends_on: [storaged]
+  seaweedfs:
+    <<: *base
+    image: chrislusf/seaweedfs:3.80
+    hostname: seaweedfs
+    ports: ["127.0.0.1:18343:8333"]
+    environment:
+      S3_CLE: ${S3_ACCESS_KEY}
+      S3_SECRET: ${S3_SECRET_KEY}
+    volumes: [seaweed:/data]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        umask 077
+        echo "{\"identities\":[{\"name\":\"demo\",\"credentials\":[{\"accessKey\":\"$$S3_CLE\",\"secretKey\":\"$$S3_SECRET\"}],\"actions\":[\"Admin\",\"Read\",\"Write\",\"List\"]}]}" > /tmp/s3.json
+        exec weed server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=64 -filer -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+
+volumes:
+  keycloak:
+  chroma:
+  nebula_meta:
+  nebula_storage:
+  seaweed:

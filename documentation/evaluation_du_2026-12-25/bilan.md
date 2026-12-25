@@ -4,10 +4,10 @@ L'évaluation du [24 décembre](../evaluation_du_2026-12-24/lecture.md) était f
 
 ## Ce qui n'est pas prouvé
 
-- **Le juge n'est validé par aucun humain.** Les réponses ont aussi été relues une à une, mais par l'assistant qui a fait cette évaluation, pas par quelqu'un du métier.
+- **Le juge n'est validé par aucun humain.** Les réponses ont aussi été relues une à une, mais par un modèle de langage, pas par quelqu'un du métier.
 - **Le juge se trompe encore** : il compte parfois comme une contradiction un détail que la réponse ne donne pas. Une réponse exacte devient alors « fausse », et parfois « erreur grave » (« 30 Ω » pour une limite de 30 Ω). Lire ses scores comme un plancher.
 - **La comparaison avec le 24 décembre n'est pas propre.** Ses réponses n'existent plus. Elles ont été refaites avec gemma, mais ChromaDB, la lecture des tableaux et le code de l'agent avaient changé aussi.
-- **Les effectifs restent petits** : les fourchettes (95 %) sont larges. Le corpus d'exemple est fictif ; les questions sur les vrais livres ont été écrites par l'assistant.
+- **Les effectifs restent petits** : les fourchettes (95 %) sont larges. Le corpus d'exemple est fictif ; les questions sur les vrais livres ont été écrites par un modèle de langage.
 
 ## Résultats
 
@@ -52,7 +52,7 @@ Mesuré deux fois, mêmes résultats ; aucune question perdue. La correction est
 2. **La consignation électrique** : dans le corpus de 45 documents, « comment consigner une armoire » reçoit à chaque passage une procédure incomplète, sans prévenir. C'est la seule erreur dangereuse confirmée avec « qui peut consigner le poste 20 kV » (habilitations omises).
 3. **Donner 4 ou 5 sections au modèle au lieu de 3**, à mesurer sur ces deux cas et sur le découpage.
 4. **Décrire les schémas à l'ingestion** : trois questions échouent parce que la réponse n'est que dans une figure.
-5. **Les droits d'accès** : sans filtre, trois questions réservées sur trois reçoivent la réponse.
+5. **Les droits d'accès** : sans connexion, trois questions réservées sur trois reçoivent la réponse. La [connexion optionnelle](../connexion_utilisateurs.md), ajoutée le même jour, les filtre ; elle n'a pas été évaluée ici.
 6. **Faire valider le juge** par une personne, et signaler son défaut à RAG-Evaluation.
 
 Détail par question, méthode et relecture des erreurs graves : [details.md](details.md). Rapports de l'outil : [avant](rapport_avant_correction.md) et [après](rapport_apres_correction.md) la correction.

@@ -7,7 +7,7 @@ Pour vérifier ou refaire le [bilan](bilan.md). Aucune question sur les vrais li
 - Chat : `chat` (qwen3.5-4b), température 0,1, 3 sections par réponse, réglages habituels. Juge : `gemma-4-e4b`, température 0, prompt 1.1, non validé.
 - Corpus d'exemple : 45 documents, 52 questions (`evaluation/evaluation.sh corpus complet`), dans une pile isolée supprimée depuis. Les scans sont exclus : l'ingestion ne garde pas leur texte.
 - Vrais livres : 65 documents, 34 questions dont la réponse a été vérifiée dans le texte (6 faits simples, 7 dans des tableaux, 5 sur plusieurs passages, 10 en français sur un texte anglais, 6 sans réponse). Premier passage sur l'API en service, deux autres avec le même code lancé à part sur les mêmes bases, en lecture : passages retrouvés identiques, 34 sur 34. Le premier passage a ajouté 34 entrées à l'historique d'usage du service.
-- « Relecture » : les réponses comparées une à une à la réponse attendue par l'assistant, aidé d'une recherche du chiffre ou du mot attendu. Une réponse incomplète compte comme non juste.
+- « Relecture » : les réponses comparées une à une à la réponse attendue par un modèle de langage, aidé d'une recherche du chiffre ou du mot attendu. Une réponse incomplète compte comme non juste.
 - La machine servait à d'autres travaux : les temps sont indicatifs. Aucune traduction de question n'a échoué.
 
 ## Le modèle et la notation, séparés

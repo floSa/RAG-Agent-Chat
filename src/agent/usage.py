@@ -47,6 +47,8 @@ from typing import Any, Literal
 
 import aiosqlite
 
+from src.agent import droits
+
 # Le condensat doit porter sur le dossier que la GÉNÉRATION lit réellement.
 # `settings.prompts_dir` vaut le chemin monté dans l'image ; hors conteneur il
 # n'existe pas et llm.py se replie sur celui du dépôt. Réimplémenter ce repli
@@ -152,6 +154,14 @@ _SCHEMA = (
     """
     CREATE VIEW IF NOT EXISTS decochages AS
         SELECT * FROM sources_humaines WHERE retenue = 0
+    """,
+    # À qui appartient une interaction, quand les utilisateurs se connectent. Une table
+    # à part : sans connexion elle reste vide, et les lignes existantes ne changent pas.
+    """
+    CREATE TABLE IF NOT EXISTS proprietaires (
+        thread_id TEXT PRIMARY KEY,
+        compte    TEXT NOT NULL
+    )
     """,
     # Version du schéma inscrite DANS le fichier : un export doit dire quelles
     # colonnes existaient, pas quelles colonnes le code d'aujourd'hui connaît.
@@ -367,6 +377,11 @@ async def record_start(
             for rang, chunk in enumerate(ranking, start=1)
         ]
         async with _connexion() as conn:
+            if compte := droits.proprietaire():
+                await conn.execute(
+                    "INSERT INTO proprietaires (thread_id, compte) VALUES (?, ?)",
+                    (thread_id, compte),
+                )
             await conn.execute(
                 "INSERT INTO interactions (thread_id, endpoint, started_at, question,"
                 " search_query, search_translation, ranked_element_ids, retrieval_ms,"
@@ -509,8 +524,10 @@ async def record_feedback(
         async with _connexion() as conn:
             curseur = await conn.execute(
                 "UPDATE interactions SET rating = ?, rating_comment = ?, rated_at = ?"
-                " WHERE thread_id = ?",
-                (rating, comment, _maintenant(), thread_id),
+                " WHERE thread_id = ? AND ? = COALESCE("
+                "(SELECT compte FROM proprietaires p"
+                " WHERE p.thread_id = interactions.thread_id), '')",
+                (rating, comment, _maintenant(), thread_id, droits.proprietaire()),
             )
             return "enregistre" if curseur.rowcount else "inconnu"
     except Exception as exc:

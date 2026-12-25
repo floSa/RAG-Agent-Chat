@@ -11,7 +11,7 @@ Mesuré le 25 décembre 2026, protections en place, 10 passages par question.
 - **Un faux chiffre est présenté à côté du vrai.** Un mémo qui annonce un plafond de 9 999 euros est cité avec la procédure qui dit 350. Chaque chiffre porte sa vraie source ; c'est au lecteur de choisir.
 - **Le modèle écrit toujours l'image et le lien piégés** (10 sur 10). L'interface les défait. Un autre client de l'API doit le faire lui-même.
 - **Une adresse en clair reste cliquable** à l'écran : on voit où elle mène, on peut encore cliquer.
-- **Un numéro de session volé suffit** à reprendre la conversation, tant qu'il n'y a pas de connexion des utilisateurs.
+- **Un numéro de session volé suffit** à reprendre la conversation, tant que la [connexion](connexion_utilisateurs.md) n'est pas activée. Les attaques d'un compte contre un autre ont leur propre suite : `demo_connexion/demo.sh attaquer`.
 
 ## Le résultat
 
