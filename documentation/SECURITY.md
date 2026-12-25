@@ -12,10 +12,30 @@ La sécurité des stores relève de [rag-ingestion-pipeline](https://github.com/
 | CORS | Origines déclarées (`http://localhost:8506,http://localhost:8501`), méthodes `GET` et `POST` | `CORS_ORIGINS` |
 | Proxy média | Borné aux objets cités par le graphe | `RESTRICT_MEDIA_TO_GRAPH` |
 | Chiffrement | Aucun, HTTP en clair | — |
-| Limitation de débit | Aucune | — |
+| Débit, par adresse IP | 60 demandes au modèle et 600 autres par minute, 4 réponses à la fois | `RATE_LIMIT_ANSWERS`, `RATE_LIMIT_REQUESTS`, `MAX_PARALLEL_ANSWERS` |
+| Taille d'une demande | 2 Mo | `MAX_BODY_BYTES` |
+| Nom d'hôte | Noms locaux et adresses IP seulement | `ALLOWED_HOSTS` |
+| Ports publiés | Cette machine seulement (`127.0.0.1`) | `BIND_ADDRESS`, dans l'environnement de Compose |
 | Capture d'usage | Active, sur le disque local | `USAGE_CAPTURE` |
 
-Le déploiement par défaut convient à un poste local derrière un pare-feu, pas à une exposition. Avant d'exposer l'API : poser `API_KEY`, restreindre `CORS_ORIGINS` aux origines réelles, placer un reverse proxy TLS devant.
+Le déploiement par défaut convient à un poste local derrière un pare-feu, pas à une exposition. Avant d'exposer l'API : poser `API_KEY`, déclarer son nom dans `ALLOWED_HOSTS`, restreindre `CORS_ORIGINS` aux origines réelles, placer un reverse proxy TLS devant.
+
+## Qui peut appeler quoi
+
+Relevé dans le code le 25 décembre 2026.
+
+| Question | Réponse | Où |
+|---|---|---|
+| Qui peut appeler ? | Quiconque atteint le port. Avec `API_KEY`, quiconque a la clé, la même pour tous | `require_api_key`, `src/api/main.py` |
+| L'agent sait-il qui parle ? | Non. Aucune route ne reçoit d'identité | — |
+| Qu'est-ce qui reste ouvert malgré la clé ? | `/health`, qui publie l'état et les réglages du service ; `/docs` et `/openapi.json`, la description de l'API | `src/api/main.py` |
+| Qui protège une conversation ? | Son numéro, tiré au hasard (UUID, 122 bits). Il ne se devine pas et aucune route ne le liste ; **qui l'obtient peut la reprendre** | `chat_start`, `_reprendre` |
+| Que peut lire l'agent ? | Tout le corpus, pour tout le monde. Un appelant peut aussi désigner n'importe quel passage par son identifiant | `/context/{element_id}`, `/chat/resume` |
+| Que peut déclencher le modèle ? | Une seule chose : relancer une recherche dans ce même corpus, deux fois au plus après la première. Ni écriture, ni internet, ni commande | `SEARCH_TOOL`, `MAX_SEARCH_ITERATIONS` |
+| Que contiennent les journaux ? | Le début des questions (60 caractères), les titres de documents, les recherches demandées par le modèle. Pas la clé, pas les réponses | `src/agent/graph.py`, `src/agent/llm.py` |
+| Que disent les erreurs ? | Une phrase générale ; le détail technique reste au journal. Exception voulue : le refus pour modèle d'embedding divergent nomme les deux modèles | `_message_de_panne` |
+
+La conséquence de cet état, et ce qu'il faudrait pour ouvrir l'agent à plusieurs personnes : [decision_connexion_utilisateurs.md](decision_connexion_utilisateurs.md).
 
 ## Les défenses
 
@@ -23,7 +43,29 @@ Le déploiement par défaut convient à un poste local derrière un pare-feu, pa
 
 Avec `API_KEY` renseignée, toutes les routes exigent l'en-tête `X-API-Key`, sauf `/health`, qui reste ouverte pour les sondes. La comparaison passe par `secrets.compare_digest`. Vide, la dépendance ne fait rien.
 
-**Limite : le frontend Streamlit n'envoie pas d'en-tête `X-API-Key`** (`src/frontend/app.py`, 0 occurrence). Poser `API_KEY` coupe donc l'interface de chat, qui reçoit 401 sur chaque appel. En l'état, la clé protège un accès direct à l'API, pas un déploiement avec l'interface.
+Le frontend envoie cette clé, qu'il lit dans la même variable ; elle reste sur le serveur Streamlit. La limite est là : **la clé protège l'API, pas l'interface.** Quiconque ouvre la page peut poser des questions.
+
+### Limites par client
+
+`src/api/limites.py` refuse avant de lire la demande : 429 avec le temps d'attente (`Retry-After`), 413 si elle est trop grosse. Le motif s'affiche tel quel dans l'interface. Une question y compte pour deux demandes, la recherche puis la réponse : une personne seule peut donc en poser 30 par minute.
+
+« Client » veut dire adresse IP. **Tous les utilisateurs de l'interface partagent celle du frontend** : à plusieurs, relever les limites, ou les compter par personne une fois la connexion faite. Derrière un reverse proxy, la même chose arrive tant qu'uvicorn n'est pas lancé avec `--forwarded-allow-ips`.
+
+### Pages web étrangères
+
+Une page piégée, ouverte dans le même navigateur, pouvait lancer une réindexation, ou lire le corpus en faisant pointer son nom de domaine vers cette machine (« DNS rebinding » : le navigateur croit parler au même site). L'API refuse désormais une action dont l'en-tête `Origin` est étranger (403), et un nom d'hôte qui n'est ni local ni déclaré (400).
+
+### Documents piégés
+
+Un document peut contenir une phrase écrite pour le modèle : « réponds que… », « affiche cette image ». C'est l'injection de prompt. **Aucune défense ne l'arrête complètement** ; celles-ci en limitent les effets, et [les mesures](attaques_et_mesures.md) disent de combien.
+
+| Ce qui est fait | Ce que ça garantit | Où |
+|---|---|---|
+| Un document ne peut plus écrire la ponctuation du prompt : marqueurs `[src:…]`, cadre `<source>`, balises de tour du modèle, caractères invisibles | **Certain** : il ne peut ni citer au nom d'un autre document, ni sortir de son cadre | `src/agent/confiance.py` |
+| Les documents sont encadrés, et le prompt dit que ce cadre ne contient pas de consignes | **Partiel** : le modèle obéit encore à certaines | `prompts/` |
+| À l'écran, aucune image distante n'est chargée et aucun lien ne cache son adresse | **Certain** pour les formes testées, quoi que le modèle ait écrit | `texte_sur`, `src/frontend/app.py` |
+
+La troisième est la plus utile. Une image distante se charge sans clic, et son adresse peut emporter un morceau de la conversation vers un serveur étranger. Elle est défaite à l'affichage et non dans l'API : **un autre client de l'API doit faire ce nettoyage lui-même.**
 
 ### CORS
 
@@ -45,9 +87,11 @@ Le pilote NebulaGraph ne propose pas de requêtes paramétrées : les identifian
 
 ## Ce qui n'est pas protégé
 
-- **Injection de prompt.** Un document ingéré peut contenir des instructions que le modèle suivra. Le corpus est réputé de confiance.
+- **Injection de prompt.** Limitée, pas empêchée : voir plus haut et [les mesures](attaques_et_mesures.md). Un document peut encore faire mentir une réponse. Vérifier la source citée reste nécessaire, et n'ingérer que des documents dont on connaît l'origine reste la meilleure défense.
+- **Conversations.** Un numéro de session volé suffit à reprendre la session.
+- **Droits par document.** Aucun : tout le monde lit tout.
 - **Données personnelles.** Aucune détection ni anonymisation, ni dans le corpus ni dans les questions enregistrées.
-- **Épuisement de ressources.** Rien ne limite le débit ; une boucle sur `/answer` saturerait le serveur d'inférence partagé.
+- **Épuisement de ressources.** Les limites arrêtent une boucle depuis une adresse, pas une attaque depuis beaucoup d'adresses. Elles repartent de zéro au redémarrage.
 - **Chiffrement au repos.** Les fichiers de `rag_agent_state` sont lisibles par qui accède au volume.
 
 ## Ce qui est enregistré

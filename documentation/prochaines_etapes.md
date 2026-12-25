@@ -129,7 +129,7 @@ La fusion coupée à 50 est un étage qui perd, d'autant plus qu'on fond de sous
 
 Relevés dans le code le 27 septembre 2026, sans mesure de leur coût, et donc non classés :
 
-- le frontend n'envoie pas d'en-tête `X-API-Key` : poser `API_KEY` coupe l'interface ([SECURITY.md](SECURITY.md)) ;
+- *(levé le 25 décembre 2026)* le frontend n'envoyait pas d'en-tête `X-API-Key` : poser `API_KEY` coupait l'interface ;
 - des commentaires de `docker-compose.yml` et de `Dockerfile.agent` donnent `cpu` comme défaut de `TORCH_DEVICE`, alors que le code vaut `cuda` (`src/agent/settings.py`) ;
 - la bibliothèque cliente S3 garde un nom de paquet que le dépôt ne veut plus porter ; son remplacement, avec le pipeline, reste à faire (ligne 97 du journal).
 
