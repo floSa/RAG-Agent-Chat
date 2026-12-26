@@ -62,7 +62,12 @@ Le chat donnait des procédures de sécurité amputées, sans prévenir. Quand u
 
 **Des réponses de sécurité restent donc incomplètes, parfois sans avertissement.** Sur deux procédures, les batteries et le variateur, presque toutes les étapes manquent à chaque essai : la recherche a trouvé une partie du document qui n'en contient pas. Ne pas suivre une réponse du chat sans ouvrir le document cité.
 
-Un premier jugement, sur d'autres questions, avait refusé la correction. Le second l'a adoptée, avec une règle écrite avant la mesure. L'effet sur de vrais livres n'est pas mesuré. [Résultats et liste des cas restants](documentation/procedures_completes.md).
+Un premier jugement, sur d'autres questions, avait refusé la correction. Le second l'a adoptée, avec une règle écrite avant la mesure. L'effet sur de vrais livres n'est pas mesuré.
+
+**État réel de la version en service** : sur 160 autres questions posées 3 fois, 27 (17 %) reçoivent au moins une réponse à laquelle il manque un point de sécurité, sans avertissement. Deux autres corrections ont été essayées, puis refusées.
+**Ce chat ne remplace pas la procédure écrite** : il aide à la trouver, c'est elle qu'il faut suivre.
+
+[Résultats et liste des cas restants](documentation/procedures_completes.md).
 
 ### Réponses sur de vrais livres, 25 décembre 2026
 
