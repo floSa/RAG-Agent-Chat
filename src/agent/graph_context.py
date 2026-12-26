@@ -1007,7 +1007,7 @@ def _procedure_entiere(
         return None
     titres = [b for b in reversed(ancestry.breadcrumbs) if est_un_titre(b.label)]
     if not titres:
-        return None
+        document_entier = True  # sans titre, le document est la seule partie
     partie: tuple[str, list[SectionElement]] | None = None
     lignee = titres[:1]
     for titre in titres[1:]:

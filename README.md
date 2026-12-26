@@ -358,6 +358,7 @@ Le compte est celui que [tests.md](documentation/tests.md) annonce, et une garde
 | [documentation/evaluer_avec_rag_evaluation.md](documentation/evaluer_avec_rag_evaluation.md) | Évaluer l'agent avec RAG-Evaluation : endpoints, commandes, lecture du rapport, limites |
 | [documentation/evaluation_du_2026-12-25/bilan.md](documentation/evaluation_du_2026-12-25/bilan.md) | Le dernier bilan : ce que le chat réussit, ce qu'il rate, quoi améliorer |
 | [documentation/porte_qualite.md](documentation/porte_qualite.md) | Une commande dit si une version peut remplacer la référence, ou pourquoi elle est bloquée |
+| [documentation/procedures_completes.md](documentation/procedures_completes.md) | Pourquoi le chat donnait des procédures de sécurité incomplètes, la correction, et la mesure qui décidera |
 | [documentation/tests.md](documentation/tests.md) | Les trois niveaux de test, fichier par fichier |
 | [documentation/capture_usage.md](documentation/capture_usage.md) | Ce que le service enregistre de son usage, et comment l'interroger |
 | [documentation/SECURITY.md](documentation/SECURITY.md) | Surface exposée, défenses, ce qui n'est pas protégé |

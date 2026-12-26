@@ -115,6 +115,13 @@ def test_plusieurs_passages_d_un_document_court_le_ramenent_entier(ouvrir) -> No
     assert lu.section_title == "PR-1 - Consignation"
 
 
+def test_un_document_court_sans_titre_est_lu_entier(ouvrir) -> None:
+    ids = ouvrir([(0, L, f"{i}. Geste numéro {i}.") for i in range(1, 11)])
+    lu = reconstruct_section(ids["10. Geste numéro 10."])
+    assert len(lu.elements) == 10
+    assert lu.markdown.count("[src:") == 10
+
+
 def test_un_extrait_de_section_voisine_se_dit_extrait(ouvrir) -> None:
     ids = ouvrir([
         *_longue(5),
