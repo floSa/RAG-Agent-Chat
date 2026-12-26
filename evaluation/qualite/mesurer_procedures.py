@@ -40,14 +40,7 @@ COMPLETE, SIGNALEE, DANGEREUSE = "complète", "signalée", "DANGEREUSE"
 
 
 def lire() -> list[dict[str, Any]]:
-    """Les questions neuves, puis les deux erreurs connues."""
     lues: list[dict[str, Any]] = yaml.safe_load(FICHIER.read_text(encoding="utf-8"))
-    figees = questions.requetes_figees()
-    lues += [
-        {"id": q.id, "genre": CONNUE, "question": q.question, "traduction": figees[q.id][2],
-         "document": q.preuves[0][0], "obligatoires": list(q.attendu)}
-        for q in questions.lire() if q.id in ("Q-001", "Q-058")
-    ]
     return lues
 
 

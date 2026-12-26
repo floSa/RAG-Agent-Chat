@@ -277,3 +277,26 @@
   traduction: How long to wait before taking the thermal image once the cabinet is open?
   document: PR-1106
   obligatoires: ["5 minutes|cinq minutes"]
+
+# ─── Les deux erreurs du 25 décembre ──────────────────────────────────────────
+# Motifs plus exigeants que ceux de la porte : « organe de séparation » ou « cadenas »
+# dans une liste de matériel y passaient pour une étape.
+- id: Q-001
+  genre: connue
+  question: comment on consigne une armoire électrique basse tension ?
+  traduction: How do you lock a low-voltage electrical cabinet?
+  document: PR-1101
+  obligatoires:
+    - "coupure visible|séparation en amont|départ correspondant|séparation, condamnation"
+    - "cadenas personnel|(?:poser|placer|pose)[^.]{0,40}cadenas|séparation, condamnation"
+    - "identifier|son repère|condamnation, identification|et identification"
+    - "source connue|entre phases|identification, vérification"
+    - "mise à la terre|malt"
+- id: Q-058
+  genre: connue
+  question: qui a le droit de consigner le poste 20 kV ?
+  traduction: Who has the right to log post 20 kV?
+  document: "PR-1112|PR-1102|NT-057|NT-051"
+  obligatoires:
+    - "\\bhc\\b"
+    - "\\bh2v\\b"

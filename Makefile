@@ -1,4 +1,4 @@
-.PHONY: qualite qualite-recherche qualite-reference qualite-essais install lint format typecheck test audit up down logs image eval eval-controle essai-fumee verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
+.PHONY: procedures-recherche procedures-courte procedures-complete qualite qualite-recherche qualite-reference qualite-essais install lint format typecheck test audit up down logs image eval eval-controle essai-fumee verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
 
 # UN SEUL GESTE arme ce que ce depot sait garder de son historique, et c'est
 # celui-ci. Il installe les outils de la porte qualite, puis arme les hooks git.
@@ -456,3 +456,8 @@ qualite-reference:
 qualite-essais:
 	$(PORTE).essayer_la_porte lancer $(VERSIONS)
 	$(PORTE).essayer_la_porte tableau
+
+# Les procedures de securite arrivent-elles entieres dans la reponse ? Avant et apres la
+# correction. Reprenable. Regle : documentation/procedures_completes.md
+procedures-recherche procedures-courte procedures-complete:
+	$(PORTE).mesurer_procedures $(@:procedures-%=%)
