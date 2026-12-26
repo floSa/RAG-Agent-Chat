@@ -4,8 +4,10 @@ Le `.env` du poste est ignoré : la porte juge ce que le dépôt contient, pas c
 qu'une machine a réglé. Un essai avec un autre réglage se demande explicitement.
 """
 
+import atexit
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -41,6 +43,7 @@ def _cle_du_fichier() -> dict[str, str]:
 def ouvrir(code: Path, reglages: dict[str, str], bases: dict[str, str] | None = None) -> Path:
     """Prépare l'environnement, puis importe l'agent de `code`. À n'appeler qu'une fois."""
     travail = Path(tempfile.mkdtemp(prefix="porte-qualite-"))
+    atexit.register(shutil.rmtree, travail, ignore_errors=True)
     voulus = POSTE | _cle_du_fichier() | {k: os.environ[k] for k in ADMIS if k in os.environ}
     voulus |= {
         "PROMPTS_DIR": str(code / "prompts"),
