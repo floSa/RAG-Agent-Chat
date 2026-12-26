@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test audit up down logs image eval eval-controle essai-fumee verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
+.PHONY: qualite qualite-recherche qualite-reference qualite-essais install lint format typecheck test audit up down logs image eval eval-controle essai-fumee verifier-les-ancrages mesurer-selection controle-perimetre-selection generer-jeu-disperse mesurer-dispersion traductions-du-jeu-disperse recuperation-profondeurs recuperation-sous-questions recuperation-oracle recuperation-textes recuperation-causes fusion-decomposition fusion-disperse fusion-reglage fusion-controle traduction-des-sous-questions decomposition-de-la-question-traduite traduite-disperse traduite-reglage traduite-controle
 
 # UN SEUL GESTE arme ce que ce depot sait garder de son historique, et c'est
 # celui-ci. Il installe les outils de la porte qualite, puis arme les hooks git.
@@ -53,7 +53,7 @@ install:
 # rattachement, `make typecheck` ne tournerait jamais en integration continue,
 # ce qui a deja laisse passer 54 erreurs.
 lint: typecheck
-	ruff check src/ tests/ scripts/
+	ruff check src/ tests/ scripts/ evaluation/qualite/
 
 format:
 	ruff format src/ tests/
@@ -432,3 +432,27 @@ mesurer-dispersion: verifier-les-ancrages
 		--jeu tests/fixtures/jeu_ancrages_disperses.yaml \
 		--valeurs 1,2,3,4,5,6,7,8,9,10 \
 		--sortie runs/$(shell date +%Y-%m-%d)-dispersion.json
+
+# LA PORTE DE QUALITE : ce code peut-il remplacer la version de reference ?
+# Sort en 0 (il peut passer), 1 (bloque), 3 (non mesurable ici).
+# Mode d'emploi : documentation/porte_qualite.md
+#
+# `qualite` demande LLM-Service et une cle dans evaluation/qualite/.env.
+# `qualite-recherche` ne demande rien : ni modele, ni conteneur, ni reseau. C'est
+# elle que la CI appelle.
+PORTE = uv run --no-sync python -m evaluation.qualite
+
+qualite:
+	$(PORTE) controler --sortie evaluation/qualite/resultats/dernier.json $(foreach r,$(REGLAGES),--reglage $(r))
+
+qualite-recherche:
+	$(PORTE) controler --etage recherche $(foreach r,$(REGLAGES),--reglage $(r))
+
+# make qualite-reference PAR="Prenom" MOTIF="pourquoi la reference change"
+qualite-reference:
+	$(PORTE) referencer --par "$(PAR)" --motif "$(MOTIF)"
+
+# Rejoue la preuve : des versions abimees expres, qui doivent etre bloquees.
+qualite-essais:
+	$(PORTE).essayer_la_porte lancer $(VERSIONS)
+	$(PORTE).essayer_la_porte tableau

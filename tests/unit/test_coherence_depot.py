@@ -162,6 +162,8 @@ _VESTIGES_AUTORISES = {
     "tests/unit/test_coherence_depot.py": 2,
     # Le garde du modèle d'embedding : ce nom EST le cas de test.
     "tests/unit/test_garde_modele_embedding.py": 1,
+    # Une version abîmée exprès emploie ce modèle : la porte de qualité doit la bloquer.
+    "evaluation/qualite/essayer_la_porte.py": 1,
 }
 
 _MODELE_ANGLAIS = "all-MiniLM-L6-v2"

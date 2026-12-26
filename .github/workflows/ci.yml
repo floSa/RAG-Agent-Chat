@@ -33,3 +33,9 @@ jobs:
 
       - name: Tests unitaires
         run: make test
+
+      # L'étage 1 de la porte de qualité, sur le corpus d'exemple figé : ni carte
+      # graphique, ni modèle, ni conteneur. L'étage 2, les réponses, demande un
+      # modèle de langage : il se lance sur le poste, par `make qualite`.
+      - name: Porte de qualité, étage recherche
+        run: python -m evaluation.qualite controler --etage recherche

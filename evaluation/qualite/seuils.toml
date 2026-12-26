@@ -1,0 +1,19 @@
+# Les seuils de la porte, fixés le 25 décembre 2026 AVANT la première mesure.
+# Les changer est une décision : la dater et la justifier dans documentation/porte_qualite.md.
+
+# Chance acceptée de bloquer par hasard une version ni meilleure ni pire, tous tests réunis.
+risque_global = 0.05
+# Trois comparaisons : passages retrouvés, réponses justes, sources citées. Le risque est
+# partagé entre elles : 1,7 % chacune, soit 6 pertes sans aucun gain, ou 9 pour 1 gain.
+tests = 3
+
+# La référence répond 5 fois à chaque question. Réussie 4 fois au moins : acquise.
+# Une fois au plus : ratée. Entre les deux, la question est instable et ne compte pas.
+essais_reference = 5
+reference_stable = 0.8
+
+# Une version répond une fois. Tout écart avec la référence est rejoué, jusqu'à 3 essais.
+# Un échec compte s'il se répète : 2 fois sur 3. La règle est la même pour les questions
+# graves ; elles diffèrent par la suite : une seule perte confirmée bloque.
+essais_candidate = 3
+echecs_confirmes = 2
