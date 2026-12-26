@@ -136,4 +136,4 @@ Les archives (audits, campagnes, journal, registre des mesures) sont dans la [ca
 
 ## Licence
 
-Le dépôt n'a pas encore de fichier `LICENSE` : aucun droit de réutilisation n'est donc accordé. Les principaux composants sont sous licences MIT, BSD ou Apache-2.0 ([liste](documentation/exploitation.md#licences-et-composants)).
+Projet sous licence [MIT](LICENSE). Les principaux composants sont sous licences MIT, BSD ou Apache-2.0 ([liste](documentation/exploitation.md#licences-et-composants)).
