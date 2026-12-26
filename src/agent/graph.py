@@ -1,6 +1,7 @@
 import logging
 import re
 import time
+from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from langgraph.graph import END, StateGraph
 
 from src.agent import droits
 from src.agent.chronometrie import Chrono, cumuler
+from src.agent.completude import avertissement
 from src.agent.confiance import neutraliser
 from src.agent.graph_context import reconstruct_section
 from src.agent.llm import (
@@ -252,6 +254,11 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
         contexts = []
 
     seen_sections: set[str] = {c.section_id for c in contexts}
+    # Plusieurs passages du même document parmi les sources : la question porte sur lui.
+    documents = Counter(c.source_path for c in ranking if c.element_id in element_ids)
+    insistants = {
+        c.element_id for c in ranking if c.source_path and documents[c.source_path] > 1
+    }
 
     # Le pari central du projet, et le seul étage qui n'avait jamais été
     # chronométré. On ne peut pas arbitrer la suppression d'une étape dont on
@@ -259,9 +266,11 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
     # doit pouvoir lire.
     chrono = Chrono()
     for eid in element_ids:
+        if any(e.node_id == eid for c in contexts for e in c.elements):
+            continue  # déjà lu, dans une procédure ou un document rendu entier
         try:
             with chrono.mesurer("reconstruction_ms"):
-                ctx = reconstruct_section(eid)
+                ctx = reconstruct_section(eid, document_entier=eid in insistants)
             if not ctx.markdown.strip():
                 raise ValueError("section vide : élément absent du graphe")
             if ctx.section_id not in seen_sections:
@@ -393,6 +402,13 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
         logger.info("Recherche supplémentaire ignorée : plafond d'itérations atteint.")
         next_query = None
 
+    soumises = budget[-1].contexts if budget else []
+    if not needs_more and (ajout := avertissement(response, soumises)):
+        logger.warning("generate: procédure incomplète, avertissement ajouté à la réponse.")
+        response += ajout
+        if writer:
+            writer({"token": ajout})
+
     return {
         "response": response,
         "needs_more_info": needs_more,
@@ -402,7 +418,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
         # tronquées si elles l'ont été. `enriched_contexts` porte les
         # CANDIDATES : une métrique calculée dessus mesure une intention, celle
         # qui compte mesure ce qui a été payé en tokens.
-        "submitted_contexts": budget[-1].contexts if budget else [],
+        "submitted_contexts": soumises,
         # La dernière génération fait foi, comme pour `dropped_contexts` : la
         # boucle agentique peut en enchaîner plusieurs, et c'est celle qui a
         # produit la réponse rendue qui décrit son coût.

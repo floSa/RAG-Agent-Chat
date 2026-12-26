@@ -467,6 +467,10 @@ class Settings(BaseSettings):
     # refuse en HTTP 400 (mesuré le 18 septembre 2026, voir `llm_num_ctx`).
     context_window_before: int = Field(default=6, alias="CONTEXT_WINDOW_BEFORE")
     context_window_after: int = Field(default=6, alias="CONTEXT_WINDOW_AFTER")
+    # Une procédure numérotée n'est ni fenêtrée ni servie par morceaux : elle est lue
+    # entière, sous-titres compris, tant qu'elle tient dans cette borne. Trois sources
+    # à cette taille tiennent dans la fenêtre du modèle. 0 rétablit le fenêtrage.
+    procedure_max_chars: int = Field(default=10000, alias="PROCEDURE_MAX_CHARS")
     # Éléments repris de la section précédente (queue) et de la suivante
     # (tête). 0 désactive la traversée vers les sections voisines.
     adjacent_section_elements: int = Field(default=3, alias="ADJACENT_SECTION_ELEMENTS")

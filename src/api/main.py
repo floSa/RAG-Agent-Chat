@@ -24,6 +24,7 @@ from starlette.types import Receive, Scope, Send
 
 from src.agent import droits, sessions, stockage_objet
 from src.agent.chronometrie import decomposer
+from src.agent.completude import avertissement
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.graph import (
     SourcesIllisiblesError,
@@ -1578,12 +1579,14 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
             detail="Sélectionnez au moins une source avant de générer.",
         )
 
-    contexts = []
+    contexts: list[SectionContext] = []
     for eid in req.selected_element_ids:
         try:
             # Reconstruction synchrone (requêtes Nebula) → threadpool
             ctx = await to_thread.run_sync(reconstruct_section, eid)
-            contexts.append(ctx)
+            # Deux étapes d'une même procédure rendent la même section entière.
+            if all(c.section_id != ctx.section_id for c in contexts):
+                contexts.append(ctx)
         except Exception:
             # Même absorption assumée que dans `node_reconstruct_context` : une
             # source illisible ne doit pas emporter la requête. Le message dit ce
@@ -1634,6 +1637,9 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
                 return
             reponse = "".join(morceaux)
             soumises = _sections_soumises(budget, contexts)
+            if ajout := avertissement(reponse, soumises):
+                reponse += ajout
+                yield {"data": json.dumps({"token": ajout})}
             citations, images = resolve_citations(reponse, soumises, [])
             yield {
                 "data": json.dumps(
@@ -1680,6 +1686,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
         on_measure=mesures.append,
     )
     soumises = _sections_soumises(budget, contexts)
+    response += avertissement(response, soumises)
     citations, images = resolve_citations(response, soumises, [])
     # Les candidates, pour la raison écrite au chemin diffusé ci-dessus.
     await _capturer_generation_directe(

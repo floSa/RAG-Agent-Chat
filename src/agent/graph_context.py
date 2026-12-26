@@ -902,6 +902,126 @@ def _window_around(
     return rows[start:stop], (start > 0 or stop < len(rows))
 
 
+# « 5. Déroulement », « 5.2 Condamnation » : un titre qui appartient à une suite.
+_TITRE_NUMEROTE = re.compile(r"\s*\d+(?:\.\d+)*[.)]?\s")
+# « 1. Ouvrir… », « -2) Mesurer… », « Étape 3 : … ».
+_ETAPE = re.compile(r"[\s\-•*]*(?:étape\s+)?(\d{1,2})\s?[.):]\s", re.I)
+# Mot par lequel une liste coupée se signale, au modèle et à `completude`.
+EXTRAIT = "EXTRAIT"
+# Place du marqueur « [src:…] » et des sauts de ligne, par élément.
+_ENCADREMENT_ELEMENT = 20
+
+
+def est_un_titre(label: str) -> bool:
+    return label.lower().replace("_", "") == "sectionheader"
+
+
+def _est_une_puce(label: str) -> bool:
+    return label.lower().replace("_", "") == "listitem"
+
+
+def _mention_extrait(gardes: list[SectionElement], total: int) -> str:
+    """Ce qui dit au modèle qu'une liste ne lui est pas donnée en entier."""
+    if len(gardes) >= total or not any(_est_une_puce(e.label) for e in gardes):
+        return ""
+    return f" ({EXTRAIT} : {len(gardes)} éléments sur {total})"
+
+
+def sequences(elements: list[SectionElement]) -> list[list[SectionElement]]:
+    """Les suites d'étapes numérotées 1, 2, 3… : trois étapes au moins, dans l'ordre.
+
+    Une suite reprise en cours de route (la source a été coupée avant) commence à un
+    autre numéro que 1. Elle est rendue aussi : c'est à l'appelant de s'en inquiéter.
+    """
+    suites: list[list[SectionElement]] = []
+    attendu = -1
+    for elem in elements:
+        etape = _ETAPE.match(elem.text) if elem.label.lower() != "table" else None
+        if etape is None or est_un_titre(elem.label):
+            # Un titre clôt la suite ; un paragraphe ou une figure entre deux étapes, non.
+            if est_un_titre(elem.label):
+                attendu = -1
+            continue
+        numero = int(etape[1])
+        if numero == attendu:
+            suites[-1].append(elem)
+        else:
+            suites.append([elem])
+        attendu = numero + 1
+    return [s for s in suites if len(s) >= 3]
+
+
+def _lire_en_entier(node_id: str) -> list[SectionElement] | None:
+    """Tout ce que porte un titre, sous-titres compris, dans l'ordre de lecture.
+
+    `None` au-delà de `procedure_max_chars` : la lecture s'arrête dès que la borne est
+    franchie, un chapitre de livre ne coûte donc que quelques requêtes.
+    """
+    lus: list[SectionElement] = []
+    a_lire = list(reversed(_get_children(node_id)))
+    taille = 0
+    while a_lire:
+        ligne = a_lire.pop()
+        lus += _to_elements([ligne])
+        taille += len(lus[-1].text) + _ENCADREMENT_ELEMENT
+        if taille > settings.procedure_max_chars:
+            return None
+        if est_un_titre(lus[-1].label):
+            a_lire += reversed(_get_children(lus[-1].node_id))
+    return lus
+
+
+def _remonter_a(ancestry: _Ancestry, node_id: str) -> _Ancestry:
+    """La même remontée, vue depuis un titre plus haut (ou depuis le document)."""
+    if node_id == ancestry.section_id:
+        return ancestry
+    parent_id, sequence = _find_parent(node_id)
+    rang = next(i for i, b in enumerate(ancestry.breadcrumbs) if b.node_id == node_id)
+    return ancestry._replace(
+        section_id=node_id,
+        section_sequence=sequence,
+        section_parent_id=parent_id or "",
+        breadcrumbs=ancestry.breadcrumbs[: rang + 1],
+    )
+
+
+def _procedure_entiere(
+    ancestry: _Ancestry, document_entier: bool = False
+) -> tuple[str, list[SectionElement]] | None:
+    """La procédure dont la section trouvée n'est qu'un morceau, si elle tient.
+
+    Une étape sortie de sa suite ressemble à une procédure complète. On part donc du
+    plus haut titre numéroté au-dessus de l'élément (« 5. Déroulement » pour « 5.2 ») et
+    on redescend jusqu'au premier qui tient dans la borne et contient une suite
+    d'étapes. La section elle-même est lue entière dès qu'elle contient une liste.
+    """
+    if settings.procedure_max_chars <= 0:
+        return None
+    if document_entier and ancestry.breadcrumbs and ancestry.source_path:
+        racine = ancestry.breadcrumbs[0].node_id
+        document = _lire_en_entier(racine)
+        if document and any(_est_une_puce(e.label) for e in document):
+            return racine, document
+    titres = [b for b in reversed(ancestry.breadcrumbs) if est_un_titre(b.label)]
+    if not titres:
+        return None
+    lignee = titres[:1]
+    for titre in titres[1:]:
+        if not _TITRE_NUMEROTE.match(titre.text):
+            break
+        lignee.append(titre)
+    for titre in reversed(lignee):
+        lus = _lire_en_entier(titre.node_id)
+        if lus is None:
+            continue
+        if sequences(lus) or (
+            titre.node_id == ancestry.section_id
+            and any(_est_une_puce(e.label) for e in lus)
+        ):
+            return titre.node_id, lus
+    return None
+
+
 def _render_element(elem: SectionElement) -> str:
     """Rend un élément en markdown, suivi de son identifiant de citation.
 
@@ -1083,10 +1203,11 @@ def _neighbour_elements(
     # Avant : la fin de la section qui précède. Après : le début de la suivante.
     selected = rows[-budget:] if direction == "before" else rows[:budget]
     title = _get_node_properties(sibling_id).get("text", "") or ""
-    return _to_elements(selected), title[:120]
+    elements = _to_elements(selected)
+    return elements, title[:120] + _mention_extrait(elements, len(rows))
 
 
-def reconstruct_section(element_id: str) -> SectionContext:
+def reconstruct_section(element_id: str, document_entier: bool = False) -> SectionContext:
     """Point d'entrée principal : reconstruit le contexte complet d'un élément.
 
     1. Remonte via PARENT_OF jusqu'au Document, en notant la section au passage
@@ -1094,6 +1215,14 @@ def reconstruct_section(element_id: str) -> SectionContext:
     3. Rattache les légendes aux illustrations (arête DESCRIBES)
     4. Ajoute la fin de la section précédente et le début de la suivante
     5. Assemble en markdown structuré avec breadcrumbs
+
+    Une procédure numérotée ne se fenêtre pas : elle est rendue entière, sous-titres
+    compris, à la place de la section trouvée (`_procedure_entiere`).
+
+    Args:
+        document_entier: la recherche a trouvé plusieurs passages de ce document. S'il
+            est court et contient une liste, il est rendu entier : une procédure sans ses
+            habilitations n'est pas complète, et elles sont dans une autre section.
     """
     if not _VALID_VID.fullmatch(element_id):
         raise ValueError(f"Identifiant d'élément invalide : {element_id[:80]}")
@@ -1103,21 +1232,29 @@ def reconstruct_section(element_id: str) -> SectionContext:
     # sections voisines sont cherchées sous la même racine.
     if not droits.permis(ancestry.source_path):
         raise ElementIntrouvableError(f"Aucun élément lisible sous {element_id}.")
-    section_id = ancestry.section_id
+    entiere = _procedure_entiere(ancestry, document_entier)
+    section_id = entiere[0] if entiere else ancestry.section_id
+    if entiere:
+        ancestry = _remonter_a(ancestry, section_id)
 
     # Propriétés de la section (ou de l'élément lui-même si aucune section parente)
     section_props = _get_node_properties(section_id)
     section_text = section_props.get("text", "") or ""
     is_header = section_props.get("tag") in _SECTION_TAGS
 
-    children_rows = _get_children(section_id)
-    window, truncated = _window_around(
-        children_rows,
-        element_id,
-        settings.context_window_before,
-        settings.context_window_after,
-    )
-    elements = _to_elements(window)
+    if entiere:
+        elements, truncated = entiere[1], False
+        total = len(elements)
+    else:
+        children_rows = _get_children(section_id)
+        window, truncated = _window_around(
+            children_rows,
+            element_id,
+            settings.context_window_before,
+            settings.context_window_after,
+        )
+        elements = _to_elements(window)
+        total = len(children_rows)
     rallonges = _restore_full_text(elements)
     _attach_captions(elements)
 
@@ -1128,13 +1265,13 @@ def reconstruct_section(element_id: str) -> SectionContext:
     markdown = _build_markdown(
         ancestry.breadcrumbs,
         elements,
-        section_text if is_header else "",
+        section_text + _mention_extrait(elements, total) if is_header else "",
         before=before,
         after=after,
         before_title=before_title,
         after_title=after_title,
     )
-    if not is_header and section_text:
+    if not is_header and section_text and not entiere:
         # Élément orphelin de section : son propre texte est le contexte
         markdown = "\n\n".join(p for p in (markdown, neutraliser(section_text)) if p)
 
@@ -1144,7 +1281,7 @@ def reconstruct_section(element_id: str) -> SectionContext:
         element_id,
         section_id,
         len(elements),
-        len(children_rows),
+        total,
         " (fenêtrés)" if truncated else "",
         len(before),
         len(after),

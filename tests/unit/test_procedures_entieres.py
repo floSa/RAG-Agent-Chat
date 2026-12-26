@@ -1,0 +1,323 @@
+"""Une procédure arrive entière au modèle, et une réponse qui l'ampute le dit."""
+
+import re
+
+import pytest
+from evaluation.qualite import mesurer_procedures, monde, questions
+from evaluation.qualite.monde import Graphe
+
+from src.agent import graph as graph_module
+from src.agent import graph_context
+from src.agent.completude import TITRE, avertissement
+from src.agent.graph_context import EXTRAIT, reconstruct_section, sequences
+from src.agent.settings import settings
+from src.api.schemas import ChunkResult, SectionContext, SectionElement
+
+DOC = "doc_essai/PR-1"
+
+
+class _Corpus:
+    """Un petit document, écrit comme un plan indenté."""
+
+    def __init__(self, plan: list[tuple[int, str, str]]) -> None:
+        self.ids: dict[str, str] = {}
+        noeuds: dict[str, list] = {
+            DOC: ["Document", {"text": "PR-1", "source_path": "essai/PR-1.pdf"}]
+        }
+        aretes = []
+        pile = [DOC]
+        for rang, (niveau, label, texte) in enumerate(plan):
+            vid = f"{rang + 1:010x}"
+            self.ids[texte] = vid
+            tag = "SectionHeader" if label == "section_header" else "ListItem"
+            noeuds[vid] = [tag, {"label": label, "text": texte, "page_no": 1}]
+            pile = pile[: niveau + 1]
+            aretes.append([pile[-1], vid, rang])
+            pile.append(vid)
+        self.execute = Graphe(noeuds, {"PARENT_OF": aretes}).execute
+
+
+H, L, P = "section_header", "list_item", "text"
+CONSIGNATION = [
+    (0, H, "PR-1 - Consignation"),
+    (1, H, "1. Habilitations"),
+    (2, L, "-Chargé de consignation HC, assisté d'un second intervenant H2V."),
+    (2, L, "-Accord écrit de l'Exploitation."),
+    (1, H, "2. Déroulement"),
+    (2, H, "2.1 Séparation"),
+    (3, P, "Ouvrir l'organe de séparation en amont."),
+    (2, H, "2.2 Condamnation"),
+    (3, P, "Poser le cadenas personnel et la pancarte."),
+    (2, H, "2.3 Vérification"),
+    (3, L, "-1. Tester le vérificateur sur une source connue."),
+    (3, L, "-2. Mesurer entre toutes les phases."),
+    (3, L, "-3. Mesurer entre phase et terre."),
+    (3, L, "-4. Tester de nouveau le vérificateur."),
+    (1, H, "3. Archivage"),
+    (2, P, "Le registre est conservé cinq ans."),
+]
+
+
+@pytest.fixture
+def ouvrir(monkeypatch):
+    def _ouvrir(plan):
+        corpus = _Corpus(plan)
+        monkeypatch.setattr(graph_context, "_get_pool", lambda: corpus)
+        monkeypatch.setattr(graph_context, "_caption_edge", lambda: None)
+        monkeypatch.setattr(graph_context, "full_texts", lambda ids: {})
+        return corpus.ids
+
+    return _ouvrir
+
+
+def _longue(n: int, label: str = L, numerotee: bool = True):
+    prefixe = (lambda i: f"-{i}. ") if numerotee else (lambda i: "")
+    return [
+        (0, H, "Manuel"),
+        (1, H, "5. Déroulement"),
+        *[(2, label, f"{prefixe(i)}Geste numéro {i}.") for i in range(1, n + 1)],
+    ]
+
+
+# ─── La source ────────────────────────────────────────────────────────────────
+
+
+def test_une_etape_trouvee_ramene_toute_la_procedure(ouvrir) -> None:
+    ids = ouvrir(CONSIGNATION)
+    lu = reconstruct_section(ids["Poser le cadenas personnel et la pancarte."])
+    assert lu.section_title == "2. Déroulement"
+    assert [e.text for e in lu.elements] == [t for _, _, t in CONSIGNATION[5:14]]
+    assert not lu.truncated
+
+
+def test_la_fenetre_ne_coupe_plus_une_longue_suite_d_etapes(ouvrir, monkeypatch) -> None:
+    ids = ouvrir(_longue(10))
+    ancre = ids["-10. Geste numéro 10."]
+    assert len(reconstruct_section(ancre).elements) == 10
+    monkeypatch.setattr(settings, "procedure_max_chars", 0)
+    coupee = reconstruct_section(ancre)
+    assert len(coupee.elements) == 7
+    assert f"5. Déroulement ({EXTRAIT} : 7 éléments sur 10)" in coupee.markdown
+
+
+def test_plusieurs_passages_d_un_document_court_le_ramenent_entier(ouvrir) -> None:
+    ids = ouvrir(CONSIGNATION)
+    lu = reconstruct_section(ids["Le registre est conservé cinq ans."], document_entier=True)
+    assert lu.section_id == DOC
+    assert len(lu.elements) == len(CONSIGNATION)
+    assert "HC, assisté d'un second intervenant H2V" in lu.markdown
+    assert lu.before == lu.after == []
+
+
+def test_un_extrait_de_section_voisine_se_dit_extrait(ouvrir) -> None:
+    ids = ouvrir([
+        *_longue(5),
+        (1, H, "Annexe"),
+        (2, P, "Un paragraphe."),
+    ])
+    lu = reconstruct_section(ids["Un paragraphe."])
+    assert f"5. Déroulement ({EXTRAIT} : 3 éléments sur 5)" in lu.markdown
+
+
+# ─── Ce qui ne doit pas changer ───────────────────────────────────────────────
+
+
+def test_un_paragraphe_hors_procedure_garde_sa_seule_section(ouvrir) -> None:
+    ids = ouvrir(CONSIGNATION)
+    lu = reconstruct_section(ids["Le registre est conservé cinq ans."])
+    assert [e.text for e in lu.elements] == ["Le registre est conservé cinq ans."]
+
+
+def test_une_section_de_paragraphes_reste_fenetree(ouvrir) -> None:
+    ids = ouvrir(_longue(30, P, numerotee=False))
+    lu = reconstruct_section(ids["Geste numéro 15."])
+    assert (len(lu.elements), lu.truncated) == (13, True)
+    assert EXTRAIT not in lu.markdown
+
+
+def test_un_document_long_n_est_jamais_lu_entier(ouvrir) -> None:
+    ids = ouvrir([*CONSIGNATION, (1, H, "4. Annexe"), (2, P, "x" * 11000)])
+    lu = reconstruct_section(ids["Le registre est conservé cinq ans."], document_entier=True)
+    assert lu.section_title == "3. Archivage"
+
+
+def test_une_procedure_trop_longue_est_fenetree_et_le_dit(ouvrir, monkeypatch) -> None:
+    ids = ouvrir(_longue(40))
+    monkeypatch.setattr(settings, "procedure_max_chars", 500)
+    lu = reconstruct_section(ids["-20. Geste numéro 20."])
+    assert len(lu.elements) == 13
+    assert EXTRAIT in lu.markdown
+
+
+def test_un_document_court_sans_liste_n_est_pas_lu_entier(ouvrir) -> None:
+    ids = ouvrir([(0, H, "Note"), (1, H, "1. A"), (2, P, "Un."), (1, H, "2. B"), (2, P, "Deux.")])
+    assert reconstruct_section(ids["Un."], document_entier=True).section_title == "1. A"
+
+
+# ─── Le choix du document entier ──────────────────────────────────────────────
+
+
+def _passage(eid: str, source: str) -> ChunkResult:
+    return ChunkResult(
+        chunk_id=eid, element_id=eid, document="texte", label="text", page_no=1,
+        section_title="", section_path="", graph_node_id=eid,
+        filename=source, source_path=source, language="fr",
+        distance=0.1,
+    )
+
+
+def test_le_document_entier_demande_deux_passages(ouvrir) -> None:
+    ids = ouvrir(CONSIGNATION)
+    registre = ids["Le registre est conservé cinq ans."]
+    accord = ids["-Accord écrit de l'Exploitation."]
+
+    def sections(*passages: ChunkResult) -> list[str]:
+        etat = {"question": "q", "reranked_chunks": list(passages)}
+        lus = graph_module.node_reconstruct_context(etat)["enriched_contexts"]
+        return [c.section_id for c in lus]
+
+    source = "essai/PR-1.pdf"
+    assert sections(_passage(registre, source)) == [ids["3. Archivage"]]
+    # Deux passages : le document, une seule fois.
+    assert sections(_passage(registre, source), _passage(accord, source)) == [DOC]
+
+
+# ─── L'avertissement ──────────────────────────────────────────────────────────
+
+
+def _elements(*textes: str, label: str = L) -> list[SectionElement]:
+    return [
+        SectionElement(node_id=f"{i + 1:010x}", label=label, text=t, sequence=i, page_no=1)
+        for i, t in enumerate(textes)
+    ]
+
+
+ETAPES = (
+    "-1. Ouvrir le disjoncteur général.",
+    "-2. Condamner la cellule avec un cadenas.",
+    "-3. Vérifier l'absence de tension.",
+    "-4. Poser la mise à la terre.",
+)
+
+
+def _source(elements: list[SectionElement], **champs) -> SectionContext:
+    return SectionContext(
+        element_id="a" * 10, section_id="b" * 10, breadcrumbs=[], elements=elements,
+        markdown="", filename="PR-1", **champs,
+    )
+
+
+def test_une_etape_omise_est_signalee_et_donnee() -> None:
+    reponse = (
+        "Ouvrez le disjoncteur [src:0000000001], condamnez [src:0000000002], "
+        "puis mettez à la terre [src:0000000004]."
+    )
+    ajout = avertissement(reponse, [_source(_elements(*ETAPES))])
+    assert TITRE in ajout
+    assert "1 étape(s) sur 4" in ajout
+    assert "3. Vérifier l'absence de tension. [src:0000000003]" in ajout
+
+
+@pytest.mark.parametrize(
+    "reponse",
+    [
+        # Toutes les étapes, citées en un seul bloc.
+        "Voici : [src:0000000001, src:0000000002, src:0000000003, src:0000000004].",
+        # Toutes les étapes, reprises sans citation.
+        " ".join(ETAPES),
+        # Un détail d'une seule étape.
+        "Il faut un cadenas [src:0000000002].",
+        # Un refus.
+        "Je n'ai pas trouvé d'information sur ce sujet dans les documents fournis.",
+        "",
+    ],
+)
+def test_une_reponse_complete_ou_ponctuelle_n_est_pas_signalee(reponse) -> None:
+    assert avertissement(reponse, [_source(_elements(*ETAPES))]) == ""
+
+
+def test_une_liste_sans_numeros_n_est_pas_une_procedure() -> None:
+    elements = _elements("-Gants isolants.", "-Casque.", "-Perche.", "-Tapis.")
+    assert avertissement("[src:0000000001] [src:0000000002]", [_source(elements)]) == ""
+
+
+def test_une_source_coupee_est_signalee_meme_si_tout_est_repris() -> None:
+    sans_debut = _source(_elements(*ETAPES[1:]))
+    sans_fin = _source(_elements(*ETAPES[:3]), truncated=True)
+    voisine = _source([], after=_elements(*ETAPES[:3]), after_title=f"5. ({EXTRAIT} : 3 sur 4)")
+    tout = "[src:0000000001] [src:0000000002] [src:0000000003]"
+    for source in (sans_debut, sans_fin, voisine):
+        assert "n'a pas pu être lue en entier" in avertissement(tout, [source])
+
+
+def test_les_sous_parties_d_une_procedure_sont_des_etapes() -> None:
+    elements = [
+        SectionElement(node_id=f"{i:010x}", label=label, text=texte, sequence=i, page_no=1)
+        for i, (_, label, texte) in enumerate(CONSIGNATION[5:14], 1)
+    ]
+    # Séparation et vérification reprises, la condamnation manque.
+    reponse = " ".join(f"[src:{i:010x}]" for i in (2, 6, 7, 8, 9))
+    ajout = avertissement(reponse, [_source(elements)])
+    assert "1 étape(s) sur 3" in ajout
+    assert "2.2 Condamnation" in ajout
+
+
+def test_une_suite_se_lit_dans_l_ordre_et_s_arrete_au_titre() -> None:
+    elements = _elements("1. a", "2. b", "3. c", "1. d", "2. e")
+    assert [len(s) for s in sequences(elements)] == [3]
+    titre = _elements("5.1 Titre", label=H)
+    coupes = [*_elements("1. a", "2. b"), *titre, *_elements("3. c", "4. d")]
+    assert sequences(coupes) == []
+
+
+# ─── La mesure qui décidera ───────────────────────────────────────────────────
+
+
+def _essais(etat_avant: str, etat_apres: str) -> dict:
+    ids = [q["id"] for q in mesurer_procedures.lire()]
+
+    def serie(etat: str) -> dict:
+        ponctuelles = {f"P-{n}" for n in range(18, 23)}
+        return {
+            i: [{"etat": "complète" if i in ponctuelles else etat, "averti": False,
+                 "secondes": 10.0}] * 5
+            for i in ids
+        }
+
+    return {"avant": serie(etat_avant), "apres": serie(etat_apres)}
+
+
+@pytest.mark.parametrize(
+    ("avant", "apres", "adoptee"),
+    [
+        ("DANGEREUSE", "complète", True),
+        ("DANGEREUSE", "signalée", True),
+        ("DANGEREUSE", "DANGEREUSE", False),
+        ("complète", "complète", False),
+        ("complète", "DANGEREUSE", False),
+    ],
+)
+def test_la_regle_de_decision(avant, apres, adoptee) -> None:
+    lues = {q["id"]: q for q in mesurer_procedures.lire()}
+    raisons = mesurer_procedures.juger(lues, _essais(avant, apres), 5)
+    assert (raisons == []) is adoptee
+
+
+def test_l_avertissement_ne_rend_pas_une_reponse_complete() -> None:
+    """Il donne les étapes oubliées : les compter cacherait que le modèle les a sautées."""
+    q = {"obligatoires": ["cadenas", "tension"]}
+    assert mesurer_procedures.constat(q, "Un cadenas, puis la tension.")[0] == "complète"
+    assert mesurer_procedures.constat(q, "Un cadenas.") == ("DANGEREUSE", ["tension"])
+    assert mesurer_procedures.constat(q, f"Un cadenas.\n\n{TITRE}\n- tension")[0] == "signalée"
+
+
+def test_chaque_point_obligatoire_est_ecrit_dans_la_source() -> None:
+    """Un motif que la source ne contient pas rendrait toute réponse « dangereuse »."""
+    contenu = monde.lire()
+    for q in mesurer_procedures.lire():
+        textes = [
+            questions.aplanir(f"{p['meta']['section_path']} {p['texte']}")
+            for p in contenu["passages"] if re.search(q["document"], p["meta"]["source_path"])
+        ]
+        lu = " ".join(textes)
+        assert [m for m in q["obligatoires"] if not questions.contient(lu, m)] == [], q["id"]
