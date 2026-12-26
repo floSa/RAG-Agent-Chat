@@ -139,9 +139,10 @@ class AgentState(TypedDict):
 2. **Recherche hybride et translingue** : jusqu'à quatre classements (dense et BM25, pour la question et sa traduction), `FETCH_K` candidats chacun, fondus par RRF pondéré (`RRF_K`, `TRANSLATION_WEIGHT`).
 3. **Reranking** par `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingue. Il lit chaque passage précédé du chemin de ses titres (`section_path`). Le score montré à l'utilisateur est la sigmoïde du logit. Aucun seuil de pertinence : une question hors corpus reçoit `RERANK_TOP_K` sources comme les autres.
 4. **Sélection** : l'utilisateur coche, parmi des sources groupées par document ; sans lui, les `AUTO_SELECT_TOP_K` premières.
-5. **Reconstruction** : fil des titres jusqu'au `Document`, fenêtre de `CONTEXT_WINDOW_BEFORE` + `CONTEXT_WINDOW_AFTER` + 1 éléments autour de l'ancre, découpée par position ([stores.md](stores.md#les-trois-réserves-de-lecture-de-sequence)), `ADJACENT_SECTION_ELEMENTS` éléments des sections voisines, légendes des illustrations, texte intégral relu dans l'index quand le graphe l'a coupé (comparé sans les blancs ni les filets : un tableau large coupé est surtout fait d'espaces).
+5. **Reconstruction** : fil des titres jusqu'au `Document`, fenêtre de `CONTEXT_WINDOW_BEFORE` + `CONTEXT_WINDOW_AFTER` + 1 éléments autour de l'ancre, découpée par position ([stores.md](stores.md#les-trois-réserves-de-lecture-de-sequence)), `ADJACENT_SECTION_ELEMENTS` éléments des sections voisines, légendes des illustrations, texte intégral relu dans l'index quand le graphe l'a coupé (comparé sans les blancs ni les filets : un tableau large coupé est surtout fait d'espaces). **Une procédure ne se fenêtre pas** : la partie numérotée qui la porte est rendue entière, et un document court dont deux passages sont retenus aussi, jusqu'à `PROCEDURE_MAX_CHARS`. Une liste coupée est marquée `EXTRAIT` ([procedures_completes.md](procedures_completes.md)).
 6. **Génération citée** : chaque élément du prompt porte son marqueur `[src:ELEMENT_ID]`, et le modèle ne peut citer que de vrais identifiants.
 7. **Post-traitement** : `[src:…]` résolus vers ouvrage, document, page et section, y compris dans un crochet à plusieurs identifiants ; un identifiant inventé est ignoré. Les illustrations affichées sont celles des sections d'où viennent les citations, au plus `MAX_IMAGES`.
+8. **Procédure incomplète** : si la réponse reprend au moins deux étapes d'une suite numérotée et en omet, `completude.py` ajoute un avertissement et les étapes manquantes.
 
 Le modèle d'embedding est `paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions), identique à celui de l'ingestion et vérifié à chaque recherche ([stores.md](stores.md#le-modèle-dembedding-doit-être-le-même-des-deux-côtés)). Cette documentation a longtemps annoncé `all-MiniLM-L6-v2`, un modèle anglais : c'était faux depuis la réingestion multilingue (§4.4 du [registre](axes_amelioration.md)).
 
@@ -208,6 +209,7 @@ Défauts lus dans `src/agent/settings.py`, qui fait foi ; `.env.example` porte l
 | `MAX_SEARCH_ITERATIONS` | `3` | Plafond de la boucle agentique |
 | `CONTEXT_WINDOW_BEFORE`, `CONTEXT_WINDOW_AFTER` | `6`, `6` | Éléments retenus autour de l'ancre |
 | `ADJACENT_SECTION_ELEMENTS` | `3` | Éléments repris des sections voisines (0 désactive) |
+| `PROCEDURE_MAX_CHARS` | `10000` | Taille sous laquelle une procédure ou un document court est lu entier (0 désactive) |
 | `NEIGHBOUR_SECTION_UNCLES` | `false` | Chercher les sections voisines un niveau plus haut |
 | `MAX_IMAGES` | `4` | Illustrations affichées au plus |
 | `FULL_TEXT_FROM_VECTORS` | `true` | Texte intégral relu dans l'index |

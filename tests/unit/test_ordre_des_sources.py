@@ -40,7 +40,7 @@ def _chunk(element_id: str, rerank_score: float) -> ChunkResult:
     )
 
 
-def _section(element_id: str) -> SectionContext:
+def _section(element_id: str, document_entier: bool = False) -> SectionContext:
     return SectionContext(
         element_id=element_id,
         section_id=f"section{element_id[-2:]}",

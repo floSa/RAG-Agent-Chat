@@ -270,7 +270,11 @@ def node_reconstruct_context(state: AgentState) -> dict[str, Any]:
             continue  # déjà lu, dans une procédure ou un document rendu entier
         try:
             with chrono.mesurer("reconstruction_ms"):
-                ctx = reconstruct_section(eid, document_entier=eid in insistants)
+                ctx = (
+                    reconstruct_section(eid, document_entier=True)
+                    if eid in insistants
+                    else reconstruct_section(eid)
+                )
             if not ctx.markdown.strip():
                 raise ValueError("section vide : élément absent du graphe")
             if ctx.section_id not in seen_sections:

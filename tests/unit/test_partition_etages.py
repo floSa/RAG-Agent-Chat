@@ -45,7 +45,7 @@ def _chunk(element_id: str) -> ChunkResult:
     )
 
 
-def _section(element_id: str) -> SectionContext:
+def _section(element_id: str, document_entier: bool = False) -> SectionContext:
     return SectionContext(
         element_id=element_id,
         section_id=f"sec{element_id[-7:]}",
@@ -147,7 +147,7 @@ def test_la_reconstruction_par_le_graphe_est_chronometree(monkeypatch) -> None:
     On ne peut pas arbitrer la suppression d'une étape dont on ignore le coût :
     c'est ce chiffre que l'ablation « avec / sans graphe » va lire.
     """
-    def reconstruction_lente(eid):
+    def reconstruction_lente(eid, document_entier=False):
         time.sleep(LENT_MS / 1000)
         return _section(eid)
 
@@ -173,7 +173,7 @@ def test_une_reconstruction_qui_echoue_coute_quand_meme_son_temps(monkeypatch) -
     """Une source illisible est absorbée — elle ne doit pas emporter la réponse.
     Mais elle a coûté un aller-retour Nebula, et l'étage doit le facturer :
     sinon un graphe en panne s'affiche gratuit, ce qui est le contraire du vrai."""
-    def echec(_eid):
+    def echec(_eid, document_entier=False):
         time.sleep(LENT_MS / 1000)
         raise RuntimeError("section illisible")
 

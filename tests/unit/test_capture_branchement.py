@@ -55,7 +55,7 @@ _SECTIONS = {
 }
 
 
-def _section(element_id: str) -> SectionContext:
+def _section(element_id: str, document_entier: bool = False) -> SectionContext:
     """Section reconstruite, marqueurs compris.
 
     Elle porte les marqueurs de TOUS les éléments de sa section, comme la
@@ -596,7 +596,7 @@ def test_health_ne_ment_pas_quand_la_capture_est_coupee(client_sans_capture) -> 
 _GROSSES = [_chunk(f"aaaaaaaa{i:02d}", 0.99 - i / 100) for i in range(6)]
 
 
-def _grosse_section(element_id: str) -> SectionContext:
+def _grosse_section(element_id: str, document_entier: bool = False) -> SectionContext:
     """4 000 caractères, terminés par leur marqueur de citation.
 
     Le marqueur compte : `_cut_on_marker` recule la troncature jusqu'à sa fin,
