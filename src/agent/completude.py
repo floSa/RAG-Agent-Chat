@@ -152,7 +152,10 @@ def _prealables(
     for i, elem in enumerate(ctx.elements[:debut]):
         if not (est_un_titre(elem.label) and _NUMERO.match(elem.text)):
             continue
-        contenu = [e for e in _partie(ctx.elements, i) if e.text.strip()]
+        contenu = [
+            e for e in _partie(ctx.elements, i)
+            if e.text.strip() and not _DUREE.match(_plat(e.text))
+        ]
         # Une partie qui contient les étapes n'est pas à lire avant elles.
         if contenu and _PREALABLE.search(_plat(elem.text)) and rangs[contenu[-1].node_id] < debut:
             parties.append((elem, contenu))
@@ -209,11 +212,7 @@ def avertissement(
                 if titre.node_id in vues:
                     continue
                 vues |= {titre.node_id, *(e.node_id for e in contenu)}
-                oublies = [
-                    e for e in contenu
-                    if not _DUREE.match(_plat(e.text))
-                    and not reprise(_Etape(e, frozenset({e.node_id})))
-                ]
+                oublies = [e for e in contenu if not reprise(_Etape(e, frozenset({e.node_id})))]
                 if oublies:
                     alertes += _prealable_oublie(source, titre, oublies, len(contenu))
         if reprises < _ETAPES_REPRISES_MIN or not (manquent or coupee):

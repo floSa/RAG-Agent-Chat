@@ -3,7 +3,9 @@
     python -m evaluation.qualite.mesurer_procedures recherche   sans modèle de langage, 1 minute
     python -m evaluation.qualite.mesurer_procedures courte      2 passages, 20 minutes au plus
     python -m evaluation.qualite.mesurer_procedures complete    5 passages, puis la porte de qualité
-    python -m evaluation.qualite.mesurer_procedures bilan       relit ce qui est déjà mesuré
+    python -m evaluation.qualite.mesurer_procedures jugement    40 questions neuves, puis la porte
+    python -m evaluation.qualite.mesurer_procedures bilan       relit la mesure complète
+    python -m evaluation.qualite.mesurer_procedures bilan jugement   relit le second jugement
 
 Interrompue, la même commande reprend : chaque réponse est écrite dès qu'elle arrive, et la
 version courte sert de début à la complète. Règle de décision, écrite avant toute mesure :
@@ -27,21 +29,27 @@ from evaluation.qualite.questions import REPONSE, Question
 
 ICI = Path(__file__).parent
 FICHIER = ICI / "procedures.yaml"
+NEUVES = ICI / "procedures_neuves.yaml"
+JUGEMENT = "jugement"
 RESULTATS = ICI / "resultats" / "procedures.jsonl"
 PORTE = ICI / "resultats" / "procedures_porte.json"
 # Le dernier code sans la correction.
 AVANT = "92cb5fc"
 # Le début de l'avertissement automatique, tel que `completude.TITRE` une fois aplani.
 MARQUE = "Attention, procédure incomplète."
-PASSAGES = {"courte": 2, "complete": 5}
-MINUTES = {"courte": 20.0, "complete": 0.0}
+PASSAGES = {"courte": 2, "complete": 5, JUGEMENT: 5}
+MINUTES = {"courte": 20.0}
 PONCTUELLE, CONNUE = "ponctuelle", "connue"
 COMPLETE, SIGNALEE, DANGEREUSE = "complète", "signalée", "DANGEREUSE"
 
 
-def lire() -> list[dict[str, Any]]:
+def lire(geste: str = "") -> list[dict[str, Any]]:
+    """Les questions d'un geste. Le jugement garde les erreurs connues et les ponctuelles."""
     lues: list[dict[str, Any]] = yaml.safe_load(FICHIER.read_text(encoding="utf-8"))
-    return lues
+    if geste != JUGEMENT:
+        return lues
+    neuves: list[dict[str, Any]] = yaml.safe_load(NEUVES.read_text(encoding="utf-8"))
+    return [q for q in lues if q["genre"] in (CONNUE, PONCTUELLE)] + neuves
 
 
 def _sans_ajouts(q: dict[str, Any]) -> dict[str, Any]:
@@ -74,7 +82,7 @@ def constat(q: dict[str, Any], texte: str) -> tuple[str, list[str]]:
 # ─── Un passage : un processus par version, car les deux s'appellent `src` ────
 
 
-def passage(version: str, code: Path, n: int, fin: float) -> None:
+def passage(version: str, code: Path, n: int, fin: float, geste: str) -> None:
     travail = agent.ouvrir(code, {})
     contenu = monde.installer(figes=False)
     agent.ecrire_les_droits(travail, contenu["documents"])
@@ -82,7 +90,7 @@ def passage(version: str, code: Path, n: int, fin: float) -> None:
         _passage_recherche(version)
         return
     deja = {(r["version"], r["id"], r["n"]) for r in _lignes()}
-    a_poser = [q for q in lire() if (version, q["id"], n) not in deja]
+    a_poser = [q for q in lire(geste) if (version, q["id"], n) not in deja]
     limite = asyncio.Semaphore(mesure.PARALLELE)
 
     async def une(q: dict[str, Any]) -> None:
@@ -163,14 +171,14 @@ def mesurer(geste: str) -> int:
                     print(f"Passage {n} sur {PASSAGES[geste]}, {version}", flush=True)
                 suite = subprocess.run(
                     [sys.executable, "-m", "evaluation.qualite.mesurer_procedures", "passage",
-                     noms[version] if n else version, str(code), str(n), str(fin)],
+                     noms[version] if n else version, str(code), str(n), str(fin), geste],
                     cwd=agent.RACINE, check=False,
                 )
                 if suite.returncode:
                     return 3
     if geste not in PASSAGES:
         return 0
-    if geste == "complete" and not _porte(noms["apres"]):
+    if geste in ("complete", JUGEMENT) and not _porte(noms["apres"]):
         print("Porte de qualité, une vingtaine de minutes", flush=True)
         subprocess.run(
             [sys.executable, "-m", "evaluation.qualite", "controler", "--jusquau-bout",
@@ -179,7 +187,7 @@ def mesurer(geste: str) -> int:
         if PORTE.exists():
             detail = json.loads(PORTE.read_text(encoding="utf-8"))
             PORTE.write_text(json.dumps(detail | {"version": noms["apres"]}, ensure_ascii=False))
-    return bilan(noms)
+    return bilan(noms, geste)
 
 
 def _porte(version: str) -> str:
@@ -210,8 +218,8 @@ def _essais(
     return essais
 
 
-def bilan(noms: dict[str, str]) -> int:
-    lues = {q["id"]: q for q in lire()}
+def bilan(noms: dict[str, str], geste: str = "") -> int:
+    lues = {q["id"]: q for q in lire(geste)}
     d_origine = {i: _sans_ajouts(q) for i, q in lues.items()}
     essais, essais_d_origine = _essais(noms, lues), _essais(noms, d_origine)
     print("\n| Question | Genre | Avant | Après |\n| --- | --- | --- | --- |")
@@ -228,13 +236,15 @@ def bilan(noms: dict[str, str]) -> int:
         print("Mesure inachevée : relancer la même commande. Aucune conclusion.")
         return 3
 
+    _compter_les_incompletes(lues, essais)
     print("\nTous les points obligatoires :")
     raisons = juger(lues, essais, minimum)
-    print("Les seuls points écrits avant la mesure :")
-    raisons += [
-        f"{r} (points d'origine)" for r in juger(d_origine, essais_d_origine, minimum)
-        if r not in raisons
-    ]
+    if geste != JUGEMENT:
+        print("Les seuls points écrits avant la mesure :")
+        raisons += [
+            f"{r} (points d'origine)" for r in juger(d_origine, essais_d_origine, minimum)
+            if r not in raisons
+        ]
     if minimum < PASSAGES["complete"]:
         print("ARRÊTER : " + " ; ".join(raisons) if raisons else
               "Rien n'arrête la correction. La mesure complète reste nécessaire pour conclure.")
@@ -245,6 +255,20 @@ def bilan(noms: dict[str, str]) -> int:
     print("REFUSÉE : " + " ; ".join(raisons) if raisons else
           "ADOPTÉE : les cinq points sont tenus.")
     return 1 if raisons else 0
+
+
+def _compter_les_incompletes(
+    lues: dict[str, dict[str, Any]], essais: dict[str, dict[str, list[dict[str, Any]]]]
+) -> None:
+    """À part : ce qui manque en silence, et ce qui manque mais que la réponse signale."""
+    neuves = [i for i, q in lues.items() if q["genre"] not in (CONNUE, PONCTUELLE)]
+    print(f"\nQuestions neuves ({len(neuves)}), au moins une réponse sur l'ensemble des passages :")
+    for v, vus in essais.items():
+        for etat, nom in ((DANGEREUSE, "dangereuse sans avertissement"),
+                          (SIGNALEE, "incomplète mais signalée")):
+            touchees = [i for i in neuves if any(e["etat"] == etat for e in vus[i])]
+            reponses = sum(e["etat"] == etat for i in neuves for e in vus[i])
+            print(f"  {v}, {nom} : {len(touchees)} questions, {reponses} réponses")
 
 
 def juger(
@@ -303,11 +327,11 @@ def juger(
 def main() -> int:
     geste, *reste = sys.argv[1:] or [""]
     if geste == "passage":
-        version, code, n, fin = reste
-        passage(version, Path(code), int(n), float(fin))
+        version, code, n, fin, pour = reste
+        passage(version, Path(code), int(n), float(fin), pour)
         return 0
     if geste == "bilan":
-        return bilan(_versions())
+        return bilan(_versions(), *reste)
     if geste in (*PASSAGES, "recherche"):
         return mesurer(geste)
     sys.exit(__doc__)

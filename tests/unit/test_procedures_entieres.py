@@ -357,7 +357,7 @@ def test_une_seule_ligne_prealable_oubliee_est_signalee() -> None:
     source, cite = _plan([*CELLULE[:3], (2, L, interdit), (2, L, duree), *CELLULE[3:]])
     reponse = " ".join(cite[t] for t in (CELLULE[2][2], *(x[2] for x in CELLULE[7:10]), *SEQUENCE))
     ajout = avertissement(reponse, [source], "Comment consigner ?")
-    assert "habilitations » n'est reprise qu'en partie : 1 élément(s) sur 3" in ajout
+    assert "habilitations » n'est reprise qu'en partie : 1 élément(s) sur 2" in ajout
     assert cite[interdit] in ajout
     assert cite[CELLULE[2][2]] not in ajout
     assert avertissement(reponse + cite[interdit], [source], "Comment consigner ?") == ""
@@ -531,7 +531,7 @@ def test_l_avertissement_ne_rend_pas_une_reponse_complete() -> None:
 def test_chaque_point_obligatoire_est_ecrit_dans_la_source() -> None:
     """Un motif que la source ne contient pas rendrait toute réponse « dangereuse »."""
     contenu = monde.lire()
-    for q in mesurer_procedures.lire():
+    for q in [*mesurer_procedures.lire(), *mesurer_procedures.lire("jugement")]:
         textes = [
             questions.aplanir(f"{p['meta']['section_path']} {p['texte']}")
             for p in contenu["passages"] if re.search(q["document"], p["meta"]["source_path"])
@@ -539,3 +539,15 @@ def test_chaque_point_obligatoire_est_ecrit_dans_la_source() -> None:
         lu = " ".join(textes)
         points = mesurer_procedures._points(q)
         assert [m for m in points if not questions.contient(lu, m)] == [], q["id"]
+
+
+def test_le_second_jugement_pose_des_questions_neuves() -> None:
+    deja = {q["question"] for q in mesurer_procedures.lire()}
+    deja |= {q.question for q in questions.lire()}
+    lues = mesurer_procedures.lire("jugement")
+    neuves = [q for q in lues if q["genre"] in ("procedure", "exigences")]
+    assert len(neuves) == len({q["question"] for q in neuves}) == 40
+    assert not deja & {q["question"] for q in neuves}
+    assert {q["id"] for q in lues} - {q["id"] for q in neuves} == {
+        "Q-001", "Q-058", "P-10", "P-18", "P-19", "P-20", "P-21", "P-22"
+    }

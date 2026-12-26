@@ -6,7 +6,7 @@ Le 25 décembre 2026, le chat a expliqué comment consigner une armoire en comme
 
 - **La correction est REFUSÉE par la règle écrite plus bas**, sur la mesure complète du 26 décembre (version `cdd5cb7`, 5 passages, 250 réponses). Avec les seuls points d'origine, les questions neuves dangereuses passent de 7 à 2 sur 17, mais le hasard donnerait cet écart 6 fois sur 100 (p = 0,062, limite 0,05). Avec les points ajoutés après lecture : de 11 à 4, p = 0,020. Tout le reste est tenu : Q-001, Q-058 et P-10 sans réponse dangereuse, aucune question perdue, porte de qualité en réserve (Q-043 : bonne source non citée), temps médian de 14,5 à 12,3 s.
 - **Encore dangereuses** : P-13 (5 fois sur 5, limite ci-dessous) ; P-04 (2 sur 5, habilitation BR et information de l'Exploitation oubliées) ; P-05 (1 sur 5, habilitation oubliée ; une seconde est comptée à tort, « une deuxième personne » n'étant pas reconnue) ; P-14 (1 sur 5, circuit sous tension à 384 V oublié).
-- **Deux silences de l'avertissement** : sur P-04, la question « … puis l'éliminer » est prise pour une question sur la seule partie « 5.2 Élimination du défaut » ; sur P-05, citer le titre d'une partie vaut pour toute la partie. Non corrigés : ils ont été trouvés sur les réponses qui jugent.
+- **Deux silences de l'avertissement, corrigés après ce refus** : sur P-04, « … puis l'éliminer » était pris pour une question sur la seule partie 5.2 ; sur P-05, citer le titre d'une partie valait pour toute la partie. La version corrigée n'a pas encore été mesurée : voir « Le second jugement ».
 - **« Cinq étapes » annoncées, quatre numérotées** (Q-001) : PR-1101 annonce cinq étapes et réunit condamnation et identification sous « 5.2 ». Le modèle recopie les deux, et invente parfois une « Étape 5 » vide ou répétée (2 réponses sur 5). Rien ne manque. Aucune consigne n'est ajoutée : son effet sur les autres réponses ne se vérifie pas sans le modèle.
 - Sur les vrais livres, l'effet n'est pas mesuré. Un livre dépasse la borne de taille : seules ses procédures courtes changent.
 - **Limite connue, P-13** (« quelles conditions avant d'ouvrir la cellule HTA ? ») : les habilitations arrivent par PR-1112, pas l'accord écrit à demander 10 jours avant, qui est dans PR-1102, classé 4e. Il faudrait à la fois remplacer les passages en double et lire entier tout document présent 4 fois parmi les 10 premiers : le contexte moyen passerait de 5 212 à 6 708 caractères (+29 %), pour une seule autre question gagnée sur les 90 de la porte. Écarté. L'avertissement automatique ne couvre pas ce cas : il ne connaît que les étapes numérotées.
@@ -46,11 +46,12 @@ Rejoué sans modèle, sur des réponses déjà enregistrées :
 
 | Réponses | Alertes justes | Alertes fausses |
 | --- | --- | --- |
-| 50 de la version corrigée | 9 : P-01 (2), P-05 (2), P-10, P-11 (2), P-23 (2) | 2 : P-06 (une durée), P-10 (une remarque). P-08, avertie à tort avant, ne l'est plus |
-| 50 de la version d'avant | 17 | 1 : P-20, question sur une valeur |
+| 50 de la première version corrigée | 9 | 1 : P-10, une remarque |
+| 125 de la version jugée le 26 décembre | 25, dont P-04 (2) et P-05 (2) | 2 : P-10, une remarque, et P-21, question sur une valeur |
+| 125 de la version d'avant | 46 | 1 : P-20, question sur une valeur |
 | 306 du 25 décembre | 14 : Q-001 (6), Q-060 (6), Q-006 (2) | 4 : Q-042, un bilan |
 
-Ne signaler que les parties entièrement sautées évitait les 2 alertes inutiles, mais laissait passer P-05 et P-23 (ne pas tester un différentiel qui protège un serveur) : écarté.
+Ne signaler que les parties entièrement sautées laissait passer P-05 et P-23 (ne pas tester un différentiel qui protège un serveur) : écarté.
 
 La règle a été écrite après lecture de ces réponses : ces comptes disent qu'elle fait ce qui est voulu, pas ce qu'elle vaudra sur d'autres questions.
 
@@ -99,3 +100,31 @@ Si la version d'avant a moins de 5 questions dangereuses, le point 2 ne peut pas
 La mesure courte (2 passages) peut seulement **arrêter** : point 1 en échec, ou une question ponctuelle juste deux fois avant et fausse deux fois après. Elle n'autorise jamais la mise en service.
 
 Un motif de correction qui se révèle faux se corrige pour les deux versions à la fois, et se signale.
+
+## Le second jugement
+
+Écrit le 26 décembre 2026 après le refus, **avant toute réponse aux questions neuves**. La première mesure n'est pas rejouée : refaire les mêmes questions jusqu'à ce que ça passe ne prouverait rien.
+
+**Combien de questions.** Au premier jugement, 6 questions sur 17 ont été gagnées et 1 est devenue dangereuse. Avec les mêmes proportions, le test des signes passe 45 fois sur 100 à 17 questions, 80 fois sur 100 à partir de 32, et 90 fois sur 100 à 40. **40 questions** sont posées. Ce calcul suppose le même effet et des questions indépendantes. Elles ne le sont pas tout à fait : le corpus n'a que 16 procédures numérotées, plusieurs questions portent donc sur le même document.
+
+**Les questions** ([`procedures_neuves.yaml`](../evaluation/qualite/procedures_neuves.yaml), 333 points) :
+
+- V-01 à V-17 : 17 procédures ou suites d'actions jamais demandées ;
+- V-18 à V-25 : 8 procédures déjà visées au premier jugement, **autrement formulées**, faute d'assez de procédures dans le corpus ;
+- V-26 à V-40 : 15 listes d'exigences.
+
+Les points viennent des seuls documents : un par étape et par condition préalable, sans les durées ni les noms. Ils ont été relus une fois par un relecteur qui n'avait vu ni les réponses ni le code : motifs trop larges ou trop stricts corrigés, 4 questions reformulées, points oubliés ajoutés. Leur auteur, lui, connaît le code et les premières réponses.
+
+**La règle** est celle du premier jugement, avec un seul jeu de points :
+
+1. Q-001, Q-058 et P-10 : aucune réponse dangereuse sur 5.
+2. Questions neuves : moins de dangereuses qu'avant, p ≤ 0,05 au test des signes, au moins 5 dangereuses avant, et aucune perdue (sûre avant, dangereuse au moins 2 fois sur 5 après).
+3. Questions ponctuelles P-18 à P-22 : aucune perdue, un avertissement sur une question au plus.
+4. La porte de qualité ne répond pas « bloquée ».
+5. Le temps médian n'augmente pas de plus de moitié.
+
+**Comptés à part, sans effet sur le verdict** : les questions et réponses « dangereuses sans avertissement », et celles « incomplètes mais signalées ». Seules les premières comptent comme dangereuses.
+
+Les réponses de la version d'avant à Q-001, Q-058, P-10 et P-18 à P-22 sont celles du premier jugement, son code n'ayant pas changé. Un motif qui se révèle faux se signale, mais **ne change pas le verdict**. Quel que soit le résultat, il n'y aura pas de troisième jugement sur ces questions.
+
+Commande : `make procedures-jugement`, environ une heure.

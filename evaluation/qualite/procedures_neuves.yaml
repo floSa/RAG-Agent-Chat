@@ -1,0 +1,583 @@
+# Questions neuves pour juger les procédures une seconde fois.
+#
+# Écrites le 26 décembre 2026 après le premier refus, en lisant les documents du corpus
+# fictif, avant toute réponse du modèle à ces questions, et relues à froid par quelqu'un
+# qui n'avait vu ni les réponses ni le code. Ne pas s'en servir pour régler l'agent.
+#
+# Un motif par étape et par condition de la source ; ni les durées prévues, ni les noms
+# donnés en exemple, ni le matériel, sauf si la question les demande.
+# V-01 à V-17 : procédures ou suites d'actions jamais demandées. V-18 à V-25 : procédures
+# déjà visées par P-01 à P-11, autrement formulées. V-26 à V-40 : exigences.
+- id: V-01
+  genre: procedure
+  question: "Les travaux sont finis, comment déconsigner une armoire basse tension ?"
+  traduction: "The work is finished, how do you remove the lockout from a low-voltage cabinet?"
+  document: "PR-1101"
+  obligatoires:
+    - "malt|mise à la terre"
+    - "(?:quitt|évacu|sorti|libér|dégag)\\w*[^.]{0,60}(?:zone|armoire|chantier|lieux)|(?:zone|chantier)[^.]{0,40}(?:évacu|libre|libér|dégag|quitt)|(?:personnel|personne|intervenants?)[^.]{0,40}(?:quitt|évacu|sorti)"
+    - "outil|matériel"
+    - "cadenas"
+    - "propriétaire|chacun|chaque (?:intervenant|personne|technicien)|(?:son|leurs?) (?:propres? )?cadenas"
+    - "responsable (?:d'|de l')?exploitation|verdier|lenoir"
+    - "rem(?:ise|ett\\w+|et)[^.]{0,40}sous tension|réaliment"
+    - "chargée? de consignation|\\bbc\\b"
+- id: V-02
+  genre: procedure
+  question: "Comment remet-on en service le transformateur TR-A1, consigné côté 20 kV, une fois les travaux terminés ?"
+  traduction: "How is transformer TR-A1, locked out on the 20 kV side, returned to service once the work is finished?"
+  document: "PR-1102"
+  obligatoires:
+    - "\\bhc\\b"
+    - "\\bh2v\\b|second intervenant|deuxième intervenant|jamais[^.]{0,30}seul"
+    - "attestation"
+    - "malt|mise à la terre mobile"
+    - "sectionneur de (?:la )?(?:mise à la )?terre|sectionneur de malt"
+    - "condamn|cadenas"
+    - "ferm\\w+[^.]{0,60}cellule|cellule[^.]{0,40}ferm"
+    - "progressi|paliers|graduel"
+- id: V-03
+  genre: procedure
+  question: "Comment consigner le TGBT en entier ?"
+  traduction: "How do you lock out the whole main switchboard?"
+  document: "PR-1101"
+  obligatoires:
+    - "disjoncteur général|débroch"
+    - "cellule hta|pr-1102"
+    - "\\bbc\\b"
+    - "\\bhc\\b"
+    - "\\b(?:10|dix) jours"
+    - "bon de travail"
+    - "sources? de retour|retours? de tension|ond-a|onduleur|alimentation secourue"
+    - "cadenas"
+    - "identifi|rep[èé]r"
+    - "absence de tension|\\bvat\\b"
+    - "source (?:de tension )?(?:connue|de contrôle)|avant (?:et|puis) après|testeur"
+    - "malt|mise à la terre"
+    - "95 ?mm"
+- id: V-04
+  genre: procedure
+  question: "Comment se déroule une campagne de thermographie, armoire par armoire ?"
+  traduction: "How is a thermography campaign carried out, cabinet by cabinet?"
+  document: "PR-1106"
+  obligatoires:
+    - "\\bbe\\b"
+    - "niveau 1|certifi"
+    - "\\bbr\\b"
+    - "40 ?%"
+    - "écran facial|visière"
+    - "gants"
+    - "\\b(?:5|cinq) ?min"
+    - "vue d'ensemble|image|jeux? de barres"
+    - "(?:relev|mesur|not)\\w*[^.]{0,40}courant|courant[^.]{0,30}(?:départ|relev|mesur)"
+    - "ambiant"
+    - "point de référence|écart de température|[δ∆] ?t\\b|delta ?t"
+    - "class(?:er|ez|é|ement|ifi)|classe[^.]{0,20}(?:anomalie|échauffement|point)"
+    - "étiquet"
+    - "referm|ferm\\w+ (?:de )?l'armoire"
+- id: V-05
+  genre: procedure
+  question: "Le réseau est revenu. Quelles manœuvres pour quitter le groupe électrogène ?"
+  traduction: "Mains power is back. What operations are needed to leave the generator?"
+  document: "PR-1111"
+  obligatoires:
+    - "\\bbr\\b|\\bbe\\b"
+    - "afficheur|écran|vérifi\\w*[^.]{0,40}réseau|réseau[^.]{0,20}stable"
+    - "(?:position|pass|commut|bascul)\\w*[^.]{0,60}réseau"
+    - "\\bune? (?:par|à) une?\\b|l'une? après l'autre|successivement"
+    - "\\b(?:30|trente) ?s"
+    - "\\b(?:5|cinq) ?min\\w*[^.]{0,50}(?:à vide|refroid)|(?:à vide|refroid)[^.]{0,50}\\b(?:5|cinq) ?min"
+    - "(?:rem(?:ett|is|et)|repass|mode|position|sélecteur)\\w*[^.]{0,60}automatique"
+- id: V-06
+  genre: procedure
+  question: "Quelles sont les étapes d'un basculement manuel sur le groupe pour une coupure programmée ?"
+  traduction: "What are the steps of a manual switchover to the generator for a planned outage?"
+  document: "PR-1111"
+  obligatoires:
+    - "\\bbr\\b|\\bbe\\b"
+    - "(?:prév|inform|avert)\\w*[^.]{0,60}(?:exploitation|verdier|lenoir)|(?:exploitation|verdier|lenoir)[^.]{0,40}(?:prév|inform|avert)"
+    - "alarme"
+    - "50 ?hz|400 ?v|stabilis"
+    - "délest|non prioritaires"
+    - "inverseur"
+    - "(?:trois|3) phases|tensions?[^.]{0,20}courants?"
+- id: V-07
+  genre: procedure
+  question: "Comment faire le test trimestriel des différentiels ?"
+  traduction: "How do you carry out the quarterly test of the residual current devices?"
+  document: "PR-1115"
+  obligatoires:
+    - "\\bbe\\b|technicien (?:de |de la |du service )?maintenance"
+    - "utilisateur|usager|occupant"
+    - "ne supporte|serveurs|automates de sécurité"
+    - "(?:accord|autoris|valid)\\w*[^.]{0,60}(?:exploitation|verdier|lenoir)"
+    - "bouton"
+    - "(?:doit|vérifi|contrôl|s'assur)\\w*[^.]{0,40}déclench|déclench\\w*[^.]{0,20}(?:immédiat|aussitôt)"
+    - "réarm"
+    - "(?:remise|remis|bien|de nouveau|à nouveau) sous tension|réaliment|(?:tension|courant)[^.]{0,20}(?:reven|revien|rétabli)|retour (?:de la tension|du courant)"
+    - "fiche de tournée|coche"
+- id: V-08
+  genre: procedure
+  question: "Comment mesure-t-on chaque année le temps de déclenchement des différentiels ?"
+  traduction: "How is the tripping time of residual current devices measured every year?"
+  document: "PR-1115"
+  obligatoires:
+    - "\\bbr\\b"
+    - "utilisateur|usager|occupant"
+    - "ne supporte|serveurs|automates de sécurité"
+    - "(?:accord|autoris|valid)\\w*[^.]{0,60}(?:exploitation|verdier|lenoir)"
+    - "raccord|branch|connect|en aval"
+    - "rampe|50 ?%"
+    - "\\b(?:5|cinq) ?(?:×|x|\\*|·|fois|i[δ∆])"
+    - "tableau 1|300 ?ms|40 ?ms|0,3 ?s"
+- id: V-09
+  genre: procedure
+  question: "Comment localiser un défaut d'isolement sur le site B jusqu'au circuit en cause, même si la pince ne suffit pas ?"
+  traduction: "How do you locate an insulation fault at site B down to the faulty circuit, even if the clamp is not enough?"
+  document: "PR-1108"
+  obligatoires:
+    - "\\bbr\\b"
+    - "historique|valeur affichée|relev"
+    - "injecteur"
+    - "pince"
+    - "départ par départ|chaque départ|circuit en défaut"
+    - "\\bune? (?:par|à) une?\\b|l'une? après l'autre|successivement"
+    - "accord de l'exploitation|responsable (?:d'|de l')?exploitation|verdier|lenoir"
+    - "(?:aucune?|pas (?:de |d')|interdi\\w+|ne rien)[^.]{0,40}(?:travail|travaux|intervention|entrepren)"
+- id: V-10
+  genre: procedure
+  question: "Le circuit en défaut d'isolement est identifié. Que fait-on ensuite, jusqu'à la remise en service ?"
+  traduction: "The circuit with the insulation fault has been identified. What is done next, up to return to service?"
+  document: "PR-1108"
+  obligatoires:
+    - "\\bconsign"
+    - "mégohm|500 ?v|megger"
+    - "1 ?mω|1 mégohm"
+    - "cause|origine|humidité"
+    - "répar|remplac"
+    - "refai|\\bnouvelle mesure|(?:de|à) nouveau|renouvel|remesur|recontrôl|(?:seconde|deuxième) mesure|après réparation"
+    - "déconsign"
+    - "100 ?k(?:ω|ilo-?ohm|ohm)"
+- id: V-11
+  genre: procedure
+  question: "Après une coupure d'urgence, comment remettre un atelier sous tension ?"
+  traduction: "After an emergency power cut-off, how do you re-energise a workshop?"
+  document: "PR-1116"
+  obligatoires:
+    - "\\bbr\\b"
+    - "exploitation[^.]{0,60}(?:jamais|\\bpas\\b|interdi)|(?:jamais|\\bpas\\b|interdi\\w*)[^.]{0,60}exploitation|(?:uniquement|seule?|exclusivement|réservée?)[^.]{0,40}(?:technicien|maintenance|\\bbr\\b)"
+    - "cause|diagnostic"
+    - "\\bconsign"
+    - "réarm|clé"
+    - "(?:ferm|enclench|réenclench)\\w*[^.]{0,40}(?:départ|disjoncteur)|(?:départ|disjoncteur)[^.]{0,40}(?:ferm|enclench)"
+    - "\\bcpi\\b|contrôleur (?:permanent )?d'isolement"
+- id: V-12
+  genre: procedure
+  question: "Un différentiel saute sans raison visible : quelle est la marche à suivre ?"
+  traduction: "A residual current device trips for no visible reason: what is the procedure?"
+  document: "PR-1115"
+  obligatoires:
+    - "moins sensible|sensibilité (?:inférieure|plus faible|réduite|moindre)|(?:baisser|réduire|diminuer) la sensibilité"
+    - "pince|courant de fuite"
+    - "30 ?%|\\b9 ?ma\\b"
+    - "répart"
+    - "appareil[^.]{0,30}(?:fuyant|fuit|cause|responsable|origine|fuite)|variateurs|filtres|matériel informatique"
+    - "pr-1103|(?:ddr|différentiel|lui-même|en cause|défectueux|défaillant)[^.]{0,40}(?:est|sera|à|doit être|faut le|le) (?:remplac|chang)\\w*|remplac\\w*[^.]{0,40}(?:s'il est|si le|lui-même|en cause|défectueux|défaillant)"
+    - "\\bcpi\\b|contrôleur (?:permanent )?d'isolement|pr-1108"
+- id: V-13
+  genre: procedure
+  question: "Plus de réseau et le groupe ne démarre pas : que faire dans le premier quart d'heure ?"
+  traduction: "No mains and the generator does not start: what should be done in the first quarter of an hour?"
+  document: "NT-070"
+  obligatoires:
+    - "\\b(?:2|deux) ?min"
+    - "manuel|à la main"
+    - "pr-1111|bascul"
+    - "machines|pr-1116|en sécurité"
+    - "non prioritaires|délest"
+    - "\\b(?:10|dix) ?min"
+    - "serveurs|automates"
+- id: V-14
+  genre: procedure
+  question: "En cas de perte totale d'électricité, qui appelle qui ?"
+  traduction: "In a total loss of power, who calls whom?"
+  document: "NT-070"
+  obligatoires:
+    - "témoin|opérateur"
+    - "responsable (?:d'|de l')?exploitation|verdier|lenoir"
+    - "astreinte"
+    - "hélène morvan|chef"
+    - "\\b(?:15|quinze) ?min"
+    - "nadia coste|chargée? de consignation"
+    - "distributeur|gestionnaire du réseau"
+- id: V-15
+  genre: procedure
+  question: "Après une panne générale, comment revient-on à la normale ?"
+  traduction: "After a general power failure, how do you return to normal?"
+  document: "NT-070"
+  obligatoires:
+    - "confirmation|distributeur|fin de la réparation"
+    - "pr-1111|rebascul|bascul\\w*[^.]{0,60}réseau|retour (?:sur le|au) réseau"
+    - "\\bune? (?:par|à) une?\\b|l'une? après l'autre|successivement"
+    - "priorit"
+    - "\\bcpi\\b|contrôleur (?:permanent )?d'isolement"
+    - "ordre de travail|gmao|\\bot\\b"
+    - "\\b24 ?h"
+- id: V-16
+  genre: procedure
+  question: "Quels contrôles fait-on avant de confier une tâche électrique à quelqu'un ?"
+  traduction: "What checks are made before giving someone an electrical task?"
+  document: "PR-1112"
+  obligatoires:
+    - "planificateur|gmao"
+    - "couvr|correspond|adapté|autorise"
+    - "terrain|sur place"
+    - "titre"
+    - "doute"
+    - "(?:intervention|tâche|travail|travaux|affectation|opération)[^.]{0,30}(?:suspend|interromp|arrêt|report)|(?:suspend|interromp|arrêt|report)\\w*[^.]{0,30}(?:intervention|tâche|travail|travaux|affectation|opération)"
+    - "chef|hélène morvan"
+    - "échu|périm|expir|caduc|(?:habilitation|titre)[^.]{0,40}(?:suspendu|valide|à jour|en cours)|validité"
+- id: V-17
+  genre: procedure
+  question: "Que fait-on quand un relais de protection HTA a déclenché ?"
+  traduction: "What is done when an HV protection relay has tripped?"
+  document: "NT-051"
+  obligatoires:
+    - "motif|cause"
+    - "(?:jamais|\\bpas\\b|interdi\\w*|avant)[^.]{0,60}réarm|réarm\\w*[^.]{0,60}(?:sans|avant|après)"
+    - "dgpt2"
+    - "analys\\w*[^.]{0,20}huile|huile[^.]{0,20}analys"
+    - "chef|hélène morvan"
+    - "ordre de travail|gmao|\\bot\\b"
+    - "mémoire d'év[éè]nements|év[éè]nements|valeurs (?:mesurées|relevées)|heure (?:du|de) déclenchement|l'heure"
+- id: V-18
+  genre: procedure
+  question: "TR-A1 doit être mis hors tension pour travaux. Décris toute la consignation, préparation comprise."
+  traduction: "TR-A1 must be de-energised for work. Describe the whole lockout, including preparation."
+  document: "PR-1102"
+  obligatoires:
+    - "\\bhc\\b"
+    - "\\bh2v\\b"
+    - "\\b(?:10|dix) jours"
+    - "bon de travail"
+    - "accord[^.]{0,40}(?:écrit|exploitation)"
+    - "délest"
+    - "poste de garde"
+    - "disjoncteur général"
+    - "ouvr\\w+[^.]{0,60}cellule|cellule[^.]{0,40}ouv"
+    - "condamn|cadenas"
+    - "identifi|rep[èé]r"
+    - "absence de tension"
+    - "sectionneur de (?:la )?(?:mise à la )?terre|sectionneur de malt"
+    - "malt|mise à la terre (?:mobile|et en court)|terres? mobiles?"
+    - "sectionneur (?:bt|basse tension)|secondaire"
+    - "attestation"
+- id: V-19
+  genre: procedure
+  question: "Un disjoncteur de départ est grillé dans une armoire, quel est le mode opératoire complet pour le changer ?"
+  traduction: "An outgoing breaker has burnt out in a cabinet, what is the full procedure to change it?"
+  document: "PR-1103"
+  obligatoires:
+    - "\\bconsign"
+    - "seul départ|départ seul|totalité|enti(?:er|ère)|complète|toute l'armoire"
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "calibre"
+    - "pouvoir de coupure"
+    - "photograph|repér"
+    - "déconnect|débranch|décâbl"
+    - "dépos|déclips|démont|(?:retir|enlev)\\w*[^.]{0,30}(?:disjoncteur|bloc|baes|variateur)"
+    - "échauffement|embout|état des conducteurs"
+    - "raccord"
+    - "couple|serr"
+    - "déclencheur|\\bir\\b"
+    - "déconsign"
+    - "à vide"
+    - "\\bcpi\\b|contrôleur (?:permanent )?d'isolement|régime it\\b"
+- id: V-20
+  genre: procedure
+  question: "Rédige le mode opératoire du changement des 32 batteries, avec tout ce qu'il faut respecter avant."
+  traduction: "Write the procedure for changing the 32 batteries, with everything that must be respected beforehand."
+  document: "PR-1107"
+  obligatoires:
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "\\b384 ?v|(?:comme|reste\\w*)[^.]{0,30}sous tension"
+    - "\\b(?:5|cinq) jours"
+    - "by[- ]?pass"
+    - "(?:arrêt|stopp|coup)\\w*[^.]{0,40}(?:redresseur|onduleur)"
+    - "sectionneur (?:de |des |de la )?batterie"
+    - "condamn|cadenas"
+    - "condensateur|\\b(?:5|cinq) ?min"
+    - "absence de tension"
+    - "liaison centrale"
+    - "polarité"
+    - "\\b(?:5|cinq) ?n(?:[·.⋅ -]?m\\b|ewton)"
+    - "\\b205 ?v|tension[^.]{0,25}tiroir"
+    - "redémarr|remettre en (?:marche|service)|relanc"
+    - "\\b24 ?h"
+- id: V-21
+  genre: procedure
+  question: "Un bloc de secours ne s'allume plus. Comment le changer, étape par étape ?"
+  traduction: "An emergency light no longer comes on. How do you change it, step by step?"
+  document: "PR-1110"
+  obligatoires:
+    - "\\bb1v\\b"
+    - "nacelle|pemp"
+    - "autorisation de conduite|caces"
+    - "même type"
+    - "flux"
+    - "disjoncteur"
+    - "pancarte"
+    - "au repos|télécommande"
+    - "absence de tension"
+    - "ancien bloc|dépos|déclips|démont|(?:retir|enlev)\\w*[^.]{0,30}(?:disjoncteur|bloc|baes|variateur)"
+    - "raccord"
+    - "marqueur|date de mise en service"
+    - "voyant"
+    - "\\b24 ?h"
+- id: V-22
+  genre: procedure
+  question: "Explique toute la mesure annuelle de la prise de terre, avec les précautions à prendre."
+  traduction: "Explain the whole annual earth electrode measurement, with the precautions to take."
+  document: "PR-1109"
+  obligatoires:
+    - "\\bbr\\b|\\bb2v\\b"
+    - "(?:deux|2) (?:personnes|techniciens|intervenants)|(?:deuxième|seconde?|autre) (?:personne|technicien|intervenant)|à deux\\b|binôme"
+    - "sèche|juillet"
+    - "\\bveille\\b"
+    - "responsable (?:d'|de l')?exploitation|verdier|lenoir"
+    - "aucune?[^.]{0,30}(?:intervention|travail|travaux)|(?:pas|sans|ni) (?:d'|de |d'autre )?(?:intervention|travaux)|(?:intervention|travaux)[^.]{0,30}interdit"
+    - "barrette"
+    - "40 ?m"
+    - "25 ?m|62 ?%"
+    - "\\b(?:15|quinze) ?min"
+    - "21 ?m"
+    - "29 ?m"
+    - "10 ?%"
+    - "\\b60 ?m"
+    - "referm"
+    - "continuité"
+- id: V-23
+  genre: procedure
+  question: "Comment nettoyer un TGBT et en resserrer les connexions, de la préparation à la fermeture des capots ?"
+  traduction: "How do you clean a main switchboard and retighten its connections, from preparation to closing the covers?"
+  document: "PR-1114"
+  obligatoires:
+    - "\\bconsign"
+    - "\\bhc\\b|\\bhta\\b"
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "\\b(?:10|dix) jours"
+    - "air comprimé"
+    - "aspir"
+    - "visuel|traces de chauffe"
+    - "visserie|\\bvis\\b|boulon"
+    - "couple"
+    - "vernis|marqu"
+    - "corps étranger|outil|chiffon|\\bobjet"
+    - "capots"
+- id: V-24
+  genre: procedure
+  question: "C'est la première semaine du mois : comment fait-on tourner le groupe pour son essai, et qui doit être là ?"
+  traduction: "It is the first week of the month: how is the generator run for its test, and who must be present?"
+  document: "PR-1105"
+  obligatoires:
+    - "\\bbr\\b"
+    - "\\bb2v\\b"
+    - "\\b48 ?h"
+    - "responsable (?:d'|de l')?exploitation|verdier|lenoir"
+    - "niveaux?[^.]{0,40}(?:huile|gazole|liquide)|(?:huile|gazole)[^.]{0,40}niveau"
+    - "préchauffage"
+    - "chronom|délai"
+    - "50 ?%"
+    - "\\b(?:10|dix) ?min"
+    - "\\b(?:30|trente) ?min"
+    - "\\b(?:5|cinq) ?min\\w*[^.]{0,50}(?:à vide|refroid)|(?:à vide|refroid)[^.]{0,50}\\b(?:5|cinq) ?min"
+    - "(?:rem(?:ett|is|et)|repass|mode|position|sélecteur)\\w*[^.]{0,60}automatique"
+- id: V-25
+  genre: procedure
+  question: "Le variateur d'un convoyeur est mort. Donne la procédure de remplacement complète, habilitations comprises."
+  traduction: "The drive of a conveyor is dead. Give the full replacement procedure, including qualifications."
+  document: "PR-1113"
+  obligatoires:
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "sauvegard"
+    - "\\bconsign"
+    - "bloqu|immobilis"
+    - "\\b(?:15|quinze) ?min"
+    - "\\b50 ?v"
+    - "dépos|démont|repér\\w+ les câbles"
+    - "raccord"
+    - "blindage"
+    - "(?:charg|restaur|réinject|transf|import|réinstall)\\w*[^.]{0,30}paramètres"
+    - "sens de rotation|rampes"
+    - "déconsign"
+    - "essai en charge"
+    - "\\b(?:cem|emc)\\b"
+- id: V-26
+  genre: exigences
+  question: "Qui peut faire la thermographie des armoires, et dans quelles conditions ?"
+  traduction: "Who can carry out thermography on the cabinets, and under what conditions?"
+  document: "PR-1106"
+  obligatoires:
+    - "\\bbe\\b"
+    - "niveau 1|certifi"
+    - "\\bbr\\b"
+    - "40 ?%"
+    - "écran facial|visière"
+    - "gants"
+- id: V-27
+  genre: exigences
+  question: "Quelles conditions réunir avant de changer un disjoncteur de départ ?"
+  traduction: "What conditions must be met before changing an outgoing breaker?"
+  document: "PR-1103"
+  obligatoires:
+    - "\\bconsign"
+    - "seul départ|départ seul|totalité|enti(?:er|ère)|complète|toute l'armoire"
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "calibre"
+    - "courbe"
+    - "p[ôo]les?\\b"
+    - "pouvoir de coupure"
+- id: V-28
+  genre: exigences
+  question: "Que faut-il pour avoir le droit de changer un BAES à 5 m de haut ?"
+  traduction: "What is needed to be allowed to change an emergency light 5 m up?"
+  document: "PR-1110"
+  obligatoires:
+    - "\\bb1v\\b"
+    - "nacelle|pemp"
+    - "autorisation de conduite|caces"
+- id: V-29
+  genre: exigences
+  question: "Que faut-il prévoir avant de mesurer une prise de terre ?"
+  traduction: "What must be arranged before measuring an earth electrode?"
+  document: "PR-1109"
+  obligatoires:
+    - "\\bbr\\b|\\bb2v\\b"
+    - "(?:deux|2) (?:personnes|techniciens|intervenants)|(?:deuxième|seconde?|autre) (?:personne|technicien|intervenant)|à deux\\b|binôme"
+    - "sèche|juillet"
+    - "\\bveille\\b"
+    - "responsable (?:d'|de l')?exploitation|verdier|lenoir"
+    - "aucune?[^.]{0,30}(?:intervention|travail|travaux)|(?:pas|sans|ni) (?:d'|de |d'autre )?(?:intervention|travaux)|(?:intervention|travaux)[^.]{0,30}interdit"
+- id: V-30
+  genre: exigences
+  question: "Qui doit être présent et prévenu pour l'essai du groupe électrogène ?"
+  traduction: "Who must be present and informed for the generator test?"
+  document: "PR-1105"
+  obligatoires:
+    - "\\bbr\\b"
+    - "\\bb2v\\b"
+    - "\\b48 ?h"
+    - "responsable (?:d'|de l')?exploitation|verdier|lenoir"
+- id: V-31
+  genre: exigences
+  question: "Quelles précautions prendre avant de tester un différentiel ?"
+  traduction: "What precautions should be taken before testing a residual current device?"
+  document: "PR-1115"
+  obligatoires:
+    - "\\bbe\\b|\\bbr\\b|technicien (?:de |de la |du service )?maintenance"
+    - "utilisateur|usager|occupant"
+    - "ne supporte|serveurs|automates de sécurité"
+    - "(?:accord|autoris|valid)\\w*[^.]{0,60}(?:exploitation|verdier|lenoir)"
+- id: V-32
+  genre: exigences
+  question: "Que faut-il avant de se lancer dans la recherche d'un défaut d'isolement ?"
+  traduction: "What is required before starting to look for an insulation fault?"
+  document: "PR-1108"
+  obligatoires:
+    - "\\bbr\\b"
+    - "responsable (?:d'|de l')?exploitation|verdier|lenoir"
+    - "injecteur"
+    - "pince"
+    - "mégohm|megger"
+- id: V-33
+  genre: exigences
+  question: "Qui peut basculer à la main sur le groupe, et que faut-il savoir avant ?"
+  traduction: "Who can switch to the generator manually, and what must be known beforehand?"
+  document: "PR-1111"
+  obligatoires:
+    - "\\bbr\\b"
+    - "\\bbe\\b"
+    - "\\bform(?:é|ation)"
+    - "prioritaires"
+    - "ond-a|onduleur|charges? sensibles?|subi\\w*[^.]{0,20}coupure"
+- id: V-34
+  genre: exigences
+  question: "À quelles conditions une habilitation électrique est-elle délivrée ?"
+  traduction: "Under what conditions is an electrical qualification issued?"
+  document: "PR-1112"
+  obligatoires:
+    - "directeur"
+    - "chef|hélène morvan"
+    - "formation"
+    - "médica|médecin"
+    - "évaluation|compétences"
+- id: V-35
+  genre: exigences
+  question: "En matière d'habilitation, que doit respecter une entreprise extérieure qui intervient sur nos installations électriques ?"
+  traduction: "Regarding qualifications, what must an outside company comply with when working on our electrical installations?"
+  document: "PR-1112"
+  obligatoires:
+    - "titre"
+    - "avant[^.]{0,40}(?:accès|accéder|entr|pénétr|interven)"
+    - "échu|échéance|suspendu|périm|expir|caduc|valid|à jour"
+- id: V-36
+  genre: exigences
+  question: "Peut-on repousser un contrôle périodique, et à quelles conditions ?"
+  traduction: "Can a periodic inspection be postponed, and under what conditions?"
+  document: "PR-1104-C"
+  obligatoires:
+    - "écrit"
+    - "chef|hélène morvan"
+    - "\\b(?:1|un) mois"
+- id: V-37
+  genre: exigences
+  question: "Quelles règles suivre pour relier les masses à la terre ?"
+  traduction: "What rules must be followed to connect exposed parts to earth?"
+  document: "NT-068"
+  obligatoires:
+    - "toutes? (?:les )?masses?|masses? métalliques?"
+    - "conducteurs? de protection|\\bpe\\b"
+    - "moitié"
+    - "16 ?mm"
+    - "barrette"
+    - "\\bcpi\\b|contrôleur (?:permanent )?d'isolement"
+- id: V-38
+  genre: exigences
+  question: "La prise de terre dépasse la valeur limite. Que faut-il faire, et dans quels délais ?"
+  traduction: "The earth electrode exceeds the limit value. What must be done, and within what time?"
+  document: "NT-068"
+  obligatoires:
+    - "ordre de travail|gmao|\\bot\\b"
+    - "chef|hélène morvan"
+    - "\\b24 ?h"
+    - "amélior|abaiss|rédui|renforc"
+- id: V-39
+  genre: exigences
+  question: "Dans quels cas faut-il remplacer les batteries de l'onduleur ?"
+  traduction: "In which cases must the UPS batteries be replaced?"
+  document: "NT-060"
+  obligatoires:
+    - "\\b(?:5|cinq) ans"
+    - "\\b(?:8|huit) ?min"
+    - "gonfl|fuite|fuit"
+    - "12[,.]4"
+- id: V-40
+  genre: exigences
+  question: "Quels dangers et quelles conditions connaître avant de remplacer un variateur ?"
+  traduction: "What dangers and conditions must be known before replacing a drive?"
+  document: "PR-1113"
+  obligatoires:
+    - "\\b560 ?v|rest\\w+ (?:chargé|sous tension)|condensateur"
+    - "renvo|(?:moteur|convoyeur|ventilateur)[^.]{0,60}(?:entraîn|générat)"
+    - "tensions découpées|en fonctionnement"
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "\\bconsign"
+    - "sauvegard"
+    - "\\b(?:15|quinze) ?min"
+    - "\\b50 ?v"
