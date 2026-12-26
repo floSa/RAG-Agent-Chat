@@ -16,7 +16,7 @@ from src.agent import droits
 from src.agent.chronometrie import Chrono, cumuler
 from src.agent.completude import avertissement
 from src.agent.confiance import neutraliser
-from src.agent.graph_context import reconstruct_section
+from src.agent.graph_context import est_un_titre, reconstruct_section
 from src.agent.llm import (
     PromptFit,
     PromptMeasure,
@@ -431,6 +431,21 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
     }
 
 
+def _parties(ctx: SectionContext) -> dict[str, tuple[str, str]]:
+    """(identifiant, titre) de la partie qui porte chaque élément.
+
+    Une procédure ou un document rendu entier réunit plusieurs parties : la citation
+    doit nommer la sienne, et n'amener que ses figures à elle.
+    """
+    partie = (ctx.section_id, ctx.section_title)
+    parties = {e.node_id: partie for e in (*ctx.before, *ctx.after)}
+    for elem in ctx.elements:
+        parties[elem.node_id] = partie
+        if est_un_titre(elem.label):
+            partie = (elem.node_id, elem.text[:120])
+    return parties
+
+
 def resolve_citations(
     response: str,
     submitted_contexts: list[SectionContext],
@@ -499,6 +514,7 @@ def resolve_citations(
     media_map: dict[str, str] = {}
     elements_map: dict[str, Citation] = {}
     for ctx in submitted_contexts:
+        parties = _parties(ctx)
         # Les éléments des sections voisines sont citables au même titre que
         # ceux de la section trouvée : ils sont dans le prompt.
         for elem in (*ctx.before, *ctx.elements, *ctx.after):
@@ -520,7 +536,7 @@ def resolve_citations(
                     element_id=elem.node_id,
                     filename=ctx.filename,
                     collection=ctx.collection or collections.get(ctx.filename, ""),
-                    section_title=ctx.section_title,
+                    section_title=parties[elem.node_id][1],
                     page_no=elem.page_no,
                     text_excerpt=(elem.text or "")[:150],
                 ),
@@ -611,15 +627,16 @@ def resolve_citations(
     # mais une figure dont le marqueur est tombé à la coupe appartient toujours
     # à la section citée, et la retirer ne corrigerait aucun mensonge.
     sections_citees = {
-        ctx.section_id
+        _parties(ctx)[elem.node_id][0]
         for ctx in submitted_contexts
         for elem in (*ctx.before, *ctx.elements, *ctx.after)
         if elem.node_id in cited
     }
     for ctx in submitted_contexts:
-        if ctx.section_id not in sections_citees:
-            continue
+        parties = _parties(ctx)
         for elem in ctx.elements:
+            if parties[elem.node_id][0] not in sections_citees:
+                continue
             if len(images) >= settings.max_images:
                 break
             if elem.media_url and elem.label.lower() in ("picture", "table"):

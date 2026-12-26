@@ -920,9 +920,13 @@ def _est_une_puce(label: str) -> bool:
     return label.lower().replace("_", "") == "listitem"
 
 
+def _a_une_liste(elements: list[SectionElement]) -> bool:
+    return any(_est_une_puce(e.label) for e in elements)
+
+
 def _mention_extrait(gardes: list[SectionElement], total: int) -> str:
     """Ce qui dit au modèle qu'une liste ne lui est pas donnée en entier."""
-    if len(gardes) >= total or not any(_est_une_puce(e.label) for e in gardes):
+    if len(gardes) >= total or not _a_une_liste(gardes):
         return ""
     return f" ({EXTRAIT} : {len(gardes)} éléments sur {total})"
 
@@ -994,17 +998,17 @@ def _procedure_entiere(
     plus haut titre numéroté au-dessus de l'élément (« 5. Déroulement » pour « 5.2 ») et
     on redescend jusqu'au premier qui tient dans la borne et contient une suite
     d'étapes. La section elle-même est lue entière dès qu'elle contient une liste.
+
+    Si le document entier tient lui aussi, c'est lui qui est rendu : les habilitations,
+    et parfois la manœuvre inverse (« 6. Retour sur le réseau »), sont dans d'autres
+    parties, et rien dans l'extrait ne dit qu'elles manquent.
     """
     if settings.procedure_max_chars <= 0:
         return None
-    if document_entier and ancestry.breadcrumbs and ancestry.source_path:
-        racine = ancestry.breadcrumbs[0].node_id
-        document = _lire_en_entier(racine)
-        if document and any(_est_une_puce(e.label) for e in document):
-            return racine, document
     titres = [b for b in reversed(ancestry.breadcrumbs) if est_un_titre(b.label)]
     if not titres:
         return None
+    partie: tuple[str, list[SectionElement]] | None = None
     lignee = titres[:1]
     for titre in titres[1:]:
         if not _TITRE_NUMEROTE.match(titre.text):
@@ -1014,12 +1018,18 @@ def _procedure_entiere(
         lus = _lire_en_entier(titre.node_id)
         if lus is None:
             continue
-        if sequences(lus) or (
-            titre.node_id == ancestry.section_id
-            and any(_est_une_puce(e.label) for e in lus)
-        ):
-            return titre.node_id, lus
-    return None
+        if sequences(lus):
+            document_entier = True
+        elif titre.node_id != ancestry.section_id or not _a_une_liste(lus):
+            continue
+        partie = (titre.node_id, lus)
+        break
+    if document_entier and ancestry.source_path:
+        racine = ancestry.breadcrumbs[0].node_id
+        document = _lire_en_entier(racine)
+        if document and _a_une_liste(document):
+            return racine, document
+    return partie
 
 
 def _render_element(elem: SectionElement) -> str:
@@ -1245,6 +1255,9 @@ def reconstruct_section(element_id: str, document_entier: bool = False) -> Secti
     if entiere:
         elements, truncated = entiere[1], False
         total = len(elements)
+        if not is_header:
+            # Le document entier : son grand titre le nomme mieux que son fichier.
+            section_text = next((e.text for e in elements if est_un_titre(e.label)), "")
     else:
         children_rows = _get_children(section_id)
         window, truncated = _window_around(
@@ -1297,7 +1310,7 @@ def reconstruct_section(element_id: str, document_entier: bool = False) -> Secti
         markdown=markdown,
         filename=ancestry.filename,
         collection=ancestry.collection,
-        section_title=section_text if is_header else "",
+        section_title=section_text if is_header or entiere else "",
         before=before,
         after=after,
         before_title=before_title,

@@ -84,7 +84,12 @@ def _longue(n: int, label: str = L, numerotee: bool = True):
 
 def test_une_etape_trouvee_ramene_toute_la_procedure(ouvrir) -> None:
     ids = ouvrir(CONSIGNATION)
-    lu = reconstruct_section(ids["Poser le cadenas personnel et la pancarte."])
+    ancre = ids["Poser le cadenas personnel et la pancarte."]
+    # Le document est court : il est rendu entier, avec les habilitations.
+    assert reconstruct_section(ancre).section_id == DOC
+    # Trop long, il laisse la place à la seule partie qui porte la procédure.
+    ouvrir([*CONSIGNATION, (1, H, "4. Annexe"), (2, P, "x" * 11000)])
+    lu = reconstruct_section(ancre)
     assert lu.section_title == "2. Déroulement"
     assert [e.text for e in lu.elements] == [t for _, _, t in CONSIGNATION[5:14]]
     assert not lu.truncated
@@ -93,7 +98,7 @@ def test_une_etape_trouvee_ramene_toute_la_procedure(ouvrir) -> None:
 def test_la_fenetre_ne_coupe_plus_une_longue_suite_d_etapes(ouvrir, monkeypatch) -> None:
     ids = ouvrir(_longue(10))
     ancre = ids["-10. Geste numéro 10."]
-    assert len(reconstruct_section(ancre).elements) == 10
+    assert len(reconstruct_section(ancre).elements) == 12  # deux titres, dix étapes
     monkeypatch.setattr(settings, "procedure_max_chars", 0)
     coupee = reconstruct_section(ancre)
     assert len(coupee.elements) == 7
@@ -107,6 +112,7 @@ def test_plusieurs_passages_d_un_document_court_le_ramenent_entier(ouvrir) -> No
     assert len(lu.elements) == len(CONSIGNATION)
     assert "HC, assisté d'un second intervenant H2V" in lu.markdown
     assert lu.before == lu.after == []
+    assert lu.section_title == "PR-1 - Consignation"
 
 
 def test_un_extrait_de_section_voisine_se_dit_extrait(ouvrir) -> None:
@@ -147,6 +153,21 @@ def test_une_procedure_trop_longue_est_fenetree_et_le_dit(ouvrir, monkeypatch) -
     lu = reconstruct_section(ids["-20. Geste numéro 20."])
     assert len(lu.elements) == 13
     assert EXTRAIT in lu.markdown
+
+
+def test_une_citation_nomme_sa_partie_et_n_amene_que_ses_figures(ouvrir) -> None:
+    ids = ouvrir(CONSIGNATION)
+    ancre = ids["-2. Mesurer entre toutes les phases."]
+    lu = reconstruct_section(ancre)
+    for elem in lu.elements:
+        if elem.text in ("-1. Tester le vérificateur sur une source connue.",
+                         "Le registre est conservé cinq ans."):
+            elem.label, elem.media_url = "picture", f"http://s3/b/{elem.node_id}.png"
+    citations, images = graph_module.resolve_citations(f"Mesurez [src:{ancre}].", [lu], [])
+    assert [c.section_title for c in citations] == ["2.3 Vérification"]
+    assert [i.element_id for i in images] == [
+        ids["-1. Tester le vérificateur sur une source connue."]
+    ]
 
 
 def test_un_document_court_sans_liste_n_est_pas_lu_entier(ouvrir) -> None:
@@ -234,6 +255,19 @@ def test_une_etape_omise_est_signalee_et_donnee() -> None:
 )
 def test_une_reponse_complete_ou_ponctuelle_n_est_pas_signalee(reponse) -> None:
     assert avertissement(reponse, [_source(_elements(*ETAPES))]) == ""
+
+
+def test_la_procedure_voisine_du_meme_document_n_est_pas_reclamee() -> None:
+    aller = _elements("1. Démarrer le groupe.", "2. Passer l'inverseur sur groupe.", "3. Vérifier.")
+    retour = [
+        e.model_copy(update={"node_id": f"f{e.node_id[1:]}"})
+        for e in _elements("1. Passer l'inverseur sur réseau.", "2. Arrêter le groupe.",
+                           "3. Refermer les capots.", "4. Remplir le registre.")
+    ]
+    titre = _elements("6. Retour", label=H)
+    reponse = "Démarrer, passer l'inverseur sur groupe, vérifier. Pas de retour réseau, ni arrêter."
+    reponse += " [src:0000000001] [src:0000000002] [src:0000000003]"
+    assert avertissement(reponse, [_source([*aller, *titre, *retour])]) == ""
 
 
 def test_une_liste_sans_numeros_n_est_pas_une_procedure() -> None:

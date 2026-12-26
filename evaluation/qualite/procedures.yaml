@@ -1,7 +1,7 @@
 # Procédures et exigences : la réponse les donne-t-elle EN ENTIER ?
 #
 # Écrites le 26 décembre 2026, avant d'écrire la correction et avant toute mesure, en
-# lisant les documents du corpus fictif. Aucune n'a servi à régler quoi que ce soit.
+# lisant les documents du corpus fictif. P-10 exceptée, aucune n'a servi à régler.
 # `obligatoires` : un motif par étape ou par exigence de la source. Une seule absente, et
 # la réponse est incomplète. Mêmes conventions de lecture que questions.yaml.
 # `traduction` : écrite à la main, pour chercher sans modèle de langage.
@@ -142,8 +142,10 @@
     - "30 minutes"
     - "5 minutes"
     - "automatique"
+# P-10 : son défaut de recherche a été lu avant la fin de la correction. Elle ne compte
+# donc plus parmi les questions neuves, mais avec les erreurs connues. P-23 la remplace.
 - id: P-10
-  genre: procedure
+  genre: connue
   question: Comment passer le site B sur le groupe électrogène à la main ?
   traduction: How do you manually switch site B to the generator?
   document: PR-1111
@@ -178,6 +180,20 @@
     - "évacu"
     - "responsable exploitation|paul verdier|sophie lenoir"
     - "interdire|accès"
+
+- id: P-23
+  genre: procedure
+  question: Comment contrôle-t-on un différentiel, au bouton test puis à l'appareil de mesure ?
+  traduction: How is a residual current device checked, with the test button and then with the tester?
+  document: PR-1115
+  obligatoires:
+    - "bouton test|bouton de test"
+    - "réarm"
+    - "fiche de tournée|coche"
+    - "raccord|en aval"
+    - "rampe|50 ?%"
+    - "temps de déclenchement"
+    - "5 ?(?:×|x|fois)|cinq fois|tableau 1"
 
 # ─── Exigences ────────────────────────────────────────────────────────────────
 - id: P-13

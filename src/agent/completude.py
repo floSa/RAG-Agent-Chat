@@ -102,7 +102,12 @@ def avertissement(reponse: str, soumises: Sequence[SectionContext]) -> str:
             continue
         vues |= ids
         manquent = [e for e in etapes if not reprise(e)]
-        if len(etapes) - len(manquent) < _ETAPES_REPRISES_MIN or not (manquent or coupee):
+        reprises = len(etapes) - len(manquent)
+        if reprises < _ETAPES_REPRISES_MIN or not (manquent or coupee):
+            continue
+        # Aucune étape citée : quelques mots communs ne suffisent pas, c'est peut-être une
+        # autre procédure du même document (basculer sur le groupe, puis en revenir).
+        if not any(e.identifiants & cites for e in etapes) and 2 * reprises <= len(etapes):
             continue
         source = neutraliser(ctx.filename) or "source"
         if manquent:
