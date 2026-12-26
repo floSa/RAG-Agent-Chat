@@ -407,7 +407,7 @@ async def node_generate(state: AgentState) -> dict[str, Any]:
         next_query = None
 
     soumises = budget[-1].contexts if budget else []
-    if not needs_more and (ajout := avertissement(response, soumises)):
+    if not needs_more and (ajout := avertissement(response, soumises, state["question"])):
         logger.warning("generate: procédure incomplète, avertissement ajouté à la réponse.")
         response += ajout
         if writer:

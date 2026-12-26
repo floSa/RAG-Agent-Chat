@@ -22,8 +22,20 @@ _PART_DES_MOTS = 0.6
 # Une seule étape reprise : la question portait sur un détail, pas sur la procédure.
 _ETAPES_REPRISES_MIN = 2
 _APERCU = 160
+# « Combien de temps… », « à quel couple… » : une valeur est demandée, pas une manœuvre.
+_UNE_VALEUR = re.compile(
+    r"\bcombien\b|\bquel(?:le)?s? (?:couple|courant|delai|distance|duree|frequence|intervalle|"
+    r"periodicite|pression|puissance|resistance|section|seuil|temperature|temps|tension|valeur)"
+)
+# Au-delà, une partie sautée n'est plus recopiée en entier dans l'avertissement.
+_ELEMENTS_CITES_MAX = 8
 
 _SOUS_TITRE = re.compile(r"\s*(\d+(?:\.\d+)*)\.(\d+)[.)]?\s")
+_NUMERO = re.compile(r"\s*(\d+(?:\.\d+)*)[.)]?\s")
+# Les titres de ce qui se fait ou se vérifie AVANT la première étape.
+_PREALABLE = re.compile(
+    r"\b(?:prerequis|pre-requis|habilitation|prepar|prealable|condition|precaution)"
+)
 _IDENTIFIANT = re.compile(r"[a-f0-9]{10}")
 _CITATION = re.compile(r"\[\s*src:[^\]]*\]", re.I)
 
@@ -35,10 +47,13 @@ class _Etape:
     identifiants: frozenset[str]
 
 
-def _mots(texte: str) -> set[str]:
+def _plat(texte: str) -> str:
     plat = unicodedata.normalize("NFKD", texte.lower())
-    plat = "".join(c for c in plat if not unicodedata.combining(c))
-    return {m for m in re.findall(r"[a-z0-9]+", plat) if len(m) >= 4}
+    return "".join(c for c in plat if not unicodedata.combining(c))
+
+
+def _mots(texte: str) -> set[str]:
+    return {m for m in re.findall(r"[a-z0-9]+", _plat(texte)) if len(m) >= 4}
 
 
 def _sous_parties(elements: Sequence[SectionElement]) -> list[list[_Etape]]:
@@ -80,7 +95,66 @@ def _suites(ctx: SectionContext) -> list[tuple[list[_Etape], bool]]:
     return trouvees
 
 
-def avertissement(reponse: str, soumises: Sequence[SectionContext]) -> str:
+def _partie(elements: Sequence[SectionElement], rang: int) -> list[SectionElement]:
+    """Ce que porte le titre placé à `rang`, sous-titres numérotés compris."""
+    numero = _NUMERO.match(elements[rang].text)
+    contenu = []
+    for elem in elements[rang + 1 :]:
+        if est_un_titre(elem.label):
+            dessous = _NUMERO.match(elem.text)
+            if not (numero and dessous and dessous[1].startswith(f"{numero[1]}.")):
+                break
+        contenu.append(elem)
+    return contenu
+
+
+def _racines(texte: str) -> list[str]:
+    """Les mots utiles, réduits à leur début : « vérification » et « vérifie » se valent."""
+    return [m[:5] for m in re.findall(r"[a-z]+", _plat(texte)) if len(m) >= 4]
+
+
+def _sous_partie_demandee(question: str, ctx: SectionContext) -> list[SectionElement] | None:
+    """La sous-partie (« 5.3 ») que la question nomme, si elle ne demande qu'elle.
+
+    « Comment vérifier l'absence de tension ? » porte sur un geste de la consignation :
+    réclamer les autres serait une fausse alerte. Dès que la question nomme aussi l'acte
+    du document (le premier mot de son titre), elle porte sur la procédure entière.
+    """
+    posee = set(_racines(question))
+    titres = [i for i, e in enumerate(ctx.elements) if est_un_titre(e.label)]
+    if not posee or not titres:
+        return None
+    acte = _racines(ctx.elements[titres[0]].text)[:1]
+    if not acte or acte[0] in posee:
+        return None
+    for i in titres:
+        titre = ctx.elements[i].text
+        nom = _racines(re.sub(r"\([^)]*\)", " ", titre))
+        if _SOUS_TITRE.match(titre) and nom and posee.issuperset(nom):
+            return [ctx.elements[i], *_partie(ctx.elements, i)]
+    return None
+
+
+def _prealables(
+    ctx: SectionContext, etapes: list[_Etape]
+) -> list[tuple[SectionElement, list[SectionElement]]]:
+    """Les parties à lire avant ces étapes : habilitations, préparation, conditions."""
+    rangs = {e.node_id: i for i, e in enumerate(ctx.elements)}
+    debut = rangs.get(etapes[0].element.node_id, 0)
+    parties = []
+    for i, elem in enumerate(ctx.elements[:debut]):
+        if not (est_un_titre(elem.label) and _NUMERO.match(elem.text)):
+            continue
+        contenu = [e for e in _partie(ctx.elements, i) if e.text.strip()]
+        # Une partie qui contient les étapes n'est pas à lire avant elles.
+        if contenu and _PREALABLE.search(_plat(elem.text)) and rangs[contenu[-1].node_id] < debut:
+            parties.append((elem, contenu))
+    return parties
+
+
+def avertissement(
+    reponse: str, soumises: Sequence[SectionContext], question: str = ""
+) -> str:
     """Le texte à ajouter à la réponse. Vide si elle est complète ou ponctuelle."""
     cites = {i for bloc in _CITATION.findall(reponse) for i in _IDENTIFIANT.findall(bloc)}
     mots = _mots(_CITATION.sub(" ", reponse))
@@ -91,7 +165,20 @@ def avertissement(reponse: str, soumises: Sequence[SectionContext]) -> str:
             bool(attendus) and len(attendus & mots) >= _PART_DES_MOTS * len(attendus)
         )
 
-    suites = [(s, coupee, ctx) for ctx in soumises for s, coupee in _suites(ctx)]
+    def partie_reprise(titre: SectionElement, contenu: list[SectionElement]) -> bool:
+        ids = frozenset({titre.node_id})
+        return bool(ids & cites) or any(reprise(_Etape(e, frozenset({e.node_id}))) for e in contenu)
+
+    prealables_dus = not _UNE_VALEUR.search(_plat(question))
+    demandees = {
+        ctx.section_id: {e.node_id for e in lue}
+        for ctx in soumises if (lue := _sous_partie_demandee(question, ctx)) is not None
+    }
+    suites = [
+        (s, coupee, ctx) for ctx in soumises for s, coupee in _suites(ctx)
+        if ctx.section_id not in demandees
+        or all(e.element.node_id in demandees[ctx.section_id] for e in s)
+    ]
     # Une suite lue entière dans une source l'emporte sur son extrait dans une autre.
     suites.sort(key=lambda s: (s[1], -len(s[0])))
     vues: set[str] = set()
@@ -103,13 +190,20 @@ def avertissement(reponse: str, soumises: Sequence[SectionContext]) -> str:
         vues |= ids
         manquent = [e for e in etapes if not reprise(e)]
         reprises = len(etapes) - len(manquent)
+        source = neutraliser(ctx.filename) or "source"
+        # La réponse déroule la procédure : ce qui la précède compte aussi.
+        if reprises > len(manquent) and prealables_dus and ctx.section_id not in demandees:
+            for titre, contenu in _prealables(ctx, etapes):
+                if titre.node_id in vues or partie_reprise(titre, contenu):
+                    continue
+                vues |= {titre.node_id, *(e.node_id for e in contenu)}
+                alertes += _partie_sautee(source, titre, contenu)
         if reprises < _ETAPES_REPRISES_MIN or not (manquent or coupee):
             continue
         # Aucune étape citée : quelques mots communs ne suffisent pas, c'est peut-être une
         # autre procédure du même document (basculer sur le groupe, puis en revenir).
         if not any(e.identifiants & cites for e in etapes) and 2 * reprises <= len(etapes):
             continue
-        source = neutraliser(ctx.filename) or "source"
         if manquent:
             alertes.append(
                 f"{source} : {len(manquent)} étape(s) sur {len(etapes)} ne sont pas "
@@ -123,6 +217,18 @@ def avertissement(reponse: str, soumises: Sequence[SectionContext]) -> str:
     if not alertes:
         return ""
     return "\n\n" + "\n".join([TITRE, "", *alertes, "", "Lire la source entière avant d'agir."])
+
+
+def _partie_sautee(
+    source: str, titre: SectionElement, contenu: list[SectionElement]
+) -> list[str]:
+    lignes = [f"{source} : la partie « {_apercu(titre.text)} » n'est pas reprise ci-dessus."]
+    lignes += [
+        f"- {_apercu(e.text)} [src:{e.node_id}]" for e in contenu[:_ELEMENTS_CITES_MAX]
+    ]
+    if (reste := len(contenu) - _ELEMENTS_CITES_MAX) > 0:
+        lignes.append(f"- et {reste} autre(s) élément(s), à lire dans la source.")
+    return lignes
 
 
 def _apercu(texte: str) -> str:

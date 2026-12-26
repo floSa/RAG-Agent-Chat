@@ -9,7 +9,7 @@ from typing import Any, NamedTuple
 import httpx
 from jinja2 import Environment, FileSystemLoader, TemplateError, select_autoescape
 
-from src.agent.confiance import neutraliser_les_roles
+from src.agent.confiance import FiltreDuCadre, neutraliser_les_roles
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.flux_llm import LecteurDeFlux, charge_du_corps
 from src.agent.settings import settings
@@ -1084,6 +1084,7 @@ async def generate_stream(
     # cette construction ; si un lot ultérieur veut partager un client, c'est
     # un client PAR THREAD, et cette ligne est l'endroit où l'écrire.
     lecteur = LecteurDeFlux()
+    filtre = FiltreDuCadre()
     async with (
         httpx.AsyncClient(timeout=timeout, headers=dialecte.headers) as client,
         client.stream("POST", dialecte.url_chat, json=payload) as resp,
@@ -1093,10 +1094,12 @@ async def generate_stream(
             # Le texte est cédé tout de suite ; les fragments d'appel d'outil
             # sont rangés par le lecteur et ne seront jugés qu'après la boucle.
             delta = lecteur.lire(line)
-            if delta:
-                yield delta
+            if delta and (visible := filtre.lire(delta)):
+                yield visible
             if lecteur.termine:
                 break
+    if visible := filtre.lire("", fin=True):
+        yield visible
 
     # L'APPEL D'OUTIL NE SE JUGE QU'ICI, ET LE RAPPEL NE PART QU'UNE FOIS.
     #

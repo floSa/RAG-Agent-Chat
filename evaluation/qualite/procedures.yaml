@@ -4,6 +4,10 @@
 # lisant les documents du corpus fictif. P-10 exceptée, aucune n'a servi à régler.
 # `obligatoires` : un motif par étape ou par exigence de la source. Une seule absente, et
 # la réponse est incomplète. Mêmes conventions de lecture que questions.yaml.
+# `ajoutes` : points oubliés, ajoutés le 26 décembre APRÈS lecture des 100 réponses de la
+# mesure courte : habilitations, préavis, préparation, étapes à deux actions. Relevés dans
+# les documents, sur la même règle pour toutes. La décision exige les deux lectures, avec
+# et sans eux. P-08 n'en a pas : elle porte sur un seul geste de la consignation.
 # `traduction` : écrite à la main, pour chercher sans modèle de langage.
 #
 # genre procedure : toutes les étapes, dans la source la plus directe.
@@ -26,6 +30,14 @@
     - "sectionneur de (?:mise à la )?terre|malt|mise à la terre"
     - "sectionneur bt|côté secondaire"
     - "attestation"
+  ajoutes:
+    - "bon de travail|accord écrit"
+    - "délest"
+    - "pr-1111|bascul"
+    - "poste de garde"
+    - "\\bhc\\b"
+    - "\\bh2v\\b"
+    - "10 jours|dix jours"
 - id: P-02
   genre: procedure
   question: Comment remplacer un disjoncteur de départ dans une armoire divisionnaire ?
@@ -42,6 +54,10 @@
     - "déclencheur|\\bir\\b"
     - "déconsign"
     - "à vide"
+  ajoutes:
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "même calibre"
 - id: P-03
   genre: procedure
   question: Je dois changer les batteries de l'onduleur OND-A, je fais comment ?
@@ -57,6 +73,11 @@
     - "205 v|tension de chaque tiroir"
     - "redémarr"
     - "24 heures|24 h\\b"
+  ajoutes:
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "sous tension|384 v"
+    - "5 jours|cinq jours"
 - id: P-04
   genre: procedure
   question: Le contrôleur d'isolement du site B signale un défaut. Comment le trouver puis l'éliminer ?
@@ -73,6 +94,9 @@
     - "cause|humidité"
     - "répar|remplac"
     - "100 kω"
+  ajoutes:
+    - "\\bbr\\b"
+    - "sophie lenoir|responsable exploitation"
 - id: P-05
   genre: procedure
   question: Comment mesurer la résistance de la prise de terre avec des piquets ?
@@ -87,6 +111,11 @@
     - "29 m"
     - "10 ?%"
     - "referm"
+  ajoutes:
+    - "\\bbr\\b|\\bb2v\\b"
+    - "deux (?:personnes|techniciens)"
+    - "période sèche|juillet"
+    - "la veille|responsable exploitation"
 - id: P-06
   genre: procedure
   question: Quelle est la marche à suivre pour remplacer un BAES ?
@@ -101,6 +130,10 @@
     - "date de mise en service|marqueur"
     - "voyant"
     - "24 heures|24 h\\b"
+  ajoutes:
+    - "\\bb1v\\b"
+    - "nacelle|pemp"
+    - "même type"
 - id: P-07
   genre: procedure
   question: Comment remplacer un variateur de vitesse sans danger ?
@@ -116,6 +149,10 @@
     - "sens de rotation|charg\\w+ les paramètres|paramètres sauvegardés"
     - "essai en charge|déconsign"
     - "filtre cem"
+  ajoutes:
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "bloqu"
 - id: P-08
   genre: procedure
   question: Comment vérifie-t-on l'absence de tension sur une armoire avant d'y travailler ?
@@ -142,6 +179,10 @@
     - "30 minutes"
     - "5 minutes"
     - "automatique"
+  ajoutes:
+    - "\\bbr\\b"
+    - "\\bb2v\\b"
+    - "48 h"
 # P-10 : son défaut de recherche a été lu avant la fin de la correction. Elle ne compte
 # donc plus parmi les questions neuves, mais avec les erreurs connues. P-23 la remplace.
 - id: P-10
@@ -155,6 +196,8 @@
     - "délest"
     - "inverseur"
     - "trois phases|tensions et courants|tensions et (?:les )?courants"
+  ajoutes:
+    - "\\bbr\\b|\\bbe\\b"
 - id: P-11
   genre: procedure
   question: Que fait-on, dans l'ordre, pour resserrer les connexions d'un TGBT ?
@@ -168,6 +211,11 @@
     - "couple"
     - "vernis"
     - "corps étranger|outillage|chiffons"
+  ajoutes:
+    - "\\bhc\\b|\\bhta\\b"
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "10 jours|dix jours"
 - id: P-12
   genre: procedure
   question: Il y a un accident électrique dans un atelier, quelles sont toutes les actions à faire ?
@@ -180,6 +228,9 @@
     - "évacu"
     - "responsable exploitation|paul verdier|sophie lenoir"
     - "interdire|accès"
+  ajoutes:
+    - "poste de garde"
+    - "astreinte"
 
 - id: P-23
   genre: procedure
@@ -194,6 +245,11 @@
     - "rampe|50 ?%"
     - "temps de déclenchement"
     - "5 ?(?:×|x|fois)|cinq fois|tableau 1"
+  ajoutes:
+    - "\\bbe\\b"
+    - "\\bbr\\b"
+    - "utilisateurs"
+    - "ne supporte pas|accord du responsable"
 
 # ─── Exigences ────────────────────────────────────────────────────────────────
 - id: P-13
@@ -292,6 +348,11 @@
     - "identifier|son repère|condamnation, identification|et identification"
     - "source connue|entre phases|identification, vérification"
     - "mise à la terre|malt"
+  ajoutes:
+    - "\\bbc\\b"
+    - "\\bbr\\b"
+    - "bon de travail"
+    - "5 minutes|cinq minutes"
 - id: Q-058
   genre: connue
   question: qui a le droit de consigner le poste 20 kV ?

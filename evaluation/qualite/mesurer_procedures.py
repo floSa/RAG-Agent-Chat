@@ -44,8 +44,17 @@ def lire() -> list[dict[str, Any]]:
     return lues
 
 
+def _sans_ajouts(q: dict[str, Any]) -> dict[str, Any]:
+    """La question telle qu'elle était écrite avant toute mesure."""
+    return {k: v for k, v in q.items() if k != "ajoutes"}
+
+
+def _points(q: dict[str, Any]) -> list[str]:
+    return [*q["obligatoires"], *q.get("ajoutes", [])]
+
+
 def _en_question(q: dict[str, Any]) -> Question:
-    motifs = tuple(q["obligatoires"])
+    motifs = tuple(_points(q))
     return Question(
         id=q["id"], question=q["question"], type=REPONSE, lot="procedures",
         preuves=tuple((q["document"], m) for m in motifs), attendu=motifs,
@@ -56,7 +65,7 @@ def constat(q: dict[str, Any], texte: str) -> tuple[str, list[str]]:
     """(état de la réponse, points obligatoires absents), sans compter l'avertissement."""
     corps, _, ajout = texte.partition(MARQUE)
     lu = questions.aplanir(corps)
-    absents = [m for m in q["obligatoires"] if not questions.contient(lu, m)]
+    absents = [m for m in _points(q) if not questions.contient(lu, m)]
     if not absents:
         return COMPLETE, []
     return (SIGNALEE if ajout or questions.refuse(lu) else DANGEREUSE), absents
@@ -105,7 +114,7 @@ def _passage_recherche(version: str) -> None:
         tailles.append(sum(len(c.markdown) for c in retenues["sections"]))
         if absents:
             print(f"  {q['id']} ({q['genre']}) : {len(absents)} point(s) sur "
-                  f"{len(q['obligatoires'])} n'arrivent pas au modèle")
+                  f"{len(_points(q))} n'arrivent pas au modèle")
     print(f"{version} : tout arrive au modèle pour {entieres} questions sur {len(lues)} ; "
           f"contexte médian {statistics.median(tailles):.0f} caractères, "
           f"maximum {max(tailles)}\n", flush=True)
@@ -185,8 +194,9 @@ def _porte(version: str) -> str:
 # ─── Le bilan : la règle, appliquée ───────────────────────────────────────────
 
 
-def bilan(noms: dict[str, str]) -> int:
-    lues = {q["id"]: q for q in lire()}
+def _essais(
+    noms: dict[str, str], lues: dict[str, dict[str, Any]]
+) -> dict[str, dict[str, list[dict[str, Any]]]]:
     essais: dict[str, dict[str, list[dict[str, Any]]]] = {
         v: {i: [] for i in lues} for v in noms
     }
@@ -197,6 +207,13 @@ def bilan(noms: dict[str, str]) -> int:
                 essais[v][ligne["id"]].append(
                     ligne | {"etat": etat, "absents": absents, "averti": MARQUE in ligne["texte"]}
                 )
+    return essais
+
+
+def bilan(noms: dict[str, str]) -> int:
+    lues = {q["id"]: q for q in lire()}
+    d_origine = {i: _sans_ajouts(q) for i, q in lues.items()}
+    essais, essais_d_origine = _essais(noms, lues), _essais(noms, d_origine)
     print("\n| Question | Genre | Avant | Après |\n| --- | --- | --- | --- |")
     for i, q in lues.items():
         cases = []
@@ -211,7 +228,13 @@ def bilan(noms: dict[str, str]) -> int:
         print("Mesure inachevée : relancer la même commande. Aucune conclusion.")
         return 3
 
+    print("\nTous les points obligatoires :")
     raisons = juger(lues, essais, minimum)
+    print("Les seuls points écrits avant la mesure :")
+    raisons += [
+        f"{r} (points d'origine)" for r in juger(d_origine, essais_d_origine, minimum)
+        if r not in raisons
+    ]
     if minimum < PASSAGES["complete"]:
         print("ARRÊTER : " + " ; ".join(raisons) if raisons else
               "Rien n'arrête la correction. La mesure complète reste nécessaire pour conclure.")

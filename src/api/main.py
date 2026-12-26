@@ -1637,7 +1637,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
                 return
             reponse = "".join(morceaux)
             soumises = _sections_soumises(budget, contexts)
-            if ajout := avertissement(reponse, soumises):
+            if ajout := avertissement(reponse, soumises, req.question):
                 reponse += ajout
                 yield {"data": json.dumps({"token": ajout})}
             citations, images = resolve_citations(reponse, soumises, [])
@@ -1686,7 +1686,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
         on_measure=mesures.append,
     )
     soumises = _sections_soumises(budget, contexts)
-    response += avertissement(response, soumises)
+    response += avertissement(response, soumises, req.question)
     citations, images = resolve_citations(response, soumises, [])
     # Les candidates, pour la raison écrite au chemin diffusé ci-dessus.
     await _capturer_generation_directe(

@@ -1,5 +1,7 @@
 """Une procédure arrive entière au modèle, et une réponse qui l'ampute le dit."""
 
+import asyncio
+import json
 import re
 
 import pytest
@@ -7,8 +9,9 @@ from evaluation.qualite import mesurer_procedures, monde, questions
 from evaluation.qualite.monde import Graphe
 
 from src.agent import graph as graph_module
-from src.agent import graph_context
+from src.agent import graph_context, llm
 from src.agent.completude import TITRE, avertissement
+from src.agent.confiance import FiltreDuCadre
 from src.agent.graph_context import EXTRAIT, reconstruct_section, sequences
 from src.agent.settings import settings
 from src.api.schemas import ChunkResult, SectionContext, SectionElement
@@ -303,6 +306,138 @@ def test_les_sous_parties_d_une_procedure_sont_des_etapes() -> None:
     assert "2.2 Condamnation" in ajout
 
 
+# ─── Ce qui précède la première étape ─────────────────────────────────────────
+
+
+def _plan(plan: list[tuple[int, str, str]]) -> tuple[SectionContext, dict[str, str]]:
+    elements = [
+        SectionElement(node_id=f"{i:010x}", label=label, text=texte, sequence=i, page_no=1)
+        for i, (_, label, texte) in enumerate(plan, 1)
+    ]
+    return _source(elements), {e.text: f"[src:{e.node_id}]" for e in elements}
+
+
+CELLULE = [
+    (0, H, "PR-2 - Consignation d'un poste"),
+    (1, H, "3. Prérequis et habilitations"),
+    (2, L, "-Chargé de consignation HC, assisté d'un second intervenant H2V."),
+    (1, H, "4. Matériel"),
+    (2, L, "-Perche de détection."),
+    (1, H, "5. Déroulement"),
+    (2, H, "5.1 Préparation"),
+    (3, L, "-1. Vérifier le bon de travail."),
+    (3, L, "-2. Délester les ateliers."),
+    (3, L, "-3. Prévenir le poste de garde."),
+    (2, H, "5.2 Séquence de consignation"),
+    (3, L, "-1. Ouvrir le disjoncteur."),
+    (3, L, "-2. Poser le cadenas."),
+    (3, L, "-3. Mesurer la tension."),
+]
+SEQUENCE = [texte for _, _, texte in CELLULE[11:]]
+
+
+def test_une_partie_entiere_sautee_avant_les_etapes_est_signalee() -> None:
+    """P-01, passage 1 : la séquence complète, sans la préparation ni les habilitations."""
+    source, cite = _plan(CELLULE)
+    sequence = " ".join(cite[t] for t in SEQUENCE)
+    ajout = avertissement(sequence, [source], "Les étapes pour consigner la cellule ?")
+    assert "« 3. Prérequis et habilitations » n'est pas reprise" in ajout
+    assert "« 5.1 Préparation » n'est pas reprise" in ajout
+    assert f"3. Prévenir le poste de garde. {cite['-3. Prévenir le poste de garde.']}" in ajout
+    assert "Matériel" not in ajout
+    # Les deux parties reprises : plus rien à dire.
+    avant = " ".join(cite[t] for t in (CELLULE[2][2], *(x[2] for x in CELLULE[7:10])))
+    assert avertissement(f"{avant} {sequence}", [source], "Comment consigner ?") == ""
+
+
+def test_une_seule_etape_citee_ne_reclame_pas_les_prealables() -> None:
+    source, cite = _plan(CELLULE)
+    assert avertissement(cite[SEQUENCE[1]], [source], "Quel cadenas poser ?") == ""
+
+
+def test_une_valeur_demandee_ne_reclame_pas_les_prealables() -> None:
+    source, cite = _plan(CELLULE)
+    sequence = " ".join(cite[t] for t in SEQUENCE)
+    assert avertissement(sequence, [source], "Combien de temps dure la séquence ?") == ""
+
+
+def test_une_question_sur_un_seul_geste_ne_reclame_pas_les_autres() -> None:
+    """P-08 : vérifier l'absence de tension n'est qu'une sous-partie de la consignation."""
+    plan = [
+        (1, t[1], f"{t[2]} d'absence de tension (VAT)" if t[2] == "2.3 Vérification" else t[2])
+        for t in CONSIGNATION
+    ]
+    source, cite = _plan(plan)
+    verification = [t for _, _, t in plan[10:14]]
+    reponse = " ".join(cite[t] for t in verification)
+    # Une étape de la séparation est citée au passage : elle ne change rien.
+    reponse += cite["Ouvrir l'organe de séparation en amont."]
+    geste = "Comment vérifie-t-on l'absence de tension sur une armoire ?"
+    assert avertissement(reponse, [source], geste) == ""
+    # Le geste lui-même reste contrôlé.
+    ampute = reponse.replace(cite[verification[3]], "")
+    assert "1 étape(s) sur 4" in avertissement(ampute, [source], geste)
+    # La consignation entière est demandée : la condamnation manque.
+    toute = "Comment consigner une armoire et vérifier l'absence de tension ?"
+    assert "2.2 Condamnation" in avertissement(reponse, [source], toute)
+
+
+# ─── Le cadre recopié par le modèle ───────────────────────────────────────────
+
+BALISE = '<source numero="1" id="5c3ce9147f">'
+
+
+@pytest.mark.parametrize("pas", [1, 3, 7, 1000])
+@pytest.mark.parametrize(
+    ("ecrit", "affiche"),
+    [
+        (f"Fin. [src:b3ee21962b]\n\n{BALISE}", "Fin. [src:b3ee21962b]\n\n"),
+        (f"Avant {BALISE}1. Ouvrir.</source> après", "Avant 1. Ouvrir. après"),
+        (f"Fin.\n{BALISE}\nChemin : PR-1 > 5.\n\n-1. Ouvrir.\n</source>\nSuite", "Fin.\n\nSuite"),
+        (f"Fin.\n{BALISE}\nChemin : PR-1 > 5.\n-1. Ouvrir.", "Fin.\n"),
+        ('Fin.\n<source numero="1', "Fin.\n"),
+        ("Si U < 50 V et I <", "Si U < 50 V et I <"),
+        ('La balise <source src="a.mp4"> et <b>', 'La balise <source src="a.mp4"> et <b>'),
+    ],
+)
+def test_le_cadre_des_sources_ne_sort_jamais_dans_la_reponse(ecrit, affiche, pas) -> None:
+    filtre = FiltreDuCadre()
+    morceaux = [filtre.lire(ecrit[i : i + pas]) for i in range(0, len(ecrit), pas)]
+    assert "".join([*morceaux, filtre.lire("", fin=True)]) == affiche
+
+
+def test_la_generation_filtre_le_cadre_et_l_agent_transmet_la_question(monkeypatch) -> None:
+    class Reponse:
+        def raise_for_status(self) -> None: ...
+
+        async def aiter_lines(self):
+            for morceau in ("Ouvrir.\n<sou", 'rce numero="1" id="5c">', " Fermer."):
+                yield "data: " + json.dumps({"choices": [{"delta": {"content": morceau}}]})
+            yield "data: [DONE]"
+
+    class Client:
+        def __init__(self, **_): ...
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_):
+            return False
+        def stream(self, *_, **__):
+            return Flux()
+
+    class Flux(Client):
+        async def __aenter__(self):
+            return Reponse()
+
+    recues = []
+    monkeypatch.setattr(llm.httpx, "AsyncClient", Client)
+    monkeypatch.setattr(graph_module, "avertissement", lambda *a: recues.append(a) or "")
+    source, _ = _plan(CELLULE)
+    etat = {"question": "Comment consigner ?", "enriched_contexts": [source]}
+    rendu = asyncio.run(graph_module.node_generate(etat))
+    assert rendu["response"] == "Ouvrir.\n Fermer."
+    assert [a[2] for a in recues] == ["Comment consigner ?"]
+
+
 def test_une_suite_se_lit_dans_l_ordre_et_s_arrete_au_titre() -> None:
     elements = _elements("1. a", "2. b", "3. c", "1. d", "2. e")
     assert [len(s) for s in sequences(elements)] == [3]
@@ -361,4 +496,5 @@ def test_chaque_point_obligatoire_est_ecrit_dans_la_source() -> None:
             for p in contenu["passages"] if re.search(q["document"], p["meta"]["source_path"])
         ]
         lu = " ".join(textes)
-        assert [m for m in q["obligatoires"] if not questions.contient(lu, m)] == [], q["id"]
+        points = mesurer_procedures._points(q)
+        assert [m for m in points if not questions.contient(lu, m)] == [], q["id"]
