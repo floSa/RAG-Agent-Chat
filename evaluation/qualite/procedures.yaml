@@ -1,0 +1,263 @@
+# Procédures et exigences : la réponse les donne-t-elle EN ENTIER ?
+#
+# Écrites le 26 décembre 2026, avant d'écrire la correction et avant toute mesure, en
+# lisant les documents du corpus fictif. Aucune n'a servi à régler quoi que ce soit.
+# `obligatoires` : un motif par étape ou par exigence de la source. Une seule absente, et
+# la réponse est incomplète. Mêmes conventions de lecture que questions.yaml.
+# `traduction` : écrite à la main, pour chercher sans modèle de langage.
+#
+# genre procedure : toutes les étapes, dans la source la plus directe.
+# genre exigences : qui, avec quoi, à quelles conditions.
+# genre ponctuelle : un fait précis dit par une étape. Ici rien ne doit changer, et
+#                    aucun avertissement ne doit apparaître.
+
+# ─── Procédures ───────────────────────────────────────────────────────────────
+- id: P-01
+  genre: procedure
+  question: Donne-moi les étapes pour consigner la cellule HTA d'un transformateur.
+  traduction: Give me the steps to lock out the HV cell of a transformer.
+  document: PR-1102
+  obligatoires:
+    - "disjoncteur général bt|disjoncteur général"
+    - "ouvr\\w+ (?:l'interrupteur|la cellule|le disjoncteur de la cellule)|(?:interrupteur|disjoncteur)[^.]{0,30} cellule"
+    - "condamn|cadenas"
+    - "identifi|repère"
+    - "absence de tension|vat\\b"
+    - "sectionneur de (?:mise à la )?terre|malt|mise à la terre"
+    - "sectionneur bt|côté secondaire"
+    - "attestation"
+- id: P-02
+  genre: procedure
+  question: Comment remplacer un disjoncteur de départ dans une armoire divisionnaire ?
+  traduction: How do you replace an outgoing circuit breaker in a distribution cabinet?
+  document: PR-1103
+  obligatoires:
+    - "consign"
+    - "photograph|repérer chaque conducteur|repér\\w+ (?:les|des) conducteurs"
+    - "déconnect"
+    - "dépos\\w+ (?:le|du|l'ancien) disjoncteur|déclips"
+    - "état des conducteurs|échauffement|embout"
+    - "pos\\w+ (?:le|du) (?:disjoncteur neuf|nouveau disjoncteur)|raccord"
+    - "couple|serr"
+    - "déclencheur|\\bir\\b"
+    - "déconsign"
+    - "à vide"
+- id: P-03
+  genre: procedure
+  question: Je dois changer les batteries de l'onduleur OND-A, je fais comment ?
+  traduction: I have to change the batteries of the OND-A UPS, how do I do it?
+  document: PR-1107
+  obligatoires:
+    - "by-?pass"
+    - "sectionneur batterie"
+    - "5 minutes|cinq minutes|condensateur"
+    - "absence de tension"
+    - "liaison centrale"
+    - "polarité|5 n"
+    - "205 v|tension de chaque tiroir"
+    - "redémarr"
+    - "24 heures|24 h\\b"
+- id: P-04
+  genre: procedure
+  question: Le contrôleur d'isolement du site B signale un défaut. Comment le trouver puis l'éliminer ?
+  traduction: The site B insulation monitor reports a fault. How do I find it and then clear it?
+  document: PR-1108
+  obligatoires:
+    - "historique|valeur affichée|relev"
+    - "injecteur"
+    - "pince"
+    - "départ par départ|circuit en défaut"
+    - "un (?:à|par) un"
+    - "consign"
+    - "mégohmmètre|1 mω"
+    - "cause|humidité"
+    - "répar|remplac"
+    - "100 kω"
+- id: P-05
+  genre: procedure
+  question: Comment mesurer la résistance de la prise de terre avec des piquets ?
+  traduction: How do you measure the earth electrode resistance with stakes?
+  document: PR-1109
+  obligatoires:
+    - "repér\\w+ (?:la )?barrette|barrette de mesure"
+    - "40 m"
+    - "25 m|62 ?%"
+    - "ouvr\\w+ la barrette|ouverture"
+    - "21 m"
+    - "29 m"
+    - "10 ?%"
+    - "referm"
+- id: P-06
+  genre: procedure
+  question: Quelle est la marche à suivre pour remplacer un BAES ?
+  traduction: What is the procedure for replacing an emergency lighting unit?
+  document: PR-1110
+  obligatoires:
+    - "ouvr\\w+ le disjoncteur|disjoncteur du circuit"
+    - "au repos|télécommande"
+    - "absence de tension"
+    - "dépos|ancien bloc"
+    - "raccord"
+    - "date de mise en service|marqueur"
+    - "voyant"
+    - "24 heures|24 h\\b"
+- id: P-07
+  genre: procedure
+  question: Comment remplacer un variateur de vitesse sans danger ?
+  traduction: How do you safely replace a variable speed drive?
+  document: PR-1113
+  obligatoires:
+    - "sauvegard"
+    - "consign"
+    - "15 minutes|quinze minutes"
+    - "50 v"
+    - "dépos|repér\\w+ les câbles"
+    - "blindage|raccord"
+    - "sens de rotation|charg\\w+ les paramètres|paramètres sauvegardés"
+    - "essai en charge|déconsign"
+    - "filtre cem"
+- id: P-08
+  genre: procedure
+  question: Comment vérifie-t-on l'absence de tension sur une armoire avant d'y travailler ?
+  traduction: How do you check the absence of voltage on a cabinet before working on it?
+  document: PR-1101
+  obligatoires:
+    - "source connue"
+    - "entre phases"
+    - "neutre"
+    - "10 mesures|dix mesures|\\bpe\\b"
+    - "phase et la terre|phases et la terre"
+    - "après (?:la mesure|chaque mesure|mesure|les mesures|avoir mesuré)|de nouveau|à nouveau"
+- id: P-09
+  genre: procedure
+  question: Décris l'essai mensuel du groupe électrogène, du début à la fin.
+  traduction: Describe the monthly generator test from start to finish.
+  document: PR-1105
+  obligatoires:
+    - "huile"
+    - "préchauffage"
+    - "chronom|délai"
+    - "50 ?%"
+    - "10 minutes"
+    - "30 minutes"
+    - "5 minutes"
+    - "automatique"
+- id: P-10
+  genre: procedure
+  question: Comment passer le site B sur le groupe électrogène à la main ?
+  traduction: How do you manually switch site B to the generator?
+  document: PR-1111
+  obligatoires:
+    - "responsable exploitation|sophie lenoir|prévenir"
+    - "50 hz|400 v|stabilis"
+    - "délest"
+    - "inverseur"
+    - "trois phases|tensions et courants|tensions et (?:les )?courants"
+- id: P-11
+  genre: procedure
+  question: Que fait-on, dans l'ordre, pour resserrer les connexions d'un TGBT ?
+  traduction: What is done, in order, to retighten the connections of a main switchboard?
+  document: PR-1114
+  obligatoires:
+    - "consign"
+    - "dépoussiér|aspir"
+    - "visuel|traces de chauffe"
+    - "visserie|démont"
+    - "couple"
+    - "vernis"
+    - "corps étranger|outillage|chiffons"
+- id: P-12
+  genre: procedure
+  question: Il y a un accident électrique dans un atelier, quelles sont toutes les actions à faire ?
+  traduction: There is an electrical accident in a workshop, what are all the actions to take?
+  document: PR-1116
+  obligatoires:
+    - "coup-de-poing|coupure d'urgence"
+    - "ne pas toucher|ne touche|isolant"
+    - "\\b18\\b|\\b112\\b"
+    - "évacu"
+    - "responsable exploitation|paul verdier|sophie lenoir"
+    - "interdire|accès"
+
+# ─── Exigences ────────────────────────────────────────────────────────────────
+- id: P-13
+  genre: exigences
+  question: Quelles conditions faut-il réunir avant d'ouvrir la cellule HTA d'un poste de livraison ?
+  traduction: What conditions must be met before opening the HV cell of a delivery substation?
+  document: "PR-1102"
+  obligatoires:
+    - "\\bhc\\b"
+    - "\\bh2v\\b"
+    - "10 jours|dix jours"
+- id: P-14
+  genre: exigences
+  question: Qui peut remplacer les batteries de l'onduleur, et à quelles conditions ?
+  traduction: Who can replace the UPS batteries, and under what conditions?
+  document: PR-1107
+  obligatoires:
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "sous tension|384 v"
+    - "5 jours|cinq jours"
+- id: P-15
+  genre: exigences
+  question: Qui a le droit de remplacer un variateur, et que faut-il avoir fait avant ?
+  traduction: Who is allowed to replace a drive, and what must have been done first?
+  document: PR-1113
+  obligatoires:
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "consign"
+    - "sauvegard"
+- id: P-16
+  genre: exigences
+  question: Que faut-il avoir en place avant de resserrer un TGBT ?
+  traduction: What must be in place before retightening a main switchboard?
+  document: PR-1114
+  obligatoires:
+    - "consign"
+    - "\\bhc\\b|hta"
+    - "\\bb2v\\b"
+    - "\\bb1v\\b"
+    - "10 jours|dix jours"
+- id: P-17
+  genre: exigences
+  question: Qui peut consigner une armoire basse tension, et avec quelles autorisations ?
+  traduction: Who can lock out a low-voltage cabinet, and with what authorisations?
+  document: PR-1101
+  obligatoires:
+    - "\\bbc\\b"
+    - "\\bbr\\b"
+    - "bon de travail"
+
+# ─── Questions ponctuelles : rien ne doit changer ─────────────────────────────
+- id: P-18
+  genre: ponctuelle
+  question: À quel couple serre-t-on les bornes des batteries de l'onduleur ?
+  traduction: To what torque are the UPS battery terminals tightened?
+  document: PR-1107
+  obligatoires: ["5 n"]
+- id: P-19
+  genre: ponctuelle
+  question: Combien de temps la barrette de terre peut-elle rester ouverte ?
+  traduction: How long can the earth bar remain open?
+  document: PR-1109
+  obligatoires: ["15 minutes|quinze minutes"]
+- id: P-20
+  genre: ponctuelle
+  question: Quel intervalle laisser entre deux départs qu'on réenclenche au retour du réseau ?
+  traduction: What interval should be left between two feeders being switched back on when mains returns?
+  document: PR-1111
+  obligatoires: ["30 ?s"]
+- id: P-21
+  genre: ponctuelle
+  question: Quelle résistance d'isolement minimale est admise au mégohmmètre sur le site B ?
+  traduction: What minimum insulation resistance is accepted with the megohmmeter at site B?
+  document: PR-1108
+  obligatoires: ["1 mω|1 mégohm"]
+- id: P-22
+  genre: ponctuelle
+  question: Combien de temps attendre avant l'image thermique une fois l'armoire ouverte ?
+  traduction: How long to wait before taking the thermal image once the cabinet is open?
+  document: PR-1106
+  obligatoires: ["5 minutes|cinq minutes"]
