@@ -41,7 +41,8 @@ _PREALABLE = re.compile(
     r"\b(?:prerequis|pre-requis|habilitation|prepar|prealable|condition|precaution)"
 )
 _IDENTIFIANT = re.compile(r"[a-f0-9]{10}")
-_CITATION = re.compile(r"\[\s*src:[^\]]*\]", re.I)
+# Le préfixe manque parfois : même tolérance que `graph._BLOC_REPONSE`.
+_CITATION = re.compile(r"\[\s*(?:src:[^\]]*|[a-f0-9]{10}(?:\s*,\s*[a-f0-9]{10})*\s*)\]", re.I)
 
 
 @dataclass(frozen=True)

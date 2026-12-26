@@ -41,6 +41,11 @@ logger = logging.getLogger(__name__)
 _BLOC_SRC = re.compile(r"\[\s*src:[^\]]*\]", re.I)
 _BLOC_IMG = re.compile(r"\[\s*img:[^\]]*\]", re.I)
 _ELEMENT_ID = re.compile(r"[a-f0-9]{10}")
+# Dans une RÉPONSE, le modèle oublie parfois le préfixe : « [a426e52c29] ». Jamais lu dans
+# un texte soumis : là, un crochet nu vient du document, pas de nous.
+_BLOC_REPONSE = re.compile(
+    r"\[\s*(?:src:[^\]]*\]|[a-f0-9]{10}(?:\s*,\s*[a-f0-9]{10})*\s*\](?!\())", re.I
+)
 
 
 def element_ids_cites(response: str, bloc: re.Pattern[str]) -> list[str]:
@@ -554,7 +559,7 @@ def resolve_citations(
     # Ordre du texte, sans doublon : une liste, jamais un ensemble — le journal
     # doit être reproductible d'une exécution à l'autre.
     refuses: list[str] = []
-    for eid in element_ids_cites(response, _BLOC_SRC):
+    for eid in element_ids_cites(response, _BLOC_REPONSE):
         chunk = chunks_map.get(eid)
         if chunk is not None:
             citations.append(

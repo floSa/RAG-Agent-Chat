@@ -204,7 +204,8 @@ def numeroter_citations(reponse: str, citations: list[dict[str, Any]]) -> str:
     contextes — sont retirés plutôt que laissés bruts : ils ne renvoient à rien.
 
     Un crochet peut en contenir plusieurs : le modèle écrit volontiers
-    « [src:54a896937a, src:822a883a43] ». Chacun reçoit son renvoi.
+    « [src:54a896937a, src:822a883a43] ». Chacun reçoit son renvoi. S'il a oublié le
+    préfixe, « [54a896937a] » n'est remplacé que si c'est bien une source.
     """
     numeros = {c["element_id"]: index for index, c in enumerate(citations, start=1)}
 
@@ -217,9 +218,12 @@ def numeroter_citations(reponse: str, citations: list[dict[str, Any]]) -> str:
             if eid in numeros
         ]
         vus = list(dict.fromkeys(trouves))
+        if not vus and "src:" not in correspondance.group(0).lower():
+            return correspondance.group(0)
         return "".join(f"[{n}]" for n in vus)
 
-    return re.sub(r"\[\s*src:[^\]]*\]", remplacer, reponse, flags=re.I)
+    nu = r"[a-f0-9]{10}(?:\s*,\s*[a-f0-9]{10})*\s*"
+    return re.sub(rf"\[\s*(?:src:[^\]]*\]|{nu}\](?!\())", remplacer, reponse, flags=re.I)
 
 
 # Les formules par lesquelles le modèle dit qu'il ne sait pas (`prompts/system.txt`).

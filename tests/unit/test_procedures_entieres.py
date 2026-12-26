@@ -551,3 +551,8 @@ def test_le_second_jugement_pose_des_questions_neuves() -> None:
     assert {q["id"] for q in lues} - {q["id"] for q in neuves} == {
         "Q-001", "Q-058", "P-10", "P-18", "P-19", "P-20", "P-21", "P-22"
     }
+
+
+def test_une_etape_citee_sans_prefixe_compte_comme_reprise() -> None:
+    reponse = "[0000000001] [0000000002] [0000000003, 0000000004]"
+    assert avertissement(reponse, [_source(_elements(*ETAPES))]) == ""

@@ -126,3 +126,9 @@ def test_crochet_groupe_dont_une_source_est_inconnue() -> None:
     reponse = "Sources [src:abcdef0123, src:deadbeef99]."
 
     assert numeroter_citations(reponse, citations) == "Sources [1]."
+
+
+def test_un_identifiant_sans_prefixe_est_numerote_s_il_est_une_source() -> None:
+    reponse = "Un fait [aaaaaaaaaa]. Un code [bbbbbbbbbb]."
+    citations = [{"element_id": "aaaaaaaaaa"}]
+    assert numeroter_citations(reponse, citations) == "Un fait [1]. Un code [bbbbbbbbbb]."

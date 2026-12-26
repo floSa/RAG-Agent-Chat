@@ -532,3 +532,23 @@ def test_generation_directe_hors_flux_ne_cite_que_ce_qu_elle_a_soumis(monkeypatc
     ).json()
 
     assert [c["element_id"] for c in corps["citations"]] == ["aaaaaaaaaa"]
+
+
+def test_un_identifiant_sans_prefixe_cite_s_il_a_ete_soumis() -> None:
+    """Le modèle écrit parfois « [a426e52c29] » : la source était bonne, et se perdait."""
+    section = _section("cccccccccc", [_element("aaaaaaaaaa"), _element("bbbbbbbbbb")])
+    reponse = "Un [aaaaaaaaaa]. Deux [aaaaaaaaaa, bbbbbbbbbb]. Inventé [dddddddddd]."
+    citations, _ = resolve_citations(reponse, [section], [])
+    assert [c.element_id for c in citations] == ["aaaaaaaaaa", "bbbbbbbbbb"]
+
+
+def test_un_identifiant_sans_prefixe_reste_refuse_s_il_n_a_pas_ete_soumis() -> None:
+    ecarte = _chunk("eeeeeeeeee")
+    section = _section("cccccccccc", [_element("aaaaaaaaaa")])
+    lien = "[aaaaaaaaaa](https://ailleurs)"
+    assert resolve_citations(f"Vu [eeeeeeeeee]. {lien}", [section], [ecarte])[0] == []
+
+
+def test_un_crochet_nu_dans_un_document_n_est_pas_un_passage_soumis() -> None:
+    section = _section("cccccccccc", [_element("aaaaaaaaaa")], markdown="Voir [aaaaaaaaaa].")
+    assert resolve_citations("Vu [aaaaaaaaaa].", [section], [])[0] == []
