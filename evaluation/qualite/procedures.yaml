@@ -113,7 +113,7 @@
     - "referm"
   ajoutes:
     - "\\bbr\\b|\\bb2v\\b"
-    - "deux (?:personnes|techniciens)"
+    - "deux (?:personnes|techniciens)|(?:deuxième|seconde|autre) personne"
     - "période sèche|juillet"
     - "la veille|responsable exploitation"
 - id: P-06

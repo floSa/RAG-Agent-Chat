@@ -353,15 +353,42 @@ def test_une_partie_entiere_sautee_avant_les_etapes_est_signalee() -> None:
 def test_une_seule_ligne_prealable_oubliee_est_signalee() -> None:
     """P-23 : l'habilitation est donnée, l'interdiction qui la suit est oubliée."""
     interdit = "-Ne jamais tester un équipement qui ne supporte pas la coupure."
-    source, cite = _plan([*CELLULE[:3], (2, L, interdit), *CELLULE[3:]])
+    duree = "-Durée prévue : 3 heures."  # n'est jamais réclamée
+    source, cite = _plan([*CELLULE[:3], (2, L, interdit), (2, L, duree), *CELLULE[3:]])
     reponse = " ".join(cite[t] for t in (CELLULE[2][2], *(x[2] for x in CELLULE[7:10]), *SEQUENCE))
     ajout = avertissement(reponse, [source], "Comment consigner ?")
-    assert "habilitations » n'est reprise qu'en partie : 1 élément(s) sur 2" in ajout
+    assert "habilitations » n'est reprise qu'en partie : 1 élément(s) sur 3" in ajout
     assert cite[interdit] in ajout
     assert cite[CELLULE[2][2]] not in ajout
     assert avertissement(reponse + cite[interdit], [source], "Comment consigner ?") == ""
-    # Citer la partie par son titre vaut pour toute la partie.
-    assert avertissement(reponse + cite["3. Prérequis et habilitations"], [source]) == ""
+    # P-05 : citer la partie par son titre ne vaut pas ses lignes.
+    titre = cite["3. Prérequis et habilitations"]
+    assert cite[interdit] in avertissement(reponse + titre, [source], "Comment consigner ?")
+
+
+def test_une_question_sur_deux_gestes_porte_sur_la_procedure() -> None:
+    """P-04 : « le trouver puis l'éliminer » nomme la partie 5.2, mais demande aussi 5.1."""
+    plan = [
+        (0, H, "PR-3 - Recherche d'un défaut"),
+        (1, H, "4. Prérequis et habilitations"),
+        (2, L, "-Technicien habilité BR."),
+        (1, H, "5. Déroulement"),
+        (2, H, "5.1 Localisation sous tension"),
+        *[(3, L, f"-{i}. Chercher à l'endroit {i}.") for i in (1, 2, 3)],
+        (2, H, "5.2 Élimination du défaut"),
+        *[(3, L, f"-{i}. Réparer la pièce {i}.") for i in (1, 2, 3)],
+    ]
+    source, cite = _plan(plan)
+    chercher, reparer = (
+        " ".join(cite[t] for _, _, t in plan if mot in t) for mot in ("Chercher", "Réparer")
+    )
+    deux = "Un défaut est signalé. Comment le trouver puis l'éliminer ?"
+    assert "Technicien habilité BR" in avertissement(reparer, [source], deux)
+    # Un seul geste nommé, un seul donné : rien à réclamer.
+    un = "Comment se fait l'élimination du défaut ?"
+    assert avertissement(reparer, [source], un) == ""
+    # Un seul geste nommé, mais la réponse déroule toute la procédure.
+    assert "Technicien habilité BR" in avertissement(f"{chercher} {reparer}", [source], un)
 
 
 def test_une_seule_etape_citee_ne_reclame_pas_les_prealables() -> None:

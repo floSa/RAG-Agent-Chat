@@ -27,6 +27,10 @@ _UNE_VALEUR = re.compile(
     r"\bcombien\b|\bquel(?:le)?s? (?:couple|courant|delai|distance|duree|frequence|intervalle|"
     r"periodicite|pression|puissance|resistance|section|seuil|temperature|temps|tension|valeur)"
 )
+# Une durée annoncée n'est pas une condition : l'omettre ne rend rien incomplet.
+_DUREE = re.compile(r"\W*duree (?:prevue|indicative|estimee)")
+# « Le trouver puis l'éliminer » : plusieurs gestes sont demandés, pas un seul.
+_PLUSIEURS_GESTES = re.compile(r"\b(?:puis|ensuite|et)\b")
 # Au-delà, une partie sautée n'est plus recopiée en entier dans l'avertissement.
 _ELEMENTS_CITES_MAX = 8
 
@@ -118,8 +122,11 @@ def _sous_partie_demandee(question: str, ctx: SectionContext) -> list[SectionEle
 
     « Comment vérifier l'absence de tension ? » porte sur un geste de la consignation :
     réclamer les autres serait une fausse alerte. Dès que la question nomme aussi l'acte
-    du document (le premier mot de son titre), elle porte sur la procédure entière.
+    du document (le premier mot de son titre), ou enchaîne deux gestes, elle porte sur
+    la procédure entière.
     """
+    if _PLUSIEURS_GESTES.search(_plat(question)):
+        return None
     posee = set(_racines(question))
     titres = [i for i, e in enumerate(ctx.elements) if est_un_titre(e.label)]
     if not posee or not titres:
@@ -170,6 +177,14 @@ def avertissement(
         ctx.section_id: {e.node_id for e in lue}
         for ctx in soumises if (lue := _sous_partie_demandee(question, ctx)) is not None
     }
+    # Une réponse qui déroule aussi une autre suite ne s'est pas limitée au geste nommé.
+    for ctx in soumises:
+        geste = demandees.get(ctx.section_id, set())
+        if geste and any(
+            2 * sum(map(reprise, s)) > len(s)
+            for s, _ in _suites(ctx) if not any(e.element.node_id in geste for e in s)
+        ):
+            del demandees[ctx.section_id]
     suites = [
         (s, coupee, ctx) for ctx in soumises for s, coupee in _suites(ctx)
         if ctx.section_id not in demandees
@@ -190,10 +205,15 @@ def avertissement(
         # La réponse déroule la procédure : ce qui la précède compte aussi.
         if reprises > len(manquent) and prealables_dus and ctx.section_id not in demandees:
             for titre, contenu in _prealables(ctx, etapes):
-                if titre.node_id in vues or titre.node_id in cites:
+                # Citer le titre ne vaut pas la partie : chaque ligne se cherche.
+                if titre.node_id in vues:
                     continue
                 vues |= {titre.node_id, *(e.node_id for e in contenu)}
-                oublies = [e for e in contenu if not reprise(_Etape(e, frozenset({e.node_id})))]
+                oublies = [
+                    e for e in contenu
+                    if not _DUREE.match(_plat(e.text))
+                    and not reprise(_Etape(e, frozenset({e.node_id})))
+                ]
                 if oublies:
                     alertes += _prealable_oublie(source, titre, oublies, len(contenu))
         if reprises < _ETAPES_REPRISES_MIN or not (manquent or coupee):
