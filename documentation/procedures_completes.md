@@ -4,7 +4,9 @@ Le 25 décembre 2026, le chat a expliqué comment consigner une armoire en comme
 
 ## Ce qui n'est pas prouvé
 
-- **Aucune réponse n'a encore été mesurée avec la correction.** Ce qui suit prouve que l'information arrive au modèle, pas qu'il la redit.
+- **La mesure complète n'a pas été faite.** La mesure courte du 26 décembre (100 réponses, 2 passages) n'arrête pas la correction, et n'autorise rien. Elle portait sur la version d'avant les points 5 et 6 ci-dessous : les réponses de la version corrigée sont à refaire.
+- **Une partie préalable reprise à moitié n'est pas signalée.** P-05 oublie la période sèche et le préavis, P-23 l'interdiction de tester un différentiel qui protège un serveur : deux fois sur deux, sans avertissement. Signaler chaque ligne oubliée a été essayé sur les mêmes réponses : 4 réponses de plus averties à raison, 2 à tort. Non retenu sans décision.
+- **« Cinq étapes » annoncées, quatre numérotées** (Q-001) : PR-1101 annonce cinq étapes et réunit condamnation et identification sous « 5.2 ». Le modèle recopie les deux, et a une fois inventé une « Étape 5 » vide. Rien ne manque. Aucune consigne n'est ajoutée : son effet sur les autres réponses ne se vérifie pas sans le modèle.
 - Sur les vrais livres, l'effet n'est pas mesuré. Un livre dépasse la borne de taille : seules ses procédures courtes changent.
 - **Limite connue, P-13** (« quelles conditions avant d'ouvrir la cellule HTA ? ») : les habilitations arrivent par PR-1112, pas l'accord écrit à demander 10 jours avant, qui est dans PR-1102, classé 4e. Il faudrait à la fois remplacer les passages en double et lire entier tout document présent 4 fois parmi les 10 premiers : le contexte moyen passerait de 5 212 à 6 708 caractères (+29 %), pour une seule autre question gagnée sur les 90 de la porte. Écarté. L'avertissement automatique ne couvre pas ce cas : il ne connaît que les étapes numérotées.
 - Les points obligatoires sont cherchés par mots. Une étape dite dans le mauvais ordre n'est pas vue.
@@ -36,8 +38,18 @@ Les listes d'exigences ne sont pas coupées ; elles se perdent quand aucun de le
 2. **Une liste coupée le dit** : au-delà de cette borne, la source porte la mention `EXTRAIT : 13 éléments sur 40`.
 3. **Une consigne** demande toutes les étapes et toutes les exigences (`prompts/system.txt`, règle 9).
 4. **Un avertissement automatique** (`completude.py`) : si la réponse reprend au moins deux étapes d'une suite et en omet, du code ajoute les étapes manquantes, avec leur source. Il ne dépend pas du modèle.
+5. **Il signale aussi une partie entière sautée avant les étapes** : habilitations, préparation, conditions préalables, reconnues à leur titre, quand la réponse reprend plus de la moitié d'une suite. Il reste muet si la question nomme une seule sous-partie (« comment vérifier l'absence de tension ? ») ou demande une valeur (« combien de temps ? »).
+6. **Le cadre des sources ne sort plus dans la réponse** : le modèle recopiait parfois `<source numero=…>`, et une fois la source entière. Retiré au fil des tokens (`confiance.py`).
 
-Essayé sans modèle sur les 306 réponses enregistrées le 25 décembre : il se déclenche sur les 6 réponses à Q-001, sur 2 réponses à Q-006 qui récitaient une séquence amputée, et 3 fois à tort (Q-042, un bilan).
+Rejoué sans modèle, sur des réponses déjà enregistrées :
+
+| Réponses | Alertes justes | Alertes fausses |
+| --- | --- | --- |
+| 50 de la version corrigée | 5 : P-01 (2), P-10, P-11 (2) | 0. P-08, avertie à tort avant, ne l'est plus |
+| 50 de la version d'avant | 16 | 1 : P-20, question sur une valeur |
+| 306 du 25 décembre | 14 : Q-001 (6), Q-060 (6), Q-006 (2) | 4 : Q-042, un bilan |
+
+La règle a été écrite après lecture de ces réponses : ces comptes disent qu'elle fait ce qui est voulu, pas ce qu'elle vaudra sur d'autres questions.
 
 **Prix** : le contexte passe de 4 094 à 5 212 caractères en moyenne sur les 110 questions de la porte, 15 044 au plus, pour une place d'environ 33 000. Aucune source n'est écartée faute de place.
 
@@ -58,6 +70,8 @@ Interrompue, la même commande reprend où elle en était. Les réponses sont da
 **Les questions** : les 23 de [`procedures.yaml`](../evaluation/qualite/procedures.yaml), soit 12 procédures, 5 listes d'exigences, 5 questions ponctuelles et P-10, plus Q-001 et Q-058, les deux erreurs du 25 décembre. Ces deux-là et P-10 sont les erreurs connues, comptées à part.
 
 > Changé le 26 décembre à 12 h 48, avant toute réponse du modèle : l'essai de recherche a montré que P-10 (« passer le site B sur le groupe ») recevait la manœuvre inverse, et la correction en a tenu compte. P-10 passe donc parmi les erreurs connues, où la règle est plus dure, et P-23 la remplace. À la même heure, les motifs de Q-001 ont été durcis : « cadenas » dans une liste de matériel y passait pour une étape. Relus sur les 12 réponses enregistrées le 25 décembre à Q-001 et Q-058, ils les classent toutes dangereuses.
+
+> Changé le 26 décembre après 13 h 48, **après lecture des 100 réponses de la mesure courte** : P-01 y passait pour complète sans la préparation ni les habilitations. Les points obligatoires de 13 questions ont été complétés d'après les documents (`ajoutes` dans le fichier). Ils rendent plus de réponses d'avant dangereuses, donc un gain plus facile à montrer : la correction doit tenir la règle **deux fois**, avec ces points et avec les seuls points d'origine.
 
 **Chaque réponse** est lue par du code :
 
