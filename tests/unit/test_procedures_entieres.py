@@ -350,6 +350,20 @@ def test_une_partie_entiere_sautee_avant_les_etapes_est_signalee() -> None:
     assert avertissement(f"{avant} {sequence}", [source], "Comment consigner ?") == ""
 
 
+def test_une_seule_ligne_prealable_oubliee_est_signalee() -> None:
+    """P-23 : l'habilitation est donnée, l'interdiction qui la suit est oubliée."""
+    interdit = "-Ne jamais tester un équipement qui ne supporte pas la coupure."
+    source, cite = _plan([*CELLULE[:3], (2, L, interdit), *CELLULE[3:]])
+    reponse = " ".join(cite[t] for t in (CELLULE[2][2], *(x[2] for x in CELLULE[7:10]), *SEQUENCE))
+    ajout = avertissement(reponse, [source], "Comment consigner ?")
+    assert "habilitations » n'est reprise qu'en partie : 1 élément(s) sur 2" in ajout
+    assert cite[interdit] in ajout
+    assert cite[CELLULE[2][2]] not in ajout
+    assert avertissement(reponse + cite[interdit], [source], "Comment consigner ?") == ""
+    # Citer la partie par son titre vaut pour toute la partie.
+    assert avertissement(reponse + cite["3. Prérequis et habilitations"], [source]) == ""
+
+
 def test_une_seule_etape_citee_ne_reclame_pas_les_prealables() -> None:
     source, cite = _plan(CELLULE)
     assert avertissement(cite[SEQUENCE[1]], [source], "Quel cadenas poser ?") == ""

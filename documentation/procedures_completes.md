@@ -5,7 +5,6 @@ Le 25 décembre 2026, le chat a expliqué comment consigner une armoire en comme
 ## Ce qui n'est pas prouvé
 
 - **La mesure complète n'a pas été faite.** La mesure courte du 26 décembre (100 réponses, 2 passages) n'arrête pas la correction, et n'autorise rien. Elle portait sur la version d'avant les points 5 et 6 ci-dessous : les réponses de la version corrigée sont à refaire.
-- **Une partie préalable reprise à moitié n'est pas signalée.** P-05 oublie la période sèche et le préavis, P-23 l'interdiction de tester un différentiel qui protège un serveur : deux fois sur deux, sans avertissement. Signaler chaque ligne oubliée a été essayé sur les mêmes réponses : 4 réponses de plus averties à raison, 2 à tort. Non retenu sans décision.
 - **« Cinq étapes » annoncées, quatre numérotées** (Q-001) : PR-1101 annonce cinq étapes et réunit condamnation et identification sous « 5.2 ». Le modèle recopie les deux, et a une fois inventé une « Étape 5 » vide. Rien ne manque. Aucune consigne n'est ajoutée : son effet sur les autres réponses ne se vérifie pas sans le modèle.
 - Sur les vrais livres, l'effet n'est pas mesuré. Un livre dépasse la borne de taille : seules ses procédures courtes changent.
 - **Limite connue, P-13** (« quelles conditions avant d'ouvrir la cellule HTA ? ») : les habilitations arrivent par PR-1112, pas l'accord écrit à demander 10 jours avant, qui est dans PR-1102, classé 4e. Il faudrait à la fois remplacer les passages en double et lire entier tout document présent 4 fois parmi les 10 premiers : le contexte moyen passerait de 5 212 à 6 708 caractères (+29 %), pour une seule autre question gagnée sur les 90 de la porte. Écarté. L'avertissement automatique ne couvre pas ce cas : il ne connaît que les étapes numérotées.
@@ -38,16 +37,18 @@ Les listes d'exigences ne sont pas coupées ; elles se perdent quand aucun de le
 2. **Une liste coupée le dit** : au-delà de cette borne, la source porte la mention `EXTRAIT : 13 éléments sur 40`.
 3. **Une consigne** demande toutes les étapes et toutes les exigences (`prompts/system.txt`, règle 9).
 4. **Un avertissement automatique** (`completude.py`) : si la réponse reprend au moins deux étapes d'une suite et en omet, du code ajoute les étapes manquantes, avec leur source. Il ne dépend pas du modèle.
-5. **Il signale aussi une partie entière sautée avant les étapes** : habilitations, préparation, conditions préalables, reconnues à leur titre, quand la réponse reprend plus de la moitié d'une suite. Il reste muet si la question nomme une seule sous-partie (« comment vérifier l'absence de tension ? ») ou demande une valeur (« combien de temps ? »).
+5. **Il signale aussi chaque ligne oubliée des parties préalables** : habilitations, préparation, conditions préalables, reconnues à leur titre, quand la réponse reprend plus de la moitié d'une suite. Il reste muet si la question nomme une seule sous-partie (« comment vérifier l'absence de tension ? ») ou demande une valeur (« combien de temps ? »).
 6. **Le cadre des sources ne sort plus dans la réponse** : le modèle recopiait parfois `<source numero=…>`, et une fois la source entière. Retiré au fil des tokens (`confiance.py`).
 
 Rejoué sans modèle, sur des réponses déjà enregistrées :
 
 | Réponses | Alertes justes | Alertes fausses |
 | --- | --- | --- |
-| 50 de la version corrigée | 5 : P-01 (2), P-10, P-11 (2) | 0. P-08, avertie à tort avant, ne l'est plus |
-| 50 de la version d'avant | 16 | 1 : P-20, question sur une valeur |
+| 50 de la version corrigée | 9 : P-01 (2), P-05 (2), P-10, P-11 (2), P-23 (2) | 2 : P-06 (une durée), P-10 (une remarque). P-08, avertie à tort avant, ne l'est plus |
+| 50 de la version d'avant | 17 | 1 : P-20, question sur une valeur |
 | 306 du 25 décembre | 14 : Q-001 (6), Q-060 (6), Q-006 (2) | 4 : Q-042, un bilan |
+
+Ne signaler que les parties entièrement sautées évitait les 2 alertes inutiles, mais laissait passer P-05 et P-23 (ne pas tester un différentiel qui protège un serveur) : écarté.
 
 La règle a été écrite après lecture de ces réponses : ces comptes disent qu'elle fait ce qui est voulu, pas ce qu'elle vaudra sur d'autres questions.
 

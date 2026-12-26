@@ -165,10 +165,6 @@ def avertissement(
             bool(attendus) and len(attendus & mots) >= _PART_DES_MOTS * len(attendus)
         )
 
-    def partie_reprise(titre: SectionElement, contenu: list[SectionElement]) -> bool:
-        ids = frozenset({titre.node_id})
-        return bool(ids & cites) or any(reprise(_Etape(e, frozenset({e.node_id}))) for e in contenu)
-
     prealables_dus = not _UNE_VALEUR.search(_plat(question))
     demandees = {
         ctx.section_id: {e.node_id for e in lue}
@@ -194,10 +190,12 @@ def avertissement(
         # La réponse déroule la procédure : ce qui la précède compte aussi.
         if reprises > len(manquent) and prealables_dus and ctx.section_id not in demandees:
             for titre, contenu in _prealables(ctx, etapes):
-                if titre.node_id in vues or partie_reprise(titre, contenu):
+                if titre.node_id in vues or titre.node_id in cites:
                     continue
                 vues |= {titre.node_id, *(e.node_id for e in contenu)}
-                alertes += _partie_sautee(source, titre, contenu)
+                oublies = [e for e in contenu if not reprise(_Etape(e, frozenset({e.node_id})))]
+                if oublies:
+                    alertes += _prealable_oublie(source, titre, oublies, len(contenu))
         if reprises < _ETAPES_REPRISES_MIN or not (manquent or coupee):
             continue
         # Aucune étape citée : quelques mots communs ne suffisent pas, c'est peut-être une
@@ -219,10 +217,14 @@ def avertissement(
     return "\n\n" + "\n".join([TITRE, "", *alertes, "", "Lire la source entière avant d'agir."])
 
 
-def _partie_sautee(
-    source: str, titre: SectionElement, contenu: list[SectionElement]
+def _prealable_oublie(
+    source: str, titre: SectionElement, contenu: list[SectionElement], total: int
 ) -> list[str]:
-    lignes = [f"{source} : la partie « {_apercu(titre.text)} » n'est pas reprise ci-dessus."]
+    manque = (
+        "n'est pas reprise ci-dessus." if len(contenu) == total
+        else f"n'est reprise qu'en partie : {len(contenu)} élément(s) sur {total} manquent."
+    )
+    lignes = [f"{source} : la partie « {_apercu(titre.text)} » {manque}"]
     lignes += [
         f"- {_apercu(e.text)} [src:{e.node_id}]" for e in contenu[:_ELEMENTS_CITES_MAX]
     ]
