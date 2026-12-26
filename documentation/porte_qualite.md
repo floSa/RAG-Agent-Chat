@@ -42,7 +42,7 @@ Quatre versions changées sans être abîmées doivent passer, et **passent tout
 
 | Commande | Ce qu'elle contrôle | Ce qu'il faut |
 | --- | --- | --- |
-| `make qualite-recherche` | La recherche et les droits, en 20 secondes | L'environnement de test du [README](../README.md#porte-qualité), rien d'autre |
+| `make qualite-recherche` | La recherche et les droits, en 20 secondes | L'environnement de test du [README](../README.md#vérifier), rien d'autre |
 | `make qualite` | La même chose, puis les réponses, en 10 à 15 minutes | En plus : LLM-Service démarré, et une ligne `LLM_API_KEY=…` dans `evaluation/qualite/.env` |
 | `make qualite REGLAGES="AUTO_SELECT_TOP_K=5"` | Le même code avec un autre réglage | Idem |
 

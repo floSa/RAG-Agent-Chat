@@ -100,7 +100,7 @@ clés en main. Elle interroge l'agent, puis pose une question de suivi.
   chercher aussi avec les mots des livres :
   *Why do some companies prefer turnkey RAG solutions?* La traduction ne sert
   qu'à chercher : le modèle qui rédige la réponse voit la question d'origine.
-  Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#stratégie-rag).
+  Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#la-stratégie-rag).
 
 ### Étape 2 — Lire les sources proposées
 
@@ -129,7 +129,7 @@ défaut. Survoler le point d'interrogation affiche le début du passage.
   fusion), reranking **60 ms**. Dans le navigateur, **1,4 s** entre le clic et
   l'affichage des sources.
 
-Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#stratégie-rag),
+Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#la-stratégie-rag),
 points 2 et 3.
 
 ### Étape 3 — Choisir les sources
@@ -158,7 +158,7 @@ passages gardés.
   sections comptent de 1 à 7 éléments. Une seule a été raccourcie autour du
   passage (7 éléments gardés sur 8). Durée : **225 ms**.
 
-Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#stratégie-rag),
+Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#la-stratégie-rag),
 points 4 et 5.
 
 ### Étape 4 — Suivre la génération en flux
@@ -212,7 +212,7 @@ Ouvrir le livre à la page indiquée pour vérifier une affirmation.
 - **Sources écartées faute de place : 0.** Les six sections tenaient dans la
   fenêtre du modèle.
 
-Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#stratégie-rag),
+Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#la-stratégie-rag),
 points 6 et 7.
 
 Un avis jaune s'affiche sous la réponse dans quatre cas : la réponse est vide,
@@ -290,7 +290,7 @@ La réponse détaille les coûts indirects et continus, avec sept sources citée
   Dans le navigateur, **1,9 s** jusqu'aux sources, puis **13,4 s** jusqu'à la
   réponse complète.
 
-Voir [agent_architecture.md, Où vit la mémoire](agent_architecture.md#où-vit-la-mémoire-et-où-elle-ne-vit-pas).
+Voir [agent_architecture.md, Où vit la mémoire](agent_architecture.md#la-mémoire-de-conversation).
 
 ## 3. Deuxième cas : une réponse illustrée
 
@@ -323,7 +323,7 @@ Les deux livres HTML n'ont pas de pagination : leurs citations affichent
   réponse de **2 388 caractères**. Nombre de recherches : **1**. Dans le
   navigateur, **1,4 s** jusqu'aux sources, puis **14,0 s** jusqu'à la réponse.
 
-Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#stratégie-rag),
+Voir [agent_architecture.md, Stratégie RAG](agent_architecture.md#la-stratégie-rag),
 point 7.
 
 ## 4. Troisième cas : une question hors du corpus
@@ -382,7 +382,7 @@ Dans l'interface, cela se voit ainsi :
 - sous la réponse, une ligne « N recherche(s) effectuée(s) » apparaît, seulement
   quand N dépasse 1.
 
-Voir [agent_architecture.md, Boucle agentique](agent_architecture.md#boucle-agentique).
+Voir [agent_architecture.md, Boucle agentique](agent_architecture.md#la-boucle-agentique).
 
 ### Pourquoi il n'y a pas de capture
 

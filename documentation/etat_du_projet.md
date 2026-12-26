@@ -12,7 +12,7 @@ Version livrée : étiquette git `v1.1.0`, code servi `a1f3036` (ligne 97 du [jo
 
 ### 1.2 La porte qualité est verte
 
-`make lint` → `rc=0`, `make test` → `rc=0`, 1316 passés, mesurés par le pilote sur le résultat de la fusion du lot 43 (ligne 97 du journal). Le compte est celui que [tests.md](tests.md) annonce, et une garde le tient. La porte de la présente documentation est mesurée dans le [README](../README.md#porte-qualité).
+`make lint` → `rc=0`, `make test` → `rc=0`, 1316 passés, mesurés par le pilote sur le résultat de la fusion du lot 43 (ligne 97 du journal). Le compte est celui que [tests.md](tests.md) annonce, et une garde le tient. La porte de la présente documentation est mesurée dans le [exploitation.md](exploitation.md#porte-qualité).
 
 ### 1.3 Le rappel, sur les trois jeux
 

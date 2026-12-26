@@ -8,7 +8,7 @@ Les trois niveaux de test du dépôt, ce que chaque fichier garde, et ce que rie
 | Intégration | `make test-integration` | Le système tient-il debout avec les vrais stores ? |
 | Campagne | `make eval` | La recherche trouve-t-elle les bons passages ? |
 
-La porte qualité est `make lint && make test`, dans l'environnement décrit au §2.2 du [journal](pilotage_du_chantier.md) ; la marche à suivre est dans le [README](../README.md#porte-qualité).
+La porte qualité est `make lint && make test`, dans l'environnement décrit au §2.2 du [journal](pilotage_du_chantier.md) ; la marche à suivre est dans le [exploitation.md](exploitation.md#porte-qualité).
 
 ## Unitaire — 1607 tests, aucune dépendance
 

@@ -2,7 +2,7 @@
 
 Le système vu de haut : ses services, ce qu'il écrit, comment il tient face aux services voisins, et les décisions qui lui donnent sa forme. Pour qui reprend le projet et doit savoir où chaque chose se passe.
 
-Les schémas (architecture, chemin d'une question, déploiement) sont dans le [README](../README.md#architecture). Le détail de l'agent (nœuds, état, prompts, réglages) est dans [agent_architecture.md](agent_architecture.md).
+Les schémas (architecture, chemin d'une question, déploiement) sont dans [exploitation.md](exploitation.md#architecture). Le détail de l'agent (nœuds, état, prompts, réglages) est dans [agent_architecture.md](agent_architecture.md).
 
 ## Les services
 

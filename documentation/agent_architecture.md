@@ -2,7 +2,7 @@
 
 Les nœuds du graphe LangGraph, l'état qu'ils se passent, la mémoire de conversation, les prompts, la boucle agentique et la table des réglages. Pour qui modifie le comportement de l'agent.
 
-La vue système (services, écritures, décisions) est dans [architecture.md](architecture.md) ; le chemin d'une question, en schéma, dans le [README](../README.md#le-chemin-dune-question).
+La vue système (services, écritures, décisions) est dans [architecture.md](architecture.md) ; le chemin d'une question, en schéma, dans [exploitation.md](exploitation.md#le-chemin-dune-question).
 
 ## Le graphe
 
@@ -237,7 +237,7 @@ Adresses des stores et clés du stockage objet : [stores.md](stores.md). Le `.en
 | Aspect | Limite |
 |---|---|
 | Pertinence | Aucun seuil : une question hors corpus reçoit des sources comme les autres |
-| Latence | La génération porte l'essentiel du temps d'une réponse ([README](../README.md#retours-de-fonctionnement)) |
+| Latence | La génération porte l'essentiel du temps d'une réponse ([exploitation.md](exploitation.md#retours-de-fonctionnement)) |
 | Index BM25 | La première recherche après un démarrage le construit et paie ce coût |
 | Traduction | Un appel au modèle de plus par question |
 | Multi-workers | Index BM25 et modèles chargés par processus ; `POST /reindex` ne reconstruit que le worker qui le reçoit. Le déploiement tourne un worker |

@@ -265,4 +265,4 @@ Après tout changement, relancer `make eval` : le budget de sources en dérive, 
 | `network llm-net not found` au démarrage | Démarrer LLM-Service d'abord |
 | HTTP 401 du serveur | `LLM_API_KEY` absente ou refusée |
 | HTTP 400 « maximum context length » | `LLM_NUM_CTX` dépasse la fenêtre servie, publiée sous `moteur_llm.fenetre_servie` |
-| Réponse de 17 à 30 s | Ordre de grandeur normal d'une réponse réelle ; la génération porte l'essentiel du temps ([README](../README.md#retours-de-fonctionnement)) |
+| Réponse de 17 à 30 s | Ordre de grandeur normal d'une réponse réelle ; la génération porte l'essentiel du temps ([exploitation.md](exploitation.md#retours-de-fonctionnement)) |
