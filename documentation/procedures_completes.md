@@ -6,6 +6,7 @@ Le 25 décembre 2026, le chat a expliqué comment consigner une armoire en comme
 
 - **Aucune réponse n'a encore été mesurée avec la correction.** Ce qui suit prouve que l'information arrive au modèle, pas qu'il la redit.
 - Sur les vrais livres, l'effet n'est pas mesuré. Un livre dépasse la borne de taille : seules ses procédures courtes changent.
+- **Limite connue, P-13** (« quelles conditions avant d'ouvrir la cellule HTA ? ») : les habilitations arrivent par PR-1112, pas l'accord écrit à demander 10 jours avant, qui est dans PR-1102, classé 4e. Il faudrait à la fois remplacer les passages en double et lire entier tout document présent 4 fois parmi les 10 premiers : le contexte moyen passerait de 5 212 à 6 708 caractères (+29 %), pour une seule autre question gagnée sur les 90 de la porte. Écarté. L'avertissement automatique ne couvre pas ce cas : il ne connaît que les étapes numérotées.
 - Les points obligatoires sont cherchés par mots. Une étape dite dans le mauvais ordre n'est pas vue.
 
 ## La cause : l'information se perd avant le modèle
