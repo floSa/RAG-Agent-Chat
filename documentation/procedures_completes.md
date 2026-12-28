@@ -216,7 +216,7 @@ Les jugements précédents montraient deux causes : le bon passage n'arrive pas 
 
 **Une leçon** : le modèle qui a oublié une consigne ne voit pas mieux l'oubli en se relisant. Poussé à chercher, il signale des consignes déjà données.
 
-**Une piste, non mesurée** : montrer le passage source à côté de la réponse, au lieu de compter sur le modèle pour tout reprendre.
+**La suite** : [montrer le passage source](#montrer-le-passage-à-côté-de-la-réponse) à côté de la réponse, au lieu de compter sur le modèle pour tout reprendre.
 
 Ces 129 questions avaient déjà servi : elles suffisent pour refuser, pas pour adopter. Le code et les relevés de ces essais ne sont pas dans ce dépôt.
 
@@ -227,6 +227,34 @@ Ces 129 questions avaient déjà servi : elles suffisent pour refuser, pas pour 
 1. Le passage entier des sources citées est à déplier dans tous les cas : c'est la demande.
 2. Les sources transmises mais non citées sont ajoutées, regroupées et repliées, si elles seules portent la consigne d'au moins **2 questions sur 14**, et si la longueur médiane totale reste sous **3 fois** celle des sources citées.
 3. Un passage est déplié d'office si le code y reconnaît une procédure et s'il fait au plus **3 000 caractères**, environ deux minutes de lecture. Ce dépliage n'est gardé que s'il met la consigne sous les yeux pour au moins **3 questions sur 14**, et s'il ajoute au plus 3 000 caractères en médiane.
+
+**Résultat, le même jour.** Où se trouve la consigne oubliée, et combien il faut lire :
+
+| Texte montré | Consigne présente, sur 14 | Caractères à lire, médiane (maximum) |
+| --- | ---: | ---: |
+| Extraits de 150 caractères, l'affichage d'avant | 1 | 202 (456) |
+| **Passages entiers des sources citées** | **14** | 3 248 (7 449) |
+| Sources transmises, non citées | 1, déjà dans une source citée | 1 231 (11 416) |
+| Dont procédures reconnues de 3 000 caractères au plus | 1 | 0 (1 525) |
+
+Sur les 129 questions, les passages cités font 3 796 caractères en médiane, 12 420 au plus.
+
+**Choix, par la règle.**
+
+- Le passage entier de chaque source citée se déplie sous la réponse, avant les images et les extraits.
+- Les sources non citées ne sont pas montrées : elles seules n'apportent la consigne d'aucune question.
+- Rien n'est déplié d'office : les procédures sont trop longues, 3 424 caractères en médiane sur ces 14 questions. Une phrase dit de vérifier dans le texte.
+
+**Ce qui est montré** est le texte envoyé au modèle pour cette question, gardé en mémoire et non relu : aucune route nouvelle, et rien que la personne n'avait le droit de lire. L'API l'envoie à la lettre, champ `passages`. L'écran remplace les identifiants par les renvois `[1]`, garde les tableaux et neutralise toute autre mise en forme, images et liens cachés compris. Seule retouche connue, faite par Streamlit : `->` devient une flèche et `>=` devient `≥`.
+
+**Prix** : le dernier message de l'API passe de 2,3 à 7,7 Ko en médiane, de 9,2 à 22,5 Ko au plus.
+
+**Ce que cela ne prouve pas**
+
+- **Une consigne affichée n'est pas une consigne lue.** Il faut cliquer, puis lire environ deux minutes. Personne n'a été observé. Les réponses dangereuses restent 14 sur 129.
+- 14 sur 14 est favorisé par le choix des questions : toutes avaient la bonne information dans les sources transmises. Si la recherche rate le document, le passage montré ne contient pas la consigne non plus.
+- Deux des 14, J-026 et J-076, étaient des erreurs du correcteur, pas des oublis.
+- Une réponse qui ne cite rien ne montre aucun passage, seulement l'avertissement habituel : 1 sur 129, J-083.
 
 ### Ce que cela apprend
 

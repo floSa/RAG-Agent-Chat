@@ -536,6 +536,12 @@ elif st.session_state.phase == "answer":
     # Avant les images et les extraits : une consigne oubliée ne se voit qu'ici.
     if st.session_state.passages:
         st.markdown("**La réponse peut oublier une consigne : vérifiez dans le texte.**")
+        # Sur un téléphone, un tableau large sortait de l'écran sans pouvoir défiler.
+        st.html(
+            "<style>[data-testid=stExpander] table {display: block; overflow-x: auto}"
+            "@media (max-width: 640px) {[data-testid=stExpander] :is(th, td)"
+            "{padding: .25rem .35rem !important; font-size: .85rem}}</style>"
+        )
         numeros = {c["element_id"]: n for n, c in enumerate(st.session_state.citations, start=1)}
         for passage in st.session_state.passages:
             nom = " › ".join(filter(None, (passage["collection"], passage["filename"])))
