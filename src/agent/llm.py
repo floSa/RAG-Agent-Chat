@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 import httpx
 from jinja2 import Environment, FileSystemLoader, TemplateError, select_autoescape
 
+from src.agent import suivi
 from src.agent.confiance import FiltreDuCadre, neutraliser_les_roles
 from src.agent.dialecte_llm import dialecte_courant
 from src.agent.flux_llm import LecteurDeFlux, charge_du_corps
@@ -824,12 +825,15 @@ async def rewrite_question(question: str, chat_history: list[Message] | None) ->
     )
 
     try:
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(60.0), headers=dialecte.headers
-        ) as client:
-            resp = await client.post(dialecte.url_chat, json=payload)
-            resp.raise_for_status()
-            rewritten = _contenu_message(resp.json())
+        with suivi.etape("modèle : réécriture", dialecte.modele) as jetons:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(60.0), headers=dialecte.headers
+            ) as client:
+                resp = await client.post(dialecte.url_chat, json=payload)
+                resp.raise_for_status()
+                corps = resp.json()
+            jetons.update(suivi.jetons_du_corps(corps))
+        rewritten = _contenu_message(corps)
     except (httpx.HTTPError, ValueError):
         # Deux des TROIS façons dont l'appel peut échouer sans que le code soit
         # en cause : le transport (HTTPError couvre le statut, le délai et la
@@ -982,12 +986,15 @@ async def translate_question(question: str) -> str | None:
     )
 
     try:
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(60.0), headers=dialecte.headers
-        ) as client:
-            resp = await client.post(dialecte.url_chat, json=payload)
-            resp.raise_for_status()
-            traduction = _contenu_message(resp.json())
+        with suivi.etape("modèle : traduction", dialecte.modele) as jetons:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(60.0), headers=dialecte.headers
+            ) as client:
+                resp = await client.post(dialecte.url_chat, json=payload)
+                resp.raise_for_status()
+                corps = resp.json()
+            jetons.update(suivi.jetons_du_corps(corps))
+        traduction = _contenu_message(corps)
     except (httpx.HTTPError, ValueError):
         # Transport ou corps non-JSON, comme pour la réécriture — et comme là-bas,
         # la forme du corps est traitée par `_contenu_message` et non par le
@@ -1085,19 +1092,23 @@ async def generate_stream(
     # un client PAR THREAD, et cette ligne est l'endroit où l'écrire.
     lecteur = LecteurDeFlux()
     filtre = FiltreDuCadre()
-    async with (
-        httpx.AsyncClient(timeout=timeout, headers=dialecte.headers) as client,
-        client.stream("POST", dialecte.url_chat, json=payload) as resp,
-    ):
-        resp.raise_for_status()
-        async for line in resp.aiter_lines():
-            # Le texte est cédé tout de suite ; les fragments d'appel d'outil
-            # sont rangés par le lecteur et ne seront jugés qu'après la boucle.
-            delta = lecteur.lire(line)
-            if delta and (visible := filtre.lire(delta)):
-                yield visible
-            if lecteur.termine:
-                break
+    with suivi.etape("modèle : réponse", dialecte.modele) as jetons:
+        async with (
+            httpx.AsyncClient(timeout=timeout, headers=dialecte.headers) as client,
+            client.stream("POST", dialecte.url_chat, json=payload) as resp,
+        ):
+            resp.raise_for_status()
+            async for line in resp.aiter_lines():
+                # Le texte est cédé tout de suite ; les fragments d'appel d'outil
+                # sont rangés par le lecteur et ne seront jugés qu'après la boucle.
+                delta = lecteur.lire(line)
+                if delta and (visible := filtre.lire(delta)):
+                    yield visible
+                if lecteur.termine:
+                    break
+        jetons.update(
+            input=lecteur.decomptes.prompt_eval_count, output=lecteur.decomptes.eval_count
+        )
     if visible := filtre.lire("", fin=True):
         yield visible
 

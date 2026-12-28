@@ -47,7 +47,7 @@ from typing import Any, Literal
 
 import aiosqlite
 
-from src.agent import droits
+from src.agent import droits, suivi
 
 # Le condensat doit porter sur le dossier que la GÉNÉRATION lit réellement.
 # `settings.prompts_dir` vaut le chemin monté dans l'image ; hors conteneur il
@@ -355,6 +355,7 @@ async def record_start(
     sources PROPOSÉES, /chat/resume celles qui ont été RETENUES — jointes par
     `thread_id`.
     """
+    suivi.abouti(c.filename for c in ranking)
     if not capture_active():
         return
     try:
@@ -455,6 +456,7 @@ async def record_completion(
     les suivants mélange deux définitions ; filtrer sur `started_at` est le seul
     moyen de comparer.
     """
+    suivi.abouti(c.filename for c in submitted)
     if not capture_active():
         return
     try:

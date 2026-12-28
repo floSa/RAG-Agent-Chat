@@ -26,8 +26,10 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from typing import Any
+
+from src.agent import suivi
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +67,17 @@ ETAGES: tuple[str, ...] = (
 AGREGATS: tuple[str, ...] = ("retrieval_ms",)
 
 
+# Les étages que le suivi des questions (`suivi.py`) montre comme étapes. Les trois autres
+# sont des appels au modèle : `llm.py` les y inscrit lui-même, avec leurs jetons.
+_AU_SUIVI = {
+    "dense_ms": "recherche par le sens",
+    "lexical_ms": "recherche par les mots",
+    "fusion_ms": "fusion des recherches",
+    "rerank_ms": "reclassement",
+    "reconstruction_ms": "lecture des sections",
+}
+
+
 class Chrono:
     """Accumulateur de durées par étage, sur toute la traversée du graphe.
 
@@ -91,8 +104,10 @@ class Chrono:
                 "Un étage inconnu verserait son temps au résidu sans le dire."
             )
         depuis = time.monotonic()
+        nom = _AU_SUIVI.get(etage)
         try:
-            yield
+            with suivi.etape(nom) if nom else nullcontext():
+                yield
         finally:
             ecoule = int((time.monotonic() - depuis) * 1000)
             self.etages[etage] = self.etages.get(etage, 0) + ecoule

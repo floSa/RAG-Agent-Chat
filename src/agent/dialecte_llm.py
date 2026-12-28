@@ -66,6 +66,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
+from . import suivi
 from .settings import settings
 
 
@@ -260,4 +261,8 @@ def _charge_vllm(
         charge["response_format"] = {"type": "json_object"}
     if outils:
         charge["tools"] = outils
+    # Qui demande, par son identifiant : le serveur de modèles le garde dans son journal.
+    # Absent sans suivi (`suivi.py`), donc la charge reste celle d'avant.
+    if utilisateur := suivi.utilisateur():
+        charge["user"] = utilisateur
     return charge

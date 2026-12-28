@@ -45,6 +45,7 @@ SANS_EFFET = {
     "torch_device", "torch_max_concurrency",
     "prompts_dir", "checkpoint_db_path", "max_live_sessions", "session_ttl_seconds",
     "usage_capture", "usage_db_path",
+    "langfuse_base_url", "langfuse_public_key", "langfuse_secret_key",
 }  # fmt: skip
 # Déjà dits par `k` et `versions`.
 DANS_VERSIONS = {"embedding_model_name", "rerank_model", "llm_model", "auto_select_top_k"}
