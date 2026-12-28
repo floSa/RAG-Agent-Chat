@@ -582,6 +582,11 @@ class Settings(BaseSettings):
     # Pas d'API_HOST / API_PORT : le Dockerfile fixe l'écoute et compose fait
     # la correspondance de ports. Les exposer laissait croire qu'on pouvait les
     # changer par le .env, ce qui n'avait aucun effet.
+    # Suivi des questions dans Langfuse (`src/agent/suivi.py`). Vides = éteint.
+    langfuse_base_url: str = Field(default="", alias="LANGFUSE_BASE_URL")
+    langfuse_public_key: str = Field(default="", alias="LANGFUSE_PUBLIC_KEY")
+    langfuse_secret_key: str = Field(default="", alias="LANGFUSE_SECRET_KEY")
+
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
 

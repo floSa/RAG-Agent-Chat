@@ -22,7 +22,7 @@ from langchain_core.runnables import RunnableConfig
 from sse_starlette.sse import EventSourceResponse
 from starlette.types import Receive, Scope, Send
 
-from src.agent import droits, sessions, stockage_objet
+from src.agent import droits, sessions, stockage_objet, suivi
 from src.agent.chronometrie import decomposer
 from src.agent.completude import avertissement
 from src.agent.dialecte_llm import dialecte_courant
@@ -403,6 +403,7 @@ def _message_de_panne(exc: Exception) -> str:
 @app.exception_handler(httpx.HTTPError)
 async def _service_indisponible(_request: Request, exc: Exception) -> JSONResponse:
     """503 : un service dont l'API dépend ne répond pas, le code est intact."""
+    suivi.erreur(exc)
     logger.error("Appel à un service en échec : %r", exc)
     return JSONResponse(status_code=503, content={"detail": _message_de_panne(exc)})
 
@@ -410,6 +411,7 @@ async def _service_indisponible(_request: Request, exc: Exception) -> JSONRespon
 @app.exception_handler(droits.DroitsIllisiblesError)
 async def _droits_illisibles(_request: Request, exc: Exception) -> JSONResponse:
     """503 : sans le fichier des droits, rien n'est rendu, à personne."""
+    suivi.erreur(exc)
     logger.error("Droits illisibles, aucune lecture servie — %s", exc)
     return JSONResponse(
         status_code=503, content={"detail": "Les droits d'accès sont illisibles. Voir le journal."}
@@ -419,6 +421,7 @@ async def _droits_illisibles(_request: Request, exc: Exception) -> JSONResponse:
 @app.exception_handler(SourcesIllisiblesError)
 async def _sources_illisibles(_request: Request, exc: SourcesIllisiblesError) -> JSONResponse:
     """503 : une panne de lecture n'est pas une absence de réponse dans les documents."""
+    suivi.erreur(exc)
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
@@ -446,6 +449,7 @@ async def _refus_modele_embedding(
     est dans le `stream_generator` de `/chat/resume`. Site canonique :
     `documentation/axes_amelioration.md` §4.20, trouvaille N1.
     """
+    suivi.erreur(exc)
     logger.error("Recherche refusée — %s", exc)
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
@@ -1573,6 +1577,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
     Utilise les element_ids sélectionnés pour reconstruire le contexte, puis
     appelle le LLM. Supporte le streaming SSE.
     """
+    suivi.question(req.question)
     if not req.selected_element_ids:
         raise HTTPException(
             status_code=400,
@@ -1633,6 +1638,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
             except Exception as exc:
                 # Même raison qu'à /chat/resume : le code 200 est déjà parti.
                 logger.exception("Flux /chat/simple interrompu.")
+                suivi.erreur(exc)
                 yield {"data": json.dumps({"error": _message_de_panne(exc)})}
                 return
             reponse = "".join(morceaux)
@@ -1744,6 +1750,7 @@ async def answer(req: AnswerRequest) -> AnswerResponse:
     échec de recherche d'un échec de génération — c'est la mesure qui permet
     d'attribuer la faute.
     """
+    suivi.question(req.question)
     initial_state: AgentState = {
         "proprietaire": droits.proprietaire(),
         "question": req.question,
@@ -1906,6 +1913,7 @@ async def chat_start(req: SearchRequest) -> dict[str, Any]:
     Retourne un thread_id à passer à /chat/resume.
     """
     thread_id = str(uuid.uuid4())
+    suivi.question(req.question, thread_id)
     await _register_thread(thread_id)
     config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
 
@@ -2090,6 +2098,7 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
 
     snapshot = await interactive_graph().aget_state(config)
     _exiger_la_propriete(snapshot.values)
+    suivi.question(snapshot.values["question"], req.thread_id, suite=True)
 
     # Injecter la sélection dans l'état persisté, puis reprendre juste après le
     # choix des sources (input None = resume, pas un nouveau run). `as_node` le
@@ -2223,12 +2232,14 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
                     "réponse partielle n'a pas été enregistrée.",
                     exc,
                 )
+                suivi.erreur(exc)
                 yield {"data": json.dumps({"error": _message_de_panne(exc)})}
                 return
             except Exception as exc:
                 # Absorption large : le code 200 est déjà parti, l'événement est
                 # le seul moyen de dire au client que la réponse n'arrivera pas.
                 logger.exception("Flux /chat/resume interrompu.")
+                suivi.erreur(exc)
                 yield {"data": json.dumps({"error": _message_de_panne(exc)})}
                 return
             yield {

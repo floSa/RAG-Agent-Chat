@@ -110,13 +110,30 @@ Le pilote NebulaGraph ne propose pas de requêtes paramétrées : les identifian
 | Quoi | La question, sa réécriture et sa traduction, le classement des sources, celles retenues ou décochées, la réponse, les citations, les latences, l'appréciation |
 | Où | `/app/data/usage.sqlite`, volume `rag_agent_state`, sur l'hôte |
 | Combien de temps | Indéfiniment, aucune purge |
-| Sortie réseau | Aucune |
+| Sortie réseau | Aucune, sauf le suivi ci-dessous s'il est allumé |
 | Désactiver | `USAGE_CAPTURE=false` (ou `USAGE_DB_PATH=` vide) : le fichier n'est pas créé |
 | Surveiller | `GET /health`, bloc `usage` : nombre de lignes et poids du fichier |
 
 Le drapeau est à vrai par défaut : les premières semaines d'usage sont les plus instructives et ne se rattrapent pas. L'exposition n'est pas nouvelle : le checkpointer LangGraph persiste déjà l'état complet d'une session (question, historique, contextes, réponse, en clair) dans `/app/data/checkpoints.sqlite`, jusqu'à sa purge, `SESSION_TTL_SECONDS` (une heure par défaut) après sa création. `GET /health` publie `sessions.purged` et `sessions.failures` pour vérifier que la purge aboutit. Historique du défaut de purge corrigé : §1.20 du [registre](axes_amelioration.md).
 
 Schéma et requêtes : [capture_usage.md](capture_usage.md).
+
+## Le suivi dans Langfuse, en option
+
+Éteint sans `LANGFUSE_BASE_URL`. Allumé, `src/agent/suivi.py` envoie une trace par question.
+
+| Part | Ne part jamais |
+|---|---|
+| La question, coupée à 1 000 caractères | La réponse, un passage, une image |
+| La personne : identifiant `sub` et nom | Les questions précédentes, la question réécrite ou traduite |
+| La durée de chaque étape, le modèle, ses jetons | Le texte d'une erreur : seulement son genre et son code |
+| Les noms des documents proposés, puis lus | Un jeton de connexion, une clé |
+
+- **Une donnée écrite dans la question part avec elle.** Seuls les jetons et les clés y sont masqués, par leur forme.
+- **Un nom de document peut en dire long** (« Licenciement Dupont.pdf »).
+- **Langfuse gratuit n'a pas de droits par projet ni d'effacement automatique** : qui y entre lit toutes les questions de tout le monde.
+- **Jamais d'attente** : l'envoi se fait à part, sans nouvel essai. Langfuse arrêté ou lent, des traces se perdent et une ligne du journal le dit.
+- **Le serveur de modèles** reçoit alors aussi l'identifiant de la personne, dans le champ `user`.
 
 ## Secrets
 

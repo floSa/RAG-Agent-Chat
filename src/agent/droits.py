@@ -30,6 +30,8 @@ class Compte:
     # Le champ `sub` : stable, là où un nom ou une adresse changent de main.
     sub: str
     groupes: frozenset[str] = frozenset()
+    # Pour le suivi seulement (`suivi.py`) : aucun droit n'en dépend.
+    nom: str = ""
 
 
 class AucunCompteError(RuntimeError):

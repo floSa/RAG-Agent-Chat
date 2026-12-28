@@ -10,7 +10,7 @@ Les trois niveaux de test du dépôt, ce que chaque fichier garde, et ce que rie
 
 La porte qualité est `make lint && make test`, dans l'environnement décrit au §2.2 du [journal](pilotage_du_chantier.md) ; la marche à suivre est dans le [exploitation.md](exploitation.md#porte-qualité).
 
-## Unitaire — 1607 tests, aucune dépendance
+## Unitaire — 1621 tests, aucune dépendance
 
 Tout est simulé : ni ChromaDB, ni NebulaGraph, ni serveur d'inférence. C'est ce qui tourne en intégration continue.
 
@@ -20,8 +20,8 @@ Le compte se remesure ainsi, la somme par fichier devant égaler le total que `p
 pytest tests/unit/ --collect-only -q | awk -F': ' '/^tests\/unit\/.*: [0-9]+$/ {s+=$2} END {print s}'
 ```
 
-> `mesuré` le 26 décembre 2026 par PROCEDURES-COMPLETES : **1607** tests sur **70** fichiers, et les deux comptes de la recette concordent.
-> *(PORTE-DE-QUALITE relevait **1536** sur **69** fichiers le 25 décembre 2026 ; les **71** de plus sont **4** pour l'identifiant de source écrit sans préfixe (`test_citations_soumises.py`, `test_affichage_sources.py`), et **67** dans `test_procedures_entieres.py`, la lecture entière des procédures et l'avertissement quand la réponse en omet une étape ou un préalable, et le cadre `<source>` recopié.)*
+> `mesuré` le 28 décembre 2026 par SUIVI-LANGFUSE : **1621** tests sur **71** fichiers, et les deux comptes de la recette concordent.
+> *(PROCEDURES-COMPLETES relevait **1607** sur **70** fichiers le 26 décembre 2026 ; les **14** de plus sont **14** dans `test_suivi.py` : le suivi dans Langfuse, éteint sans réglage, sans réponse ni passage, et sans attente quand Langfuse ne répond pas.)*
 
 Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé **520** tests sur **36** fichiers, le 4 septembre 2026, quand le dépôt en portait 539 sur 37 (§4.13 du registre). Il est donc gardé : `tests/unit/test_coherence_depot.py` confronte le titre de cette section, la note ci-dessus et sa parenthèse à ce que `pytest` collecte, et exige que la note soit la seule phrase de sa forme qui porte `mesuré`. Ajouter un test, c'est mettre à jour les trois, avec le relevé précédent comme antécédent. La chaîne des relevés antérieurs est au [journal](pilotage_du_chantier.md), une ligne par lot. Recollecté pour cette page le 27 septembre 2026 à 06:36 UTC : même total, même nombre de fichiers.
 

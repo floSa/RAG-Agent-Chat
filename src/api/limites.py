@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from src.agent import droits
+from src.agent import droits, suivi
 from src.agent.settings import settings
 from src.api import connexion
 
@@ -149,7 +149,8 @@ class LimitesParClient:
         self._en_cours[client] = en_cours + 1
         try:
             # Rend la main quand le flux est fini OU quand le client est parti.
-            await self.app(scope, receive, send)
+            with suivi.demande():
+                await self.app(scope, receive, send)
         finally:
             self._en_cours[client] -= 1
             if not self._en_cours[client]:

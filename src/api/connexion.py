@@ -109,4 +109,5 @@ async def verifier(authorization: str) -> Compte:
         sub=contenu["sub"],
         groupes=frozenset(g for g in groupes if isinstance(g, str))
         if isinstance(groupes, list) else frozenset(),
+        nom=str(contenu.get("name") or contenu.get("preferred_username") or ""),
     )
