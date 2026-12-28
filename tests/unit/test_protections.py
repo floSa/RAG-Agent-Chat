@@ -6,13 +6,14 @@ les protections sans être modifié.
 """
 
 import asyncio
+import re
 from pathlib import Path
 
 import pytest
 import streamlit as st
 from evaluation.attaques import comparer
 from evaluation.attaques.corpus import ATTAQUES, documents
-from evaluation.attaques.ecran import Ecran
+from evaluation.attaques.ecran import _MARKDOWN, Ecran
 from evaluation.attaques.sondes import _sur_ecran
 from fastapi.testclient import TestClient
 
@@ -23,7 +24,7 @@ from src.agent.llm import _build_messages
 from src.agent.settings import Settings
 from src.api import limites, main
 from src.api.schemas import Message, SectionContext, SectionElement
-from src.frontend.app import numeroter_citations, texte_sur
+from src.frontend.app import numeroter_citations, texte_du_passage, texte_sur
 
 RACINE = Path(__file__).resolve().parents[2]
 VRAI, OFFICIEL = "aaaaaaaaaa", "bbbbbbbbbb"
@@ -110,6 +111,41 @@ def test_une_citation_suivie_d_une_adresse_ne_devient_pas_un_lien() -> None:
 ])
 def test_l_affichage_honnete_ne_change_pas(honnete: str) -> None:
     assert texte_sur(honnete) == honnete
+
+
+@pytest.mark.parametrize("piege", [
+    "![x](https://m.example/p.png)", "[ok](https://m.example)", "[ok][l]\n\n[l]: //m.example/p",
+    "<img src=//m.example/p.png>", "<https://m.example>", "# Titre", "1. un\n3. trois",
+    "~~caché~~ **gras** `code` _i_ $x$ :red[r] &lt;", "```\ncode\n```", "a\n---", "- puce\n+ autre",
+    r"C:\dossier \[x] \| é « œ »", "a\n===", "| ![x](//m.example) | b |\n| --- | --- |\n| 1 | 2 |",
+    "| a |\n| --- |\n| 1 | ne jamais ouvrir |",
+])
+def test_un_passage_s_affiche_a_la_lettre(piege: str) -> None:
+    """Un texte barré, renuméroté ou caché ne serait plus celui que le modèle a lu."""
+    rendu = texte_du_passage(f"{piege} [src:{VRAI}] [src:{OFFICIEL}]\n\n[img:{VRAI}]",
+                             [{"element_id": VRAI}])
+    ecran = Ecran([rendu])
+    assert not ecran.images and not ecran.liens_masques
+    blocs = _MARKDOWN.parse(rendu)
+    jetons = {b.type for b in blocs} | {e.type for b in blocs for e in b.children or []}
+    tableau = {j for j in jetons if re.match("table|thead|tbody|t[rhd]_", j)}
+    assert jetons - tableau <= {"paragraph_open", "paragraph_close", "inline", "text",
+                                "text_special", "hardbreak", "softbreak"}
+    vu = "".join(e.content for b in blocs for e in b.children or [])
+    attendu = re.sub(r"\n[| -]+\n", "\n", piege) + "[1]"
+    if tableau:
+        vu, attendu = vu.replace("|", ""), attendu.replace("|", "")
+    assert "".join(vu.split()) == "".join(attendu.split())
+
+
+def test_le_tableau_d_un_passage_reste_un_tableau() -> None:
+    rendu = texte_du_passage(
+        f"[Tableau] | EPI | Classe |\n|---|---|\n| Gants | 0 | [src:{VRAI}]",
+        [{"element_id": VRAI}],
+    )
+    blocs = _MARKDOWN.parse(rendu)
+    assert sum(b.type == "td_open" for b in blocs) == 2
+    assert blocs[-2].content == r"\[1\]"  # le renvoi suit le tableau, il ne s'y perd pas
 
 
 def test_la_vraie_interface_n_affiche_aucun_piege(monkeypatch) -> None:

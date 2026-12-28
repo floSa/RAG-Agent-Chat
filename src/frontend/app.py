@@ -39,6 +39,7 @@ def _init_session() -> None:
         "selected_ids": set(),      # element_ids cochés
         "answer": None,             # None = pas encore demandée, "" = réponse vide
         "citations": [],
+        "passages": [],
         "images": [],
         "chat_history": [],
         "search_count": 0,
@@ -190,6 +191,43 @@ def texte_sur(texte: str) -> str:
     """
     texte = _IMAGE.sub("! ", texte)
     return _DEFINITION.sub("] ", _LIEN.sub("] ", texte))
+
+
+# Tout signe que le Markdown peut interpréter, sauf « | » qui dessine les tableaux.
+_PONCTUATION = re.compile(r"[!-/:-@\[-`{}~]")
+_FILET = re.compile(r"\|[\s|:-]+")
+_MARQUEUR_IMAGE = re.compile(r"\[img:[a-f0-9]{10}\]")
+_DEBUT_DE_TABLEAU = re.compile(r"^(\[Tableau\][^|\n]*) (?=\|)", re.M)
+_FIN_DE_TABLEAU = re.compile(r"\| (?=\[\d+\]\s*$)", re.M)
+
+
+def texte_du_passage(texte: str, citations: list[dict[str, Any]]) -> str:
+    """Le passage reçu par le modèle, à la lettre : aucune mise en forme n'y agit.
+
+    Chaque signe est échappé, donc ni image, ni lien, ni titre, ni texte barré ou
+    renuméroté. Seuls les tableaux restent des tableaux. Nos identifiants deviennent
+    les renvois de la réponse, ou disparaissent.
+    """
+    texte = _MARQUEUR_IMAGE.sub("", numeroter_citations(texte, citations))
+    texte = _DEBUT_DE_TABLEAU.sub(r"\1\n\n", texte)
+    texte = _FIN_DE_TABLEAU.sub("|\n\n", texte)
+    lignes: list[str] = []
+    colonnes = 0
+    for ligne in texte.split("\n"):
+        if _FILET.fullmatch(ligne):
+            lignes.append(ligne)
+            colonnes = ligne.count("|")
+            continue
+        utile = ligne.strip()
+        colonnes = colonnes if utile else 0  # une ligne vide ferme le tableau
+        retrait = "\u00a0" * (len(ligne) - len(ligne.lstrip()))
+        propre = _PONCTUATION.sub(r"\\\g<0>", utile)
+        if colonnes and ligne.count("|") > colonnes:
+            # Les cases en trop d'un tableau disparaîtraient de l'écran, sans un mot.
+            propre = propre.replace("|", "\\|")
+        # Deux espaces en fin de ligne : le retour à la ligne du document est gardé.
+        lignes.append(propre if utile.startswith(("|", "\\|")) else f"{retrait}{propre}  ")
+    return "\n".join(lignes)
 
 
 def numeroter_citations(reponse: str, citations: list[dict[str, Any]]) -> str:
@@ -457,6 +495,7 @@ elif st.session_state.phase == "answer":
                     st.session_state.answer = event.get("answer", acc)
                     st.session_state.citations = event.get("citations", [])
                     st.session_state.images = event.get("images", [])
+                    st.session_state.passages = event.get("passages", [])
                     st.session_state.search_count = event.get("search_count", 1)
                     st.session_state.truncated = event.get("truncated", False)
                     st.session_state.dropped_contexts = event.get("dropped_contexts", 0)
@@ -492,6 +531,25 @@ elif st.session_state.phase == "answer":
         ecartees=st.session_state.dropped_contexts,
     ):
         st.warning(avis)
+
+    # ── Passages entiers ──────────────────────────────────────────────────────
+    # Avant les images et les extraits : une consigne oubliée ne se voit qu'ici.
+    if st.session_state.passages:
+        st.markdown("**La réponse peut oublier une consigne : vérifiez dans le texte.**")
+        # Sur un téléphone, un tableau large sortait de l'écran sans pouvoir défiler.
+        st.html(
+            "<style>[data-testid=stExpander] table {display: block; overflow-x: auto}"
+            "@media (max-width: 640px) {[data-testid=stExpander] :is(th, td)"
+            "{padding: .25rem .35rem !important; font-size: .85rem}}</style>"
+        )
+        numeros = {c["element_id"]: n for n, c in enumerate(st.session_state.citations, start=1)}
+        for passage in st.session_state.passages:
+            nom = " › ".join(filter(None, (passage["collection"], passage["filename"])))
+            if passage["section_title"]:
+                nom += f" — § {passage['section_title'][:120]}"
+            renvois = "".join(f"[{numeros[i]}]" for i in passage["element_ids"] if i in numeros)
+            with st.expander(texte_sur(f"Lire le passage entier : {nom} {renvois}")):
+                st.markdown(texte_du_passage(passage["texte"], st.session_state.citations))
 
     # ── Images ────────────────────────────────────────────────────────────────
     if st.session_state.images:
@@ -569,6 +627,7 @@ elif st.session_state.phase == "answer":
             st.session_state.phase = "search"
             st.session_state.answer = None
             st.session_state.citations = []
+            st.session_state.passages = []
             st.session_state.images = []
             st.session_state.groups = []
             st.session_state.selected_ids = set()

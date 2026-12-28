@@ -190,7 +190,12 @@ affirmation porte un renvoi numéroté : `[1]`, `[2]`.
 
 ![Les deux sources citées, avec document, page et section](manuel/06-citations.png)
 
-Sous la réponse, l'encadré « Sources utilisées » donne pour chaque renvoi le
+Sous la réponse, chaque source citée a sa ligne « Lire le passage entier » : un clic
+déplie le texte complet que le modèle a reçu, avec les renvois `[1]`, `[2]` à leur place.
+La réponse peut oublier une consigne : pour une procédure, lire ce passage avant d'agir.
+Les captures de cette page datent d'avant cet ajout.
+
+Ensuite, l'encadré « Sources utilisées » donne pour chaque renvoi le
 document, la page, la section, l'identifiant de l'élément et le début du
 passage cité :
 
