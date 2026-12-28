@@ -21,7 +21,7 @@ pytest tests/unit/ --collect-only -q | awk -F': ' '/^tests\/unit\/.*: [0-9]+$/ {
 ```
 
 > `mesuré` le 28 décembre 2026 par SUIVI-LANGFUSE : **1643** tests sur **71** fichiers, et les deux comptes de la recette concordent.
-> *(PROCEDURES-COMPLETES relevait **1607** sur **70** fichiers le 26 décembre 2026. PASSAGES-ENTIERS en ajoute **21** : le passage entier montré sous la réponse. SUIVI-LANGFUSE en ajoute **15** dans `test_suivi.py` : le suivi dans Langfuse, éteint sans réglage, sans réponse ni passage, sans attente quand Langfuse ne répond pas, et sans effet sur la réponse quand une trace échoue.)*
+> *(PASSAGES-ENTIERS relevait **1628** sur **70** fichiers le 28 décembre 2026 ; les **15** de plus sont **15** dans `test_suivi.py` : le suivi dans Langfuse, éteint sans réglage, sans réponse ni passage, sans attente quand Langfuse ne répond pas, et sans effet sur la réponse quand une trace échoue.)*
 
 Ce compte a déjà été faux sans que rien ne le voie : cette page a annoncé **520** tests sur **36** fichiers, le 4 septembre 2026, quand le dépôt en portait 539 sur 37 (§4.13 du registre). Il est donc gardé : `tests/unit/test_coherence_depot.py` confronte le titre de cette section, la note ci-dessus et sa parenthèse à ce que `pytest` collecte, et exige que la note soit la seule phrase de sa forme qui porte `mesuré`. Ajouter un test, c'est mettre à jour les trois, avec le relevé précédent comme antécédent. La chaîne des relevés antérieurs est au [journal](pilotage_du_chantier.md), une ligne par lot. Recollecté pour cette page le 27 septembre 2026 à 06:36 UTC : même total, même nombre de fichiers.
 
