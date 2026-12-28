@@ -64,7 +64,7 @@ Le chat donnait des procédures de sécurité amputées, sans prévenir. Quand u
 
 Un premier jugement, sur d'autres questions, avait refusé la correction. Le second l'a adoptée, avec une règle écrite avant la mesure. L'effet sur de vrais livres n'est pas mesuré.
 
-**État réel de la version en service** : sur 160 autres questions posées 3 fois, 27 (17 %) reçoivent au moins une réponse à laquelle il manque un point de sécurité, sans avertissement. Deux autres corrections ont été essayées, puis refusées.
+**État réel de la version en service** : sur 160 autres questions posées 3 fois, 27 (17 %) reçoivent au moins une réponse à laquelle il manque un point de sécurité, sans avertissement. Sept autres idées ont été essayées, puis refusées, dont un modèle plus gros et la réflexion.
 **Ce chat ne remplace pas la procédure écrite** : il aide à la trouver, c'est elle qu'il faut suivre.
 
 [Résultats et liste des cas restants](documentation/procedures_completes.md).
