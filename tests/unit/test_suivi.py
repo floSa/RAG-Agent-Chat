@@ -181,3 +181,13 @@ def test_langfuse_muet_ne_fait_attendre_personne(monkeypatch) -> None:
         suivi._deposer([])
     assert time.monotonic() - debut < 0.5
     assert suivi._perdues == 48
+
+
+def test_une_trace_impossible_a_ecrire_ne_casse_pas_la_reponse(client, traces, monkeypatch) -> None:  # noqa: F811
+    def echouer(_demande):
+        raise TypeError("trace mal formée")
+
+    monkeypatch.setattr(suivi, "_etapes_otlp", echouer)
+    _, reponse = poser(client)
+    assert reponse.status_code == 200 and "se mesure" in reponse.text
+    assert traces == []

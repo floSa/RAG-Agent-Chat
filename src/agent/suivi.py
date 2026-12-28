@@ -100,7 +100,10 @@ def demande() -> Iterator[None]:
     finally:
         _courante.reset(marque)
         if courante.question:
-            _deposer(_etapes_otlp(courante))
+            try:
+                _deposer(_etapes_otlp(courante))
+            except Exception as exc:  # une trace impossible à écrire ne casse pas la réponse
+                _perdre(_genre(exc))
 
 
 def question(texte: str, fil: str = "", *, suite: bool = False) -> None:
