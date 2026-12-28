@@ -13,8 +13,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from src.agent import droits, graph_context, retriever, stockage_objet
+from src.agent import droits, graph, graph_context, retriever, stockage_objet
 from src.agent.lexical import LexicalIndex
+from src.agent.llm import fit_prompt
 from src.agent.settings import settings
 from src.api import connexion, limites, main
 
@@ -286,6 +287,46 @@ def test_la_session_d_un_autre_repond_comme_une_session_absente(client, monkeypa
         "thread_id": fil, "selected_element_ids": [A]}) for fil in ("volee", "absente"))
     assert volee.status_code == absente.status_code == 404
     assert volee.text == absente.text
+
+
+def test_un_passage_interdit_n_est_jamais_envoye(client, monkeypatch) -> None:
+    """Le vrai contrôle des droits tourne ; seul le contenu du graphe est faux."""
+    textes = {A: "Salaires confidentiels.", B: "Consigne commune."}
+    monkeypatch.setattr(graph_context, "_climb_to_section", lambda eid: _ascendance(
+        "paie.pdf" if eid == A else "commun.pdf")._replace(section_id=eid, breadcrumbs=[]))
+    monkeypatch.setattr(graph_context, "_procedure_entiere", lambda *_a: None)
+    monkeypatch.setattr(graph_context, "_get_node_properties", lambda _s: {"tag": "SectionHeader"})
+    monkeypatch.setattr(graph_context, "_get_children", lambda eid: [
+        {"child_id": eid, "label": "paragraph", "text": textes[eid], "seq": 0}])
+    monkeypatch.setattr(graph_context, "_attach_captions", lambda _e: None)
+    monkeypatch.setattr(graph_context, "_neighbour_elements", lambda *_a: ([], ""))
+    monkeypatch.setattr(main, "verifier_modele_embedding", lambda: None)
+    monkeypatch.setattr(main.settings, "usage_capture", False)
+
+    async def generation(question, contexts, chat_history=None, on_fit=None, **_k):
+        on_fit(fit_prompt(question, contexts, chat_history))
+        yield f"Selon [src:{A}] et [src:{B}]."
+
+    async def rien(question, *_a):
+        return question
+
+    monkeypatch.setattr(graph, "generate_stream", generation)
+    monkeypatch.setattr(main, "generate_stream", generation)
+    monkeypatch.setattr(graph, "rewrite_question", rien)
+    monkeypatch.setattr(graph, "translate_question", rien)
+    monkeypatch.setattr(graph, "retrieve", lambda *_a, **_k: [])
+    monkeypatch.setattr(graph, "rerank", lambda _q, chunks: chunks)
+
+    def demander(route: str, **qui) -> str:
+        fil = client.post("/chat/start", headers=porteur(**qui), json={"question": "q"}).json()
+        return client.post(route, headers=porteur(**qui), json={
+            "question": "q", "thread_id": fil["thread_id"], "selected_element_ids": [A, B]}).text
+
+    for route in ("/chat/resume", "/chat/simple"):
+        noah = demander(route)
+        assert '"passages": [{' in noah and textes[B] in noah
+        assert textes[A] not in noah
+        assert textes[A] in demander(route, sub="camille", groups=["/tous", "/rh"])
 
 
 def test_l_evaluation_refuse_le_mode_connecte(droits_poses, monkeypatch) -> None:

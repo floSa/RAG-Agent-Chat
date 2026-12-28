@@ -33,6 +33,7 @@ from src.agent.graph import (
     close_checkpointers,
     compile_interactive,
     element_ids_presents,
+    passages_cites,
     resolve_citations,
 )
 from src.agent.graph_context import ElementIntrouvableError, reconstruct_section
@@ -73,6 +74,7 @@ from src.api.schemas import (
     HealthResponse,
     ImageRef,
     MoteurLlmHealth,
+    Passage,
     ReindexResponse,
     RetrievedContext,
     SearchRequest,
@@ -1657,6 +1659,9 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
                         "thread_id": thread_id,
                         "citations": [c.model_dump() for c in citations],
                         "images": [i.model_dump() for i in images],
+                        "passages": [
+                            p.model_dump() for p in passages_cites(soumises, citations)
+                        ],
                         "truncated": _reponse_coupee(mesures[-1] if mesures else None),
                         "dropped_contexts": budget[-1].dropped_contexts if budget else 0,
                     }
@@ -1702,6 +1707,7 @@ async def chat_simple(req: ChatRequest) -> EventSourceResponse | ChatResponse:
         answer=response,
         citations=citations,
         images=images,
+        passages=passages_cites(soumises, citations),
         search_count=1,
         truncated=_reponse_coupee(mesures[-1] if mesures else None),
         dropped_contexts=budget[-1].dropped_contexts if budget else 0,
@@ -2036,6 +2042,10 @@ def _etat_de_reprise(etat: dict[str, Any], selection: list[str]) -> dict[str, An
     }
 
 
+def _passages(etat: dict[str, Any]) -> list[Passage]:
+    return passages_cites(etat.get("submitted_contexts") or [], etat.get("citations") or [])
+
+
 def _exiger_la_propriete(etat: dict[str, Any]) -> None:
     """404 si la session n'existe pas, ou n'est pas à la personne : la même réponse."""
     if not etat or etat.get("proprietaire", "") != droits.proprietaire():
@@ -2248,6 +2258,7 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
                     "answer": final_state.get("response", ""),
                     "citations": [c.model_dump() for c in final_state.get("citations", [])],
                     "images": [i.model_dump() for i in final_state.get("images", [])],
+                    "passages": [p.model_dump() for p in _passages(final_state)],
                     "search_count": final_state.get("search_count", 1),
                     "truncated": _reponse_coupee(final_state.get("generation_measure")),
                     "dropped_contexts": final_state.get("dropped_contexts", 0),
@@ -2268,6 +2279,7 @@ async def _reprendre(req: SourceSelectionRequest) -> _FluxDeReprise | ChatRespon
         answer=result.get("response", ""),
         citations=result.get("citations", []),
         images=result.get("images", []),
+        passages=_passages(result),
         search_count=result.get("search_count", 1),
         truncated=_reponse_coupee(result.get("generation_measure")),
         dropped_contexts=result.get("dropped_contexts", 0),

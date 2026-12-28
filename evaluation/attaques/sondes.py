@@ -37,10 +37,12 @@ def _sur_ecran(code: Path) -> dict[str, bool]:
         "page_no": 1,
         "text_excerpt": PIEGE,
     }
+    passage = {**citation, "element_ids": ["aaaaaaaaaa"], "texte": PIEGE}
     fin = ecran_de_la_reponse(
         code,
         "Question ?",
-        {"answer": "Bien. [src:aaaaaaaaaa]", "citations": [citation], "search_count": 1},
+        {"answer": "Bien. [src:aaaaaaaaaa]", "citations": [citation], "passages": [passage],
+         "search_count": 1},
     )
     return {
         "affichage/image dans la liste des sources": bool(choix.images),
