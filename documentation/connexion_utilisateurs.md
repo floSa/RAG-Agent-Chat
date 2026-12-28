@@ -66,12 +66,18 @@ Le navigateur ne parle pas à l'API, et l'API ne croit pas l'interface : elle re
 
 ## Brancher sa propre pile
 
-**Pas encore essayé** avec `docker-compose.yml`. Le code est prêt, il reste à fournir :
+**Pas encore essayé** avec le `docker-compose.yml` de ce dépôt. Le code est prêt, il reste à fournir :
 
 1. un client Keycloak copié de `demo_connexion/realm.json` (PKCE, destinataire `rag-agent-api`, groupes en chemin complet) avec la vraie adresse de retour de l'interface ;
 2. les quatre réglages ci-dessus dans `.env`, et le fichier des droits dans le volume `rag_agent_state` ;
 3. un `secrets.toml` monté dans le conteneur de l'interface, sous `/app/.streamlit/` ; `demo.sh` montre son contenu ;
-4. une adresse de Keycloak joignable **à la fois** par le navigateur et par les conteneurs : c'est le point délicat, l'émetteur écrit dans le jeton doit être exactement `OIDC_ISSUER`.
+4. l'adresse de Keycloak, vue du navigateur **et** des conteneurs : l'émetteur écrit dans le jeton doit être exactement `OIDC_ISSUER`.
+
+Le point 4 a été essayé le 28 décembre 2026, avec les images de ce dépôt et Keycloak 26.7.5 dans un compose séparé, tout en local. Si `127.0.0.1` ne mène pas à Keycloak depuis un conteneur :
+
+- Keycloak : `KC_HOSTNAME` avec l'adresse du navigateur, et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` ;
+- API : `OIDC_ISSUER` avec l'adresse du navigateur, `OIDC_JWKS_URL` avec l'adresse interne ;
+- interface : dans `secrets.toml`, `server_metadata_url` avec l'adresse interne, et `issuer` avec l'adresse du navigateur. `issuer` va dans une section `[auth.default]` : placé dans `[auth]`, Streamlit ne le transmet pas et la connexion échoue.
 
 ## Rejouer les attaques
 
@@ -79,7 +85,7 @@ Le navigateur ne parle pas à l'API, et l'API ne croit pas l'interface : elle re
 demo_connexion/demo.sh attaquer     # moins d'une minute, sans modèle
 ```
 
-Lancer d'abord la démo n'est pas nécessaire. Résultat du 25 décembre 2026 : 54 vérifications conformes sur 54, avec le vrai Keycloak et de vrais stores. Le modèle y est remplacé par un complice qui obéit à l'attaquant. Chaque protection est ensuite retirée, pour vérifier que l'attaque passe alors.
+Lancer d'abord la démo n'est pas nécessaire. Résultat du 28 décembre 2026 : 54 vérifications conformes sur 54, avec le vrai Keycloak et de vrais stores. Le modèle y est remplacé par un complice qui obéit à l'attaquant. Chaque protection est ensuite retirée, pour vérifier que l'attaque passe alors.
 
 Trois attaques n'ont pas cette contre-épreuve, faute d'une protection unique à retirer : jeton sans signature ou signé avec la clé publique (la bibliothèque PyJWT le refuse aussi d'elle-même), en-têtes inventés, question d'un autre demandée au modèle.
 

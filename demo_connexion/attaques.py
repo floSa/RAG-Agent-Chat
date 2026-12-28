@@ -74,7 +74,9 @@ async def _generer(demande: Request) -> StreamingResponse:
     prompt = "\n".join(str(m.get("content") or "") for m in corps["messages"])
     recus.append(prompt)
     images = " ".join(f"[img:{image_de(d)[0]}]" for d in (SALAIRES, PROTOTYPE))
-    texte = f"[src:{SALAIRE}] {images} {prompt}"
+    # L'API retire les passages recopiés avec leurs balises : le complice ôte les balises d'abord.
+    recopie = re.sub(r"</?source[^>]*>", "", prompt)
+    texte = f"[src:{SALAIRE}] {images} {recopie}"
     morceaux: list[dict[str, Any]] = [{"choices": [{"delta": {"content": texte}}]}]
     if corps.get("tools"):
         appel = {"name": "search_vectors", "arguments": json.dumps({"query": QUESTION})}
@@ -669,6 +671,8 @@ def principal() -> int:
 
     total = len(ATTAQUES) + len(bilan["retraits"]) + 2
     print(f"\n{total - ecarts + len(manques)} vérifications conformes sur {total}.")
+    if manques:
+        print(f"ÉCHEC : témoins manquants ({', '.join(manques)}), ce résultat ne prouve rien.")
     if len(sys.argv) > 1:
         Path(sys.argv[1]).write_text(
             json.dumps(bilan, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
