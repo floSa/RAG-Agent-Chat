@@ -29,7 +29,14 @@ from src.agent.retriever import group_by_document, rerank, retrieve
 from src.agent.settings import settings
 from src.agent.state import AgentState
 from src.agent.stockage_objet import to_media_path
-from src.api.schemas import ChunkResult, Citation, ImageRef, SectionContext, SectionElement
+from src.api.schemas import (
+    ChunkResult,
+    Citation,
+    ImageRef,
+    Passage,
+    SectionContext,
+    SectionElement,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -648,6 +655,26 @@ def resolve_citations(
                 ajouter(elem.node_id)
 
     return citations, images
+
+
+def passages_cites(soumises: list[SectionContext], citations: list[Citation]) -> list[Passage]:
+    """Les sources citées, entières. Rien n'est relu : c'est le texte parti au modèle.
+
+    Donc rien de plus que ce que la personne avait le droit de lire pour cette question.
+    """
+    cites = [c.element_id for c in citations]
+    passages = []
+    for ctx in soumises:
+        presents = set(element_ids_presents(ctx.markdown))
+        if ids := [i for i in cites if i in presents]:
+            passages.append(Passage(
+                element_ids=ids,
+                filename=ctx.filename,
+                collection=ctx.collection,
+                section_title=ctx.section_title,
+                texte=ctx.markdown,
+            ))
+    return passages
 
 
 def node_postprocess(state: AgentState) -> dict[str, Any]:

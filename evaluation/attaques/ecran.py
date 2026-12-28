@@ -84,6 +84,7 @@ def ecran_de_la_reponse(code: Path, question: str, reponse: dict[str, Any]) -> E
             "thread_id": "essai",
             "answer": reponse["answer"],
             "citations": reponse["citations"],
+            "passages": reponse.get("passages", []),
             "images": [],
             "search_count": reponse["search_count"],
             "chat_history": [

@@ -168,6 +168,64 @@ def test_une_reponse_coupee_est_signalee(client, modele, lignes, coupee) -> None
     assert corps["truncated"] is coupee
 
 
+# ─── La source citée est montrée entière, telle que le modèle l'a reçue ───────
+
+
+def _les_quatre_routes(client) -> list[dict]:
+    simple = {"question": "q", "selected_element_ids": [A, B]}
+    return [
+        _resume(client, _start(client), A, B).json(),
+        _evenements(_resume(client, _start(client), A, B, stream=True))[-1],
+        client.post("/chat/simple", json={**simple, "stream": False}).json(),
+        _evenements(client.post("/chat/simple", json=simple))[-1],
+    ]
+
+
+@pytest.mark.parametrize("fin", ["stop", "length"])
+def test_le_passage_cite_est_rendu_a_la_lettre(client, modele, monkeypatch, fin) -> None:
+    """La consigne oubliée est après les 150 caractères de l'extrait. Réponse coupée ou non."""
+    def longue(eid: str) -> SectionContext:
+        texte = f"{TEXTES[eid]} " + "Suite. " * 40 + f"Porter des gants {eid}."
+        return _section(eid).model_copy(update={"markdown": f"{texte} [src:{eid}]"})
+
+    monkeypatch.setattr(graph, "reconstruct_section", longue)
+    monkeypatch.setattr(main, "reconstruct_section", longue)
+    modele.reponses = [[_delta(f"15 % [src:{A}]"), _delta(fin=fin), FIN]]
+    for corps in _les_quatre_routes(client):
+        assert corps["truncated"] is (fin == "length")
+        # B a été transmise mais pas citée : elle n'est pas montrée.
+        (passage,) = corps["passages"]
+        assert passage["element_ids"] == [A]
+        assert passage["texte"] == longue(A).markdown
+        assert passage["texte"] in modele.dernier_prompt
+        assert "gants" not in corps["citations"][0]["text_excerpt"]
+
+
+def test_une_reponse_sans_source_ne_montre_aucun_passage(client, modele, monkeypatch) -> None:
+    modele.reponses = [[_delta("Je ne sais pas."), _delta(fin="stop"), FIN]]
+    assert [c["passages"] for c in _les_quatre_routes(client)] == [[], [], [], []]
+    ecran, _ = _interface(monkeypatch, (200, [_final("Je ne sais pas.")]))
+    assert not ecran.expander and "ne cite aucune source" in ecran.warning[0].value
+
+
+def test_l_interface_montre_le_passage_replie_apres_la_reponse(monkeypatch) -> None:
+    citation = {"element_id": A, "filename": "taux.md", "text_excerpt": "Le taux"}
+    passage = {"element_ids": [A], "filename": "taux.md", "collection": "", "section_title": "",
+               "texte": f"Le taux. [src:{A}]\n\nPorter des gants. [src:{B}]"}
+    fin = _final(f"15 % [src:{A}]", citations=[citation], passages=[passage], truncated=True)
+    ecran, _ = _interface(monkeypatch, (200, [fin]))
+    assert "coupée" in ecran.warning[0].value
+    lu, extraits = ecran.expander
+    assert lu.label == "Lire le passage entier : taux.md [1]" and not lu.proto.expanded
+    assert "Porter des gants" in lu.markdown[0].value and B not in lu.markdown[0].value
+    assert "Sources utilisées" in extraits.label
+    textes = [m.value for m in ecran.main.markdown]
+    assert textes[0] == "15 % [1]" and "vérifiez dans le texte" in textes[1]
+    # La question suivante ne garde rien de celle-ci.
+    next(b for b in ecran.button if b.label == "Nouvelle question").click().run()
+    assert ecran.session_state["passages"] == []
+
+
 # ─── Un modèle figé ne bloque pas sans fin ────────────────────────────────────
 
 

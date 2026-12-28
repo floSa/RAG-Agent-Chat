@@ -240,6 +240,16 @@ class Citation(BaseModel):
         return ", ".join(p for p in parts if p)
 
 
+class Passage(BaseModel):
+    """Une source citée, entière, telle que le modèle l'a reçue pour cette question."""
+
+    element_ids: list[str]            # les citations de la réponse qu'elle contient
+    filename: str
+    collection: str = ""
+    section_title: str = ""
+    texte: str
+
+
 class ImageRef(BaseModel):
     element_id: str
     media_url: str
@@ -249,6 +259,8 @@ class ChatResponse(BaseModel):
     answer: str
     citations: list[Citation]
     images: list[ImageRef]
+    # Le modèle oublie parfois une consigne qu'il a reçue : la personne peut la relire.
+    passages: list[Passage] = Field(default_factory=list)
     search_count: int
     # Réponse arrêtée avant sa fin (plafond de jetons ou connexion perdue).
     truncated: bool = False
