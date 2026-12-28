@@ -2,7 +2,7 @@
 
 Le 25 décembre 2026, le chat a expliqué comment consigner une armoire en commençant par la mise à la terre, sans la séparation, et sans rien signaler. Cette page dit pourquoi, ce qui a changé, et comment la correction sera jugée.
 
-Quatre jugements ont eu lieu : le premier refuse, le second adopte la version en service, [les deux suivants refusent](#deux-corrections-essayées-ensuite-et-refusées) d'autres corrections.
+Quatre jugements ont eu lieu : le premier refuse, le second adopte la version en service, [les deux suivants refusent](#deux-corrections-essayées-ensuite-et-refusées) d'autres corrections. Le 28 décembre 2026, [cinq autres idées](#le-28-décembre--cinq-autres-idées-refusées-aussi) sont refusées à leur tour.
 
 ## Ce qui n'est pas prouvé
 
@@ -200,6 +200,25 @@ Le 26 décembre 2026, deux autres corrections ont été jugées de la même faç
 - deux questions simples déclenchent l'avertissement, une seule était permise.
 
 La question du collègue électrisé, elle, est réussie 3 fois sur 3. La porte de qualité n'a pas été menée au bout, le refus étant déjà acquis.
+
+### Le 28 décembre : cinq autres idées, refusées aussi
+
+Les jugements précédents montraient deux causes : le bon passage n'arrive pas au modèle, ou il arrive et le modèle ne le reprend pas. Ici, seulement la seconde : 129 questions, avec les bonnes sources sous les yeux du modèle, **une réponse par question**. La règle, écrite avant : au moins deux fois moins de questions dangereuses, avec au plus 5 chances sur 100 que ce soit le hasard.
+
+| Idée | Questions dangereuses sur 129 | Pourquoi refusée |
+| --- | --- | --- |
+| Petit modèle seul, en service | 14 | point de départ |
+| Modèle plus gros : Gemma 4 26B, version légère | 10 | trop peu de gain |
+| Réflexion courte avant de répondre, 600 jetons | 12 | le hasard l'explique : 8 questions gagnées, 6 perdues ; 15 s au lieu de 6 |
+| Réflexion sans plafond | arrêtée après 15 | trop lente : 76 s par question |
+| Rattrapage par le code, avec ou sans le modèle de classement | non retenu | la règle n'est pas tenue dès les questions de réglage |
+| Relecture de sa réponse par le même modèle | non mesurée | au réglage, la meilleure répare 3 oublis sur 17 mais ajoute du texte inutile à 201 réponses complètes sur 238 ; la plus sobre n'en répare qu'un |
+
+**Une leçon** : le modèle qui a oublié une consigne ne voit pas mieux l'oubli en se relisant. Poussé à chercher, il signale des consignes déjà données.
+
+**Une piste, non mesurée** : montrer le passage source à côté de la réponse, au lieu de compter sur le modèle pour tout reprendre.
+
+Ces 129 questions avaient déjà servi : elles suffisent pour refuser, pas pour adopter. Le code et les relevés de ces essais ne sont pas dans ce dépôt.
 
 ### Ce que cela apprend
 
