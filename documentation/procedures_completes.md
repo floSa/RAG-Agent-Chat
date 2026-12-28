@@ -220,6 +220,14 @@ Les jugements précédents montraient deux causes : le bon passage n'arrive pas 
 
 Ces 129 questions avaient déjà servi : elles suffisent pour refuser, pas pour adopter. Le code et les relevés de ces essais ne sont pas dans ce dépôt.
 
+### Montrer le passage à côté de la réponse
+
+**La règle, écrite le 28 décembre 2026 avant toute mesure.** Sur les 14 réponses dangereuses du petit modèle, sans nouvel appel au modèle. Une consigne est « présente » si tous les points oubliés par la réponse sont dans le texte montré. Un « passage entier » est une source telle que le modèle l'a reçue, « citée » si la réponse cite au moins un de ses éléments.
+
+1. Le passage entier des sources citées est à déplier dans tous les cas : c'est la demande.
+2. Les sources transmises mais non citées sont ajoutées, regroupées et repliées, si elles seules portent la consigne d'au moins **2 questions sur 14**, et si la longueur médiane totale reste sous **3 fois** celle des sources citées.
+3. Un passage est déplié d'office si le code y reconnaît une procédure et s'il fait au plus **3 000 caractères**, environ deux minutes de lecture. Ce dépliage n'est gardé que s'il met la consigne sous les yeux pour au moins **3 questions sur 14**, et s'il ajoute au plus 3 000 caractères en médiane.
+
 ### Ce que cela apprend
 
 - **Une recherche meilleure ne suffit pas.** Trouver le bon document corrige la question visée, mais un texte de plus sous les yeux du modèle s'accompagne d'autant d'oublis ailleurs.
