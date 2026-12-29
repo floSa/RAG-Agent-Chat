@@ -12,6 +12,26 @@ Si l'information n'est pas dans les documents, il doit le dire.
 
 Ce dépôt contient le chat seul. Les documents sont préparés par un autre projet, [rag-ingestion-pipeline](https://github.com/floSa/rag-ingestion-pipeline). Le modèle de langage est servi par un serveur compatible OpenAI. L'écran, pas à pas : [manuel utilisateur](documentation/manuel_utilisateur.md).
 
+## Quelle carte, quel modèle, quel résultat
+
+Mesuré sur une RTX 4060 Ti de 16 Go, avec 129 questions de sécurité et les bons documents fournis au modèle.
+« Dangereuse » : la réponse oublie ou déforme une consigne obligatoire, sans le signaler.
+
+| Modèle | Questions dangereuses sur 129 | Une réponse sur deux en | Personnes à la fois, sans compter la recherche |
+|---|---:|---:|---:|
+| **Gemma 4 26B légère, le moins mauvais** | **11** | 5,5 s | 2 |
+| Gemma 4 E4B | 13 | 4,8 s | 8 |
+| Qwen3.5 4B, livré par défaut | 17 | 5,9 s | 4 |
+
+**Aucun n'est assez sûr : lire le passage affiché sous la réponse avant d'agir.** Autres cartes, limites, et commande pour recalculer ces chiffres : **[performances](documentation/performances.md)**.
+
+## Reprendre ou auditer le projet
+
+1. **Comprendre** ce qu'il fait et comment : [architecture](documentation/architecture.md), puis [l'agent](documentation/agent_architecture.md).
+2. **Vérifier** ce qu'il vaut : [performances par carte et par modèle](documentation/performances.md), [état du projet](documentation/etat_du_projet.md), [attaques rejouées](documentation/attaques_et_mesures.md).
+3. **Le reprendre**, étape par étape : [marche à suivre](documentation/exploitation.md#reprendre-le-projet).
+4. **Le faire évoluer** : [questions ouvertes](documentation/prochaines_etapes.md), [tests](documentation/tests.md).
+
 ## Comment il est construit
 
 ```mermaid
@@ -79,7 +99,7 @@ Un premier jugement, sur d'autres questions, avait refusé la correction. Le sec
 - **Une réponse répartie sur plusieurs sections** est souvent incomplète : le chat n'en lit que trois quand il choisit seul.
 - **Une information présente seulement dans une figure** n'est pas trouvée.
 - **Par défaut, tout le monde lit tout.** Les comptes et les droits par document sont [en option](documentation/connexion_utilisateurs.md). Lire la page [sécurité](documentation/SECURITY.md) avant d'ouvrir l'accès au réseau.
-- **Une réponse prend une dizaine de secondes** : 11,5 s en médiane le 26 décembre, sur une machine partagée.
+- **Une réponse entière prend une dizaine de secondes**, recherche comprise : 11,5 s en médiane le 26 décembre, sur une machine partagée.
 
 La suite prévue : [prochaines étapes](documentation/prochaines_etapes.md).
 
@@ -135,7 +155,7 @@ Si `API_KEY` est remplie, ajouter `-H "X-API-Key: votre-cle"`.
 | Comprendre | [Architecture](documentation/architecture.md), [agent](documentation/agent_architecture.md), [bases lues](documentation/stores.md) |
 | Exploiter et reprendre | [Exploitation et relevés](documentation/exploitation.md), [moteur](documentation/moteur_llm.md), [carte graphique](documentation/gpu_cuda.md), [code servi](documentation/identite_du_code_servi.md) |
 | Protéger | [Sécurité](documentation/SECURITY.md), [connexion et droits](documentation/connexion_utilisateurs.md), [attaques rejouées](documentation/attaques_et_mesures.md) |
-| Juger la qualité | [Contrôle qualité](documentation/porte_qualite.md), [procédures](documentation/procedures_completes.md), [bilan](documentation/evaluation_du_2026-12-25/bilan.md), [tests](documentation/tests.md) |
+| Juger la qualité | [Performances](documentation/performances.md), [Contrôle qualité](documentation/porte_qualite.md), [procédures](documentation/procedures_completes.md), [bilan](documentation/evaluation_du_2026-12-25/bilan.md), [tests](documentation/tests.md) |
 
 Les archives (audits, campagnes, journal, registre des mesures) sont dans la [carte complète](documentation/exploitation.md#carte-de-la-documentation).
 

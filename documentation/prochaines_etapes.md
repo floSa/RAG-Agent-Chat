@@ -2,13 +2,27 @@
 
 Les questions ouvertes du projet, ce qu'il faudrait mesurer pour trancher chacune, et dans quel ordre. Pour qui choisit le prochain lot.
 
+## Aujourd'hui, 29 décembre 2026
+
+1. **Réduire les consignes de sécurité oubliées.** Changer de modèle n'a pas suffi, réfléchir ou se relire non plus ([procédures](procedures_completes.md), [performances](performances.md)). D'ici là, c'est le passage affiché sous la réponse qui protège.
+2. **Faire relire des réponses par une personne**, à commencer par les 44 cas où le programme hésitait ([relectures](performances_du_2026-12-29/relectures.md)).
+3. **Mesurer le chat entier avec plusieurs personnes**, recherche comprise.
+4. **Refaire les mesures sur de vrais documents.**
+5. **Corriger la contradiction de deux documents d'essai** : PR-1107 et NT-060 ne donnent pas la même durée.
+
+---
+
+# L'ordre écrit en septembre 2026
+
+**Ce qui suit date du 27 septembre 2026.** Le point 1 est fait en partie : des réponses sont jugées depuis le 25 décembre, mais aucune par une personne. Les points 2 à 8 restent ouverts.
+
 L'ordre n'est pas celui du gain : il classe par ce que coûte de se tromper (§4.71 du [registre](axes_amelioration.md) : ordonner par le coût de l'échec, pas par la taille du pourcentage). Une question dont l'échec invalide tout le reste passe devant une question dont l'échec coûte onze ancrages. Chaque chiffre renvoie à sa section du registre ou à une ligne du [journal](pilotage_du_chantier.md) (§6.1). Chaque estimation d'effort porte l'étiquette `supposé` : ce sont des suppositions, jamais des chiffres du chantier.
 
 ## 1. Juger la qualité des réponses
 
 **Sites** : aucune section ne la porte, et c'est le sujet. Elle est nommée comme manquante aux §4.66, §4.77 (ligne 89 du journal), §4.78 (ligne 90) et §4.79 (réserve 1).
 
-**Le chiffre** : zéro. Aucune réponse n'est jugée, ni par un humain, ni par un modèle, ni contre un jeu de réponses de référence, qui n'existe pas.
+**Le chiffre, en septembre** : zéro. Aucune réponse n'était jugée, ni par un humain, ni par un modèle, ni contre un jeu de réponses de référence, qui n'existe pas.
 
 **Pourquoi en tête** : tout ce que le chantier mesure est une procuration ; un ancrage au top-10 n'est pas une bonne réponse (§4.79). Si la procuration ne prédit pas la qualité, le plafond du §4.77, le +12 du §4.78 et la répartition par étage du §4.79 ne disent rien de ce qui intéresse un lecteur. C'est la seule question dont l'échec rend les sept autres sans objet.
 

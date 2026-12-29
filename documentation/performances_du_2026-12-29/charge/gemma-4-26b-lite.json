@@ -1,0 +1,100 @@
+{
+ "1": [
+  {
+   "en_meme_temps": 1,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 4.9958,
+   "duree_95_s": 8.4461,
+   "duree_95_recomptee_s": 8.446,
+   "duree_max_s": 11.021,
+   "sous_30_s": 20,
+   "premier_mot_mediane_ms": 4995.8417,
+   "premier_mot_95_ms": 8446.0987,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": 49.957,
+   "requetes_par_seconde": 0.1854,
+   "jetons_lus": 2672.45,
+   "jetons_ecrits": 269.5
+  }
+ ],
+ "2": [
+  {
+   "en_meme_temps": 2,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 10.2294,
+   "duree_95_s": 15.2409,
+   "duree_95_recomptee_s": 15.241,
+   "duree_max_s": 17.178,
+   "sous_30_s": 20,
+   "premier_mot_mediane_ms": 10229.4248,
+   "premier_mot_95_ms": 15240.932,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": null,
+   "requetes_par_seconde": 0.1872,
+   "jetons_lus": null,
+   "jetons_ecrits": null
+  },
+  {
+   "en_meme_temps": 2,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 10.2236,
+   "duree_95_s": 15.2501,
+   "duree_95_recomptee_s": 15.25,
+   "duree_max_s": 17.027,
+   "sous_30_s": 20,
+   "premier_mot_mediane_ms": 10223.5523,
+   "premier_mot_95_ms": 15250.0825,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": null,
+   "requetes_par_seconde": 0.1819,
+   "jetons_lus": null,
+   "jetons_ecrits": null
+  }
+ ],
+ "4": [
+  {
+   "en_meme_temps": 4,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 20.5523,
+   "duree_95_s": 25.9538,
+   "duree_95_recomptee_s": 25.954,
+   "duree_max_s": 27.701,
+   "sous_30_s": 20,
+   "premier_mot_mediane_ms": 20552.2756,
+   "premier_mot_95_ms": 25953.8309,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": null,
+   "requetes_par_seconde": 0.1855,
+   "jetons_lus": null,
+   "jetons_ecrits": null
+  }
+ ],
+ "8": [
+  {
+   "en_meme_temps": 8,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 40.0318,
+   "duree_95_s": 43.7664,
+   "duree_95_recomptee_s": 43.766,
+   "duree_max_s": 44.456,
+   "sous_30_s": 4,
+   "premier_mot_mediane_ms": 40031.8011,
+   "premier_mot_95_ms": 43766.4111,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": null,
+   "requetes_par_seconde": 0.185,
+   "jetons_lus": null,
+   "jetons_ecrits": null
+  }
+ ]
+}
