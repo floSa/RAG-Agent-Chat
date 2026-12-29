@@ -2,6 +2,38 @@
 
 Ce qui marche, par quelle mesure on le sait, ce qui ne marche pas et ce qui n'est pas mesuré. Pour qui reprend le projet ou décide de la suite ; se lit seul.
 
+## Aujourd'hui, 29 décembre 2026
+
+### Ce qui marche
+
+| Quoi | Preuve |
+|---|---|
+| Le chat répond et cite ses sources sur de vrais livres | 26 réponses justes sur 28, trois fois de suite ; notées par un modèle, sans relecture humaine ([bilan](evaluation_du_2026-12-25/bilan.md)) |
+| Le passage entier de chaque source se lit sous la réponse | la consigne oubliée y est visible dans 14 cas sur 14 ([procédures](procedures_completes.md)) |
+| Une version moins bonne est repérée avant publication | 12 versions abîmées sur 14 bloquées, aucune bonne version refusée ([porte qualité](porte_qualite.md)) |
+| Des comptes, et des droits par document | en option ([connexion](connexion_utilisateurs.md)) |
+| Le suivi des questions dans Langfuse | en option, sans la réponse ni les passages |
+| Le choix d'une carte et d'un modèle | trois modèles mesurés sur une RTX 4060 Ti de 16 Go ([performances](performances.md)) |
+
+### Ce qui ne marche pas
+
+- **Des consignes de sécurité s'oublient sans avertissement**, avec les trois modèles : 11 à 17 questions sur 129, même avec les bons documents.
+- **Avec la recherche comprise**, 27 questions sur 160 reçoivent au moins une réponse dangereuse sur trois essais.
+- **Une réponse répartie sur plusieurs sections** est souvent incomplète. Découper la question aide la recherche, mais ce n'est pas en service.
+- **Un document piégé** peut encore influencer la réponse ([attaques](attaques_et_mesures.md)).
+
+### Ce qui n'est pas mesuré
+
+- Le chat entier avec plusieurs personnes à la fois : seule la rédaction l'est.
+- L'avis d'une personne sur les réponses : les notes viennent d'un programme ou d'un modèle.
+- De vrais documents d'entreprise : les procédures sont fictives.
+
+---
+
+# Le relevé de septembre 2026
+
+**Tout ce qui suit date du 27 septembre 2026**, sur une autre machine (carte NVIDIA L4 de 24 Go, moteur vLLM). Il reste utile pour la recherche des passages, qui a peu changé. Pour la qualité des réponses, le modèle et les temps, lire au-dessus.
+
 Version livrée : étiquette git `v1.1.0`, code servi `a1f3036` (ligne 97 du [journal](pilotage_du_chantier.md)). Aucun chiffre n'est créé ici : chacun est repris de son site canonique, une section du [registre](axes_amelioration.md) ou une ligne du journal (§6.1), et le renvoi est écrit à côté. Quand deux sites mesurent une même grandeur autrement, les deux sont publiés avec leur définition. Les questions ouvertes sont ordonnées dans [prochaines_etapes.md](prochaines_etapes.md).
 
 ## 1. Ce qui marche
@@ -121,6 +153,8 @@ C'est le point le plus important de ce document. Les §4.78 et §4.79 sont des b
 
 ### 2.2 Aucune réponse n'est jugée en qualité
 
+*(Levé le 25 décembre 2026 : des réponses sont jugées depuis, voir [Aujourd'hui](#aujourdhui-29-décembre-2026).)*
+
 Borné à tout ce qui est publié aux §4.66 à §4.79 : aucun banc ne juge une réponse. Un ancrage au top-10 n'est pas une bonne réponse (§4.79, réserve 1) ; plus de citations n'est pas une meilleure réponse (§4.66), raison écrite pour laquelle `AUTO_SELECT_TOP_K` reste à 3 ; le §4.77 conclut qu'aucun coût n'est mesuré et qu'aucune réponse n'est jugée (ligne 89 du journal). Il n'existe dans ce dépôt ni jeu de réponses de référence, ni juge, humain ou modèle.
 
 ### 2.3 Le banc tourne en `cpu`, le service en `cuda`
@@ -167,4 +201,4 @@ Les mesures décrivent l'état des stores du 25 septembre 2026, 4367 chunks (§4
 
 ## 3. En une phrase
 
-La chaîne fonctionne et son plafond est nommé (la requête, pas l'index) ; son levier le plus fort est chiffré et non implémenté (la décomposition, 7 → 19 questions complètes sur le jeu dispersé) ; aucune réponse n'a encore été jugée.
+La chaîne fonctionne et son plafond est nommé (la requête, pas l'index) ; son levier le plus fort est chiffré et non implémenté (la décomposition, 7 → 19 questions complètes sur le jeu dispersé) ; aucune réponse n'avait encore été jugée à cette date.
